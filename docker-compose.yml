@@ -1,0 +1,14 @@
+﻿services:
+  db:
+    image: mysql:8.4
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: holywater
+    ports:
+      - "3306:3306"
+    volumes:
+      - holywater_mysql:/var/lib/mysql
+
+volumes:
+  holywater_mysql:

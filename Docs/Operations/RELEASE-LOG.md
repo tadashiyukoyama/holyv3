@@ -1,0 +1,45 @@
+# Release Log
+
+Esta pagina resume marcos recentes de deploy/producao.
+
+## Convencao
+
+- A fonte definitiva do que foi publicado e:
+  - `git log`
+  - `/opt/holyoficialcelso/deployments/current-release.json`
+  - `/opt/holyoficialcelso/deployments/release-history.log`
+- Este arquivo e um resumo humano dos marcos mais relevantes.
+
+## 2026-04-25
+
+- `ab95e42` - fortalecimento da base multi-instancia de Instagram e bloqueio do bloco legado editavel
+- `a7281fa` - alinhamento do historico operacional e do workflow legado
+- `ae482b9` - centralizacao das URLs de runtime de producao
+- `5cf2593` - endurecimento das fontes de verdade operacionais
+- `2ed61c7` - deploy oficial agora usa o script remoto empacotado na propria release
+- `5f1ac69` - correcao do wrapper PowerShell para nao colidir com a variavel reservada `$Host`
+- `e66bf48` - padronizacao da documentacao operacional e do fluxo unico de deploy para a VPS
+- `c879592` - captura diagnostica para payloads nao mapeados do Instagram
+- `d00143d` - enriquecimento de contatos inbound do Instagram com nome/arroba
+- `5041264` - correcao do outbox para `dedupe_key` longa em mensagens do Instagram
+
+## 2026-04-24
+
+- `5c16d33` - toggles separados de reserva por unidade
+- `a3cd6fb` - bloqueio operacional de reservas em SCS
+- `3a421a9` - endurecimento do fluxo publico de reservas e autorizacao Telegram
+- `7dc8816` - correcao da persistencia da confirmacao de reservas publicas
+
+## 2026-04-23
+
+- `6c4c149` - padronizacao dos links publicos de cardapio enviados pelos chats para `/cardapio-hw`
+- `47b8290` - melhorias de UX operacional da central e confirmacoes do Telegram
+- `d8d12c5` - workflows executivos profissionais no Telegram
+
+## Observacao
+
+- Se um ajuste antigo reaparecer, validar sempre:
+  1. `git log`
+  2. `current-release.json`
+  3. smoke do runtime
+  4. docs canonicos em `Docs/Operations`

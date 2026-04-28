@@ -1,0 +1,84 @@
+name: deploy-vps
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: root
+      DEPLOY_ROOT: /opt/holyoficialcelso/app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build app
+        run: npm run build
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Build site
+        working-directory: site
+        run: npm run build
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Trust VPS host
+        run: ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync repository to VPS
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude '.env' \
+            --exclude 'site/.env' \
+            --exclude 'node_modules/' \
+            --exclude 'site/node_modules/' \
+            --exclude '.tmp/' \
+            ./ "${VPS_USER}@${VPS_HOST}:${DEPLOY_ROOT}/"
+
+      - name: Refresh VPS runtime and restart services
+        run: |
+          ssh "${VPS_USER}@${VPS_HOST}" "bash ${DEPLOY_ROOT}/scripts/deploy-vps.sh"
+
+      - name: Validate VPS health
+        run: |
+          ssh "${VPS_USER}@${VPS_HOST}" 'curl -fsS http://127.0.0.1:3000/api/health > /dev/null'
+
+      - name: Validate public endpoints
+        run: |
+          curl -fsSI https://holywaterbeer.com
+          curl -fsSI https://holywaterbeer.com/cardapio-hw
+          curl -fsSI https://app.meugerenciador.pro/login

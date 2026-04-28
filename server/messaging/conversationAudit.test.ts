@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { buildConversationDecisionAudit } from "./conversationAudit";
+
+describe("conversation audit", () => {
+  it("includes planner contract fields in the audit payload", () => {
+    const audit = buildConversationDecisionAudit({
+      conversationId: "conv-1",
+      contactId: "contact-1",
+      channelCode: "whatsapp",
+      route: "reservation",
+      routeTag: "analysis",
+      houseKey: "jundiai",
+      serviceSector: "reservation",
+      intent: "reservation",
+      action: "reservation_create",
+      analysis: {
+        analysisSource: "openai",
+        reservation: { missing: ["date"] },
+        missingFields: ["date"],
+        responseSummary: "Reserva em andamento no balcao premium",
+        executionSummary: "Fluxo de reserva avancou",
+        shouldClarify: false,
+        clarificationQuestion: null,
+        draftReply: "Perfeito, vamos seguir.",
+        confirmationRequired: true,
+      } as any,
+      replySource: "openai",
+      shouldUseGreeting: true,
+      hasPriorAssistantReply: false,
+      reply: "Perfeito, vamos seguir.",
+      state: null,
+    });
+
+    expect(audit.responseSummary).toBe("Reserva em andamento no balcao premium");
+    expect(audit.executionSummary).toBe("Fluxo de reserva avancou");
+    expect(audit.confirmationRequired).toBe(true);
+    expect(audit.analysisSource).toBe("openai");
+    expect(audit.replySource).toBe("openai");
+    expect(audit.fallbackTriggered).toBe(false);
+    expect(audit.fallbackReason).toBeNull();
+    expect(audit.missingFields).toContain("date");
+    expect(audit.routeTag).toBe("analysis");
+  });
+
+  it("marks deterministic or seed decisions as technical fallback", () => {
+    const audit = buildConversationDecisionAudit({
+      conversationId: "conv-1",
+      contactId: "contact-1",
+      channelCode: "whatsapp",
+      route: "fallback",
+      routeTag: "analysis",
+      houseKey: null,
+      serviceSector: "general",
+      intent: "faq",
+      action: "reply",
+      analysis: {
+        analysisSource: "deterministic",
+        reservation: { missing: [] },
+        missingFields: [],
+        responseSummary: "Ajuda geral",
+        executionSummary: "Nenhuma acao mutavel executada",
+        shouldClarify: false,
+        clarificationQuestion: null,
+        draftReply: "Posso ajudar com cardapio, horarios e reservas.",
+        confirmationRequired: false,
+      } as any,
+      replySource: "seed",
+      shouldUseGreeting: false,
+      hasPriorAssistantReply: true,
+      reply: "Posso ajudar com cardapio, horarios e reservas.",
+      state: null,
+    });
+
+    expect(audit.fallbackTriggered).toBe(true);
+    expect(audit.fallbackReason).toBe("analysis_and_reply_fallback");
+  });
+});

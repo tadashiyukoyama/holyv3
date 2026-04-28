@@ -1,0 +1,55 @@
+{
+    "version":  "7",
+    "dialect":  "mysql",
+    "entries":  [
+                    {
+                        "idx":  0,
+                        "version":  "7",
+                        "when":  1772304455675,
+                        "tag":  "0000_init",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  1,
+                        "version":  "7",
+                        "when":  1775504640559,
+                        "tag":  "0001_unified_messaging",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  2,
+                        "version":  "7",
+                        "when":  1775513224440,
+                        "tag":  "0002_table_groups_and_table_merge",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  3,
+                        "version":  "7",
+                        "when":  1775518691424,
+                        "tag":  "0003_coupon_rules",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  4,
+                        "version":  "7",
+                        "when":  1776394800000,
+                        "tag":  "0004_reservation_checkin_and_timer",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  5,
+                        "version":  "7",
+                        "when":  1776522685941,
+                        "tag":  "0005_house_scoped_reservations",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  6,
+                        "version":  "7",
+                        "when":  1776555549934,
+                        "tag":  "0006_events_house_scope",
+                        "breakpoints":  true
+                    }
+                ]
+}

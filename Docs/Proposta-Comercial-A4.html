@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proposta Comercial A4</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #07110d;
+        --bg-2: #0f1a15;
+        --panel: rgba(16, 26, 22, 0.9);
+        --panel-strong: rgba(22, 34, 28, 0.96);
+        --line: rgba(223, 188, 116, 0.2);
+        --line-strong: rgba(223, 188, 116, 0.42);
+        --text: #f7f1e7;
+        --muted: #c2b7a5;
+        --soft: #8e9a90;
+        --accent: #dcb66c;
+        --accent-2: #8fd2a6;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      @page {
+        size: A4;
+        margin: 0;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at top left, rgba(223, 188, 116, 0.18), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(143, 210, 166, 0.12), transparent 26%),
+          linear-gradient(180deg, #06100d 0%, #091411 55%, #050b09 100%);
+        color: var(--text);
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 24px;
+      }
+
+      .sheet {
+        width: 210mm;
+        min-height: 297mm;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(223, 188, 116, 0.25);
+        border-radius: 24px;
+        background:
+          linear-gradient(180deg, rgba(8, 15, 12, 0.94), rgba(10, 19, 15, 0.98)),
+          linear-gradient(135deg, rgba(223, 188, 116, 0.12), transparent 45%);
+        box-shadow: var(--shadow);
+        padding: 15mm 14mm 12mm;
+      }
+
+      .sheet::before,
+      .sheet::after {
+        content: "";
+        position: absolute;
+        inset: auto;
+        border-radius: 999px;
+        pointer-events: none;
+        filter: blur(0.2px);
+      }
+
+      .sheet::before {
+        width: 120mm;
+        height: 120mm;
+        top: -52mm;
+        right: -36mm;
+        background: radial-gradient(circle, rgba(223, 188, 116, 0.12), rgba(223, 188, 116, 0) 72%);
+      }
+
+      .sheet::after {
+        width: 95mm;
+        height: 95mm;
+        left: -44mm;
+        bottom: -44mm;
+        background: radial-gradient(circle, rgba(143, 210, 166, 0.1), rgba(143, 210, 166, 0) 70%);
+      }
+
+      .topline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 14mm;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        border: 1px solid rgba(223, 188, 116, 0.36);
+        background:
+          linear-gradient(145deg, rgba(223, 188, 116, 0.22), rgba(8, 16, 13, 0.9)),
+          radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.22), transparent 35%);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        font-family: "Cormorant Garamond", serif;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .brand-copy {
+        display: grid;
+        gap: 4px;
+      }
+
+      .brand-name {
+        font-size: 10.5pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .brand-sub {
+        font-size: 8.6pt;
+        color: var(--soft);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(223, 188, 116, 0.25);
+        background: rgba(223, 188, 116, 0.08);
+        color: var(--accent);
+        font-size: 9.2pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        gap: 14mm;
+        align-items: start;
+        margin-bottom: 9mm;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--accent);
+        font-size: 9pt;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 30px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 30pt;
+        line-height: 0.94;
+        letter-spacing: -0.03em;
+        color: var(--text);
+      }
+
+      .subtitle {
+        margin: 12px 0 0;
+        font-size: 11pt;
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 94%;
+      }
+
+      .hero-note {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-left: 3px solid var(--accent);
+        background: rgba(223, 188, 116, 0.06);
+        color: var(--text);
+        font-size: 9.7pt;
+        line-height: 1.45;
+        border-radius: 12px;
+      }
+
+      .hero-side {
+        display: grid;
+        gap: 10px;
+      }
+
+      .hero-card {
+        padding: 16px 16px 15px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(24, 37, 30, 0.9), rgba(13, 20, 16, 0.94));
+      }
+
+      .hero-card .label {
+        color: var(--accent-2);
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        font-size: 8.2pt;
+        margin-bottom: 8px;
+      }
+
+      .hero-card .value {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 18pt;
+        line-height: 1;
+        margin-bottom: 8px;
+      }
+
+      .hero-card .desc {
+        color: var(--muted);
+        font-size: 9.2pt;
+        line-height: 1.45;
+      }
+
+      .hero-card.emphasis {
+        background:
+          linear-gradient(180deg, rgba(223, 188, 116, 0.16), rgba(12, 19, 15, 0.96)),
+          linear-gradient(145deg, rgba(24, 37, 30, 0.96), rgba(13, 20, 16, 0.95));
+        border-color: rgba(223, 188, 116, 0.38);
+      }
+
+      .hero-card.emphasis .value {
+        color: var(--accent);
+      }
+
+      .section {
+        position: relative;
+        margin-top: 10mm;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .section-title h2 {
+        margin: 0;
+        font-size: 10.5pt;
+        text-transform: uppercase;
+        letter-spacing: 0.24em;
+        color: var(--accent);
+      }
+
+      .section-title .rule {
+        height: 1px;
+        flex: 1;
+        background: linear-gradient(90deg, rgba(223, 188, 116, 0.5), rgba(223, 188, 116, 0));
+      }
+
+      .highlight-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .highlight {
+        min-height: 68px;
+        padding: 14px 14px 13px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .highlight .num {
+        display: inline-flex;
+        width: 26px;
+        height: 26px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        margin-bottom: 10px;
+        color: var(--accent);
+        border: 1px solid rgba(223, 188, 116, 0.35);
+        background: rgba(223, 188, 116, 0.08);
+        font-size: 8.8pt;
+        font-weight: 700;
+      }
+
+      .highlight h3 {
+        margin: 0 0 7px;
+        font-size: 11.5pt;
+        line-height: 1.15;
+        color: var(--text);
+      }
+
+      .highlight p {
+        margin: 0;
+        font-size: 9.2pt;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      .content-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 10px;
+        align-items: stretch;
+      }
+
+      .panel {
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 16px 16px 15px;
+      }
+
+      .panel h3 {
+        margin: 0 0 10px;
+        font-size: 13pt;
+        line-height: 1.1;
+        font-family: "Cormorant Garamond", serif;
+        color: var(--text);
+      }
+
+      .bullets {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .bullets li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        color: var(--muted);
+        font-size: 9.5pt;
+        line-height: 1.4;
+      }
+
+      .bullets li::before {
+        content: "";
+        flex: 0 0 8px;
+        width: 8px;
+        height: 8px;
+        margin-top: 0.48em;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 3px rgba(223, 188, 116, 0.14);
+      }
+
+      .pricing {
+        display: grid;
+        gap: 10px;
+      }
+
+      .price-box {
+        padding: 16px 16px 15px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background:
+          linear-gradient(180deg, rgba(22, 34, 28, 0.96), rgba(10, 18, 14, 0.95));
+      }
+
+      .price-box.primary {
+        background:
+          linear-gradient(180deg, rgba(223, 188, 116, 0.17), rgba(10, 18, 14, 0.96)),
+          linear-gradient(145deg, rgba(22, 34, 28, 0.98), rgba(10, 18, 14, 0.95));
+        border-color: rgba(223, 188, 116, 0.38);
+      }
+
+      .price-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 8.8pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--soft);
+        margin-bottom: 8px;
+      }
+
+      .price-label::before {
+        content: "";
+        width: 20px;
+        height: 1px;
+        background: var(--accent);
+      }
+
+      .price-value {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 24pt;
+        line-height: 0.95;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+
+      .price-box.primary .price-value {
+        color: var(--accent);
+      }
+
+      .price-desc {
+        margin: 0;
+        color: var(--muted);
+        font-size: 9.4pt;
+        line-height: 1.45;
+      }
+
+      .footer {
+        margin-top: 10mm;
+        padding-top: 10px;
+        border-top: 1px solid rgba(223, 188, 116, 0.18);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: end;
+      }
+
+      .footer-main {
+        max-width: 70%;
+      }
+
+      .footer-title {
+        margin: 0 0 6px;
+        color: var(--text);
+        font-size: 12.5pt;
+        font-family: "Cormorant Garamond", serif;
+      }
+
+      .footer-text {
+        margin: 0;
+        color: var(--muted);
+        font-size: 9.5pt;
+        line-height: 1.45;
+      }
+
+      .footer-tag {
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(143, 210, 166, 0.28);
+        background: rgba(143, 210, 166, 0.08);
+        color: var(--accent-2);
+        font-size: 8.8pt;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        white-space: nowrap;
+      }
+
+      @media screen and (max-width: 920px) {
+        body {
+          padding: 14px;
+        }
+
+        .sheet {
+          width: 100%;
+          min-height: auto;
+          border-radius: 20px;
+        }
+
+        .topline,
+        .hero,
+        .content-grid,
+        .footer {
+          grid-template-columns: 1fr;
+          flex-direction: column;
+        }
+
+        .hero {
+          gap: 12px;
+        }
+
+        .highlight-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .footer-main {
+          max-width: 100%;
+        }
+      }
+
+      @media print {
+        body {
+          display: block;
+          padding: 0;
+          background: #07110d;
+        }
+
+        .sheet {
+          width: 210mm;
+          min-height: auto;
+          margin: 0 auto;
+          padding: 12mm 12mm 10mm;
+          border-radius: 0;
+          box-shadow: none;
+          border: none;
+        }
+
+        .topline {
+          margin-bottom: 10mm;
+        }
+
+        .hero {
+          gap: 10mm;
+          margin-bottom: 7mm;
+        }
+
+        h1 {
+          font-size: 27pt;
+        }
+
+        .subtitle {
+          font-size: 10pt;
+        }
+
+        .hero-note {
+          padding: 10px 12px;
+        }
+
+        .hero-card {
+          padding: 14px 14px 13px;
+        }
+
+        .section {
+          margin-top: 7mm;
+        }
+
+        .highlight-grid {
+          gap: 8px;
+        }
+
+        .highlight {
+          min-height: 62px;
+          padding: 12px 12px 11px;
+        }
+
+        .content-grid {
+          gap: 8px;
+        }
+
+        .panel,
+        .price-box {
+          padding: 14px 14px 13px;
+        }
+
+        .footer {
+          margin-top: 7mm;
+        }
+
+        .footer-title {
+          font-size: 11.5pt;
+        }
+
+        .footer-text {
+          font-size: 8.7pt;
+        }
+
+        .footer-tag {
+          font-size: 8pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="topline">
+        <div class="brand">
+          <div class="brand-mark">H</div>
+          <div class="brand-copy">
+            <div class="brand-name">Proposta Comercial</div>
+            <div class="brand-sub">Site, app, IA e infraestrutura dedicada</div>
+          </div>
+        </div>
+        <div class="badge">Ambiente exclusivo • Sem compartilhamento com outros apps</div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Solu?o digital completa</div>
+          <h1>Site + App + Máquina Virtual Dedicada + IA</h1>
+          <p class="subtitle">
+            Uma plataforma pronta para operar com exclusividade, estabilidade e
+            acompanhamento técnico. O cliente recebe um ambiente próprio, sem
+            dividir recursos com outros sistemas.
+          </p>
+          <div class="hero-note">
+            Implantação presencial completa com treinamento da equipe, integração
+            de ponta a ponta e rotina de backup semanal automática para maior
+            segurança operacional.
+          </div>
+        </div>
+
+        <aside class="hero-side">
+          <div class="hero-card emphasis">
+            <div class="label">Diferencial principal</div>
+            <div class="value">Máquina virtual própria</div>
+            <div class="desc">
+              Infraestrutura exclusiva para o cliente, sem hospedar ou dividir o
+              ambiente com outros aplicativos.
+            </div>
+          </div>
+
+          <div class="hero-card">
+            <div class="label">Entregas-chave</div>
+            <div class="value">Integração total</div>
+            <div class="desc">
+              Site, app, IA e operação conectados em uma solução única e pronta
+              para uso.
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-title">
+          <h2>Diferenciais</h2>
+          <div class="rule"></div>
+        </div>
+        <div class="highlight-grid">
+          <article class="highlight">
+            <div class="num">01</div>
+            <h3>Ambiente dedicado</h3>
+            <p>
+              O cliente tem uma máquina virtual própria, sem dividir espaço ou
+              performance com outros apps.
+            </p>
+          </article>
+
+          <article class="highlight">
+            <div class="num">02</div>
+            <h3>Implantação presencial + treinamento</h3>
+            <p>
+              A integração é feita com acompanhamento presencial e treinamento
+              para a equipe começar com segurança.
+            </p>
+          </article>
+
+          <article class="highlight">
+            <div class="num">03</div>
+            <h3>Backup semanal automático</h3>
+            <p>
+              Rotina de proteção contínua para preservar dados e reduzir riscos
+              operacionais.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">
+          <h2>O que está incluso</h2>
+          <div class="rule"></div>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel">
+            <h3>Entrega completa da solução</h3>
+            <ul class="bullets">
+              <li>Site institucional e operacional.</li>
+              <li>App administrativo para a operação do dia a dia.</li>
+              <li>IA integrada ao fluxo do atendimento e da gestão.</li>
+              <li>Integração completa entre site, app e servidor.</li>
+              <li>Implantação presencial com treinamento da equipe.</li>
+              <li>Backup semanal automático.</li>
+            </ul>
+          </article>
+
+          <article class="pricing">
+            <div class="price-box primary">
+              <div class="price-label">Pagamento único</div>
+              <div class="price-value">R$ 2.000,00</div>
+              <p class="price-desc">
+                Site + app + máquina virtual + IA + integração completa.
+              </p>
+            </div>
+
+            <div class="price-box">
+              <div class="price-label">Mensalidade de manutenção</div>
+              <div class="price-value">R$ 500,00</div>
+              <p class="price-desc">
+                Manutenção contínua, suporte técnico e acompanhamento da
+                operação.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-main">
+          <p class="footer-title">Uma solução pronta para apresentar ao cliente</p>
+          <p class="footer-text">
+            Estrutura profissional, ambiente exclusivo, implantação acompanhada e
+            suporte contínuo para manter a operação estável e organizada.
+          </p>
+        </div>
+        <div class="footer-tag">Proposta A4 pronta para impressão</div>
+      </footer>
+    </main>
+  </body>
+</html>

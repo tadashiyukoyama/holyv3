@@ -1,0 +1,319 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  /* Holy Water Brand Colors - Dark Luxury */
+  --radius: 0rem;
+  --background: oklch(0.07 0.015 145);
+  --foreground: oklch(0.93 0.01 80);
+  --card: oklch(0.10 0.015 145);
+  --card-foreground: oklch(0.93 0.01 80);
+  --popover: oklch(0.09 0.015 145);
+  --popover-foreground: oklch(0.93 0.01 80);
+  --primary: oklch(0.72 0.09 70);
+  --primary-foreground: oklch(0.10 0.015 145);
+  --secondary: oklch(0.14 0.02 145);
+  --secondary-foreground: oklch(0.85 0.01 80);
+  --muted: oklch(0.12 0.015 145);
+  --muted-foreground: oklch(0.55 0.02 80);
+  --accent: oklch(0.72 0.09 70);
+  --accent-foreground: oklch(0.10 0.015 145);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.20 0.02 145);
+  --input: oklch(0.14 0.02 145);
+  --ring: oklch(0.72 0.09 70);
+  --chart-1: oklch(0.65 0.1 75);
+  --chart-2: oklch(0.15 0.06 145);
+  --chart-3: oklch(0.55 0.08 145);
+  --chart-4: oklch(0.75 0.12 75);
+  --chart-5: oklch(0.45 0.06 145);
+  --sidebar: oklch(0.15 0.06 145);
+  --sidebar-foreground: oklch(0.97 0.01 90);
+  --sidebar-primary: oklch(0.65 0.1 75);
+  --sidebar-primary-foreground: oklch(0.15 0.06 145);
+  --sidebar-accent: oklch(0.22 0.08 145);
+  --sidebar-accent-foreground: oklch(0.97 0.01 90);
+  --sidebar-border: oklch(0.25 0.06 145);
+  --sidebar-ring: oklch(0.65 0.1 75);
+}
+
+/* Dark mode same as root for this dark-first design */
+.dark {
+  --background: oklch(0.12 0.05 145);
+  --foreground: oklch(0.97 0.01 90);
+  --card: oklch(0.16 0.06 145);
+  --card-foreground: oklch(0.97 0.01 90);
+  --popover: oklch(0.16 0.06 145);
+  --popover-foreground: oklch(0.97 0.01 90);
+  --primary: oklch(0.65 0.1 75);
+  --primary-foreground: oklch(0.12 0.05 145);
+  --secondary: oklch(0.22 0.08 145);
+  --secondary-foreground: oklch(0.97 0.01 90);
+  --muted: oklch(0.20 0.06 145);
+  --muted-foreground: oklch(0.65 0.04 145);
+  --accent: oklch(0.65 0.1 75);
+  --accent-foreground: oklch(0.12 0.05 145);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.25 0.06 145);
+  --input: oklch(0.25 0.06 145);
+  --ring: oklch(0.65 0.1 75);
+  --chart-1: oklch(0.65 0.1 75);
+  --chart-2: oklch(0.55 0.08 145);
+  --chart-3: oklch(0.75 0.12 75);
+  --chart-4: oklch(0.45 0.06 145);
+  --chart-5: oklch(0.35 0.06 145);
+  --sidebar: oklch(0.10 0.05 145);
+  --sidebar-foreground: oklch(0.97 0.01 90);
+  --sidebar-primary: oklch(0.65 0.1 75);
+  --sidebar-primary-foreground: oklch(0.12 0.05 145);
+  --sidebar-accent: oklch(0.22 0.08 145);
+  --sidebar-accent-foreground: oklch(0.97 0.01 90);
+  --sidebar-border: oklch(0.25 0.06 145);
+  --sidebar-ring: oklch(0.65 0.1 75);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Montserrat', sans-serif;
+    background-color: #080d07;
+    color: #f0ebe0;
+    -webkit-font-smoothing: antialiased;
+  }
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: #080d07; }
+  ::-webkit-scrollbar-thumb { background: #B08548; }
+  ::selection { background: #B08548; color: #080d07; }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .font-serif { font-family: 'Playfair Display', serif; }
+  .font-display { font-family: 'Cormorant Garamond', serif; }
+  .text-gold { color: #B08548; }
+  .text-hw-green { color: #0A2F02; }
+  .bg-hw-green { background-color: #0A2F02; }
+  .bg-hw-green-mid { background-color: #0f3d05; }
+  .bg-gold { background-color: #B08548; }
+  .border-gold { border-color: #B08548; }
+  .gold-gradient { background: linear-gradient(135deg, #c9a55a 0%, #B08548 40%, #8a6430 70%, #B08548 100%); }
+  .gold-text-gradient {
+    background: linear-gradient(135deg, #e8c97a 0%, #B08548 40%, #c9a55a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hw-divider { background: linear-gradient(90deg, transparent, #B08548, transparent); height: 1px; }
+  .luxury-shadow { box-shadow: 0 20px 60px rgba(0,0,0,0.3), 0 4px 20px rgba(176,133,72,0.15); }
+  .glass-dark { background: rgba(10, 47, 2, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .glass-light { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .section-padding { @apply py-20 md:py-28 lg:py-36; }
+  .animate-float { animation: float 6s ease-in-out infinite; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-shimmer {
+    animation: shimmer 3s linear infinite;
+    background: linear-gradient(90deg, #B08548 0%, #e8c97a 50%, #B08548 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .photo-overlay {
+    background: linear-gradient(to bottom, rgba(8,13,7,0.25) 0%, rgba(8,13,7,0.05) 40%, rgba(8,13,7,0.65) 80%, rgba(8,13,7,0.97) 100%);
+  }
+  .img-zoom { overflow: hidden; }
+  .img-zoom img { transition: transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+  .img-zoom:hover img { transform: scale(1.06); }
+  .nav-link {
+    position: relative;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(240, 235, 224, 0.65);
+    transition: color 0.3s ease;
+    font-weight: 500;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background: #B08548;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover { color: #B08548; }
+  .nav-link:hover::after { width: 100%; }
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: #B08548;
+    font-weight: 500;
+  }
+  .btn-gold {
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 2.5rem;
+    background: #B08548;
+    color: #080d07;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    border: 1px solid #B08548;
+    cursor: pointer;
+  }
+  .btn-gold:hover { background: transparent; color: #B08548; }
+  .btn-outline-gold {
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 2.5rem;
+    background: transparent;
+    color: #B08548;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    border: 1px solid #B08548;
+    cursor: pointer;
+  }
+  .btn-outline-gold:hover { background: #B08548; color: #080d07; }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .animate-fade-in-up { animation: fadeInUp 0.9s ease forwards; }
+  .animate-fade-in { animation: fadeIn 1.2s ease forwards; }
+  .animate-slide-left { animation: slideInLeft 0.9s ease forwards; }
+  .animate-slide-right { animation: slideInRight 0.9s ease forwards; }
+}
+
+@layer components {
+  /**
+   * Custom container utility that centers content and adds responsive padding.
+   *
+   * This overrides Tailwind's default container behavior to:
+   * - Auto-center content (mx-auto)
+   * - Add responsive horizontal padding
+   * - Set max-width for large screens
+   *
+   * Usage: <div className="container">...</div>
+   *
+   * For custom widths, use max-w-* utilities directly:
+   * <div className="max-w-6xl mx-auto px-4">...</div>
+   */
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem; /* 16px - mobile padding */
+    padding-right: 1rem;
+  }
+
+  .flex {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container {
+      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      padding-left: 2rem; /* 32px - desktop padding */
+      padding-right: 2rem;
+      max-width: 1280px; /* Standard content width */
+    }
+  }
+}

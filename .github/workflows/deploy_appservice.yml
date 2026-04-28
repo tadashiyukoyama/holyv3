@@ -1,0 +1,43 @@
+# Legacy workflow kept for reference only.
+# Production deploy now uses scripts/deploy-vps.ps1 and scripts/deploy-vps.sh.
+name: deploy-azure-appservice
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MYSQL_SSL: "true"
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      RUN_MIGRATIONS: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Prune dev deps
+        run: npm prune --omit=dev
+
+      - name: Zip artifact
+        run: |
+          zip -r app.zip . -x "*.git*" -x "client/node_modules/*" -x "node_modules/.cache/*"
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: app.zip

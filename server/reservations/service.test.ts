@@ -1,0 +1,329 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as schema from "../db/schema";
+
+const { dbMock, alertMock, rulesMock } = vi.hoisted(() => {
+  const dbMock = {
+    select: vi.fn(),
+    insert: vi.fn(),
+  };
+  const alertMock = vi.fn().mockResolvedValue(undefined);
+  const rulesMock = {
+    loadReservationOperatingHours: vi.fn().mockResolvedValue({
+      openTime: "11:30",
+      closeTime: "23:00",
+      openMinutes: 690,
+      closeMinutes: 1380,
+    }),
+    isSCSReservationDateAllowed: vi.fn().mockReturnValue(true),
+    isWithinOperatingHours: vi.fn().mockReturnValue(true),
+    getRoomCapacityAvailability: vi.fn().mockResolvedValue({
+      avgMinutes: 90,
+      selectedMinutes: 1140,
+      availability: [
+        {
+          table: {
+            id: "table-small",
+            capacity: 2,
+            status: "available",
+          },
+          activeReservation: null,
+        },
+      ],
+      availableTables: [
+        {
+          id: "table-small",
+          capacity: 8,
+          status: "available",
+        },
+      ],
+      availableSeats: 8,
+    }),
+    pickBestTable: vi.fn().mockReturnValue(null),
+    ReservationSlotBusyError: class ReservationSlotBusyError extends Error {},
+    upsertReservationCustomer: vi.fn().mockResolvedValue({
+      id: "customer-1",
+      phone: "11999999999",
+      name: "Ana",
+    }),
+    withReservationDayLock: vi.fn(async (_date: string, handler: () => Promise<unknown>) => handler()),
+  };
+  return { dbMock, alertMock, rulesMock };
+});
+
+vi.mock("../db", () => ({
+  db: dbMock,
+  schema,
+}));
+
+vi.mock("./rules", () => rulesMock);
+
+vi.mock("../messaging/service", () => ({
+  createTelegramAlertSafe: alertMock,
+}));
+
+import { ReservationStatus, createReservationRecord } from "./service";
+
+describe("createReservationRecord", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    const reservationRow = {
+      id: "reservation-1",
+      code: "R-TEST01",
+      customerId: "customer-1",
+      customerName: "Ana",
+      customerPhone: "11999999999",
+      roomId: "room-jundiai-1",
+      reservationDate: "2026-04-16",
+      reservationTime: "19:00:00",
+      partySize: 4,
+      status: "pending",
+      tableId: null,
+      tableAssignedAt: null,
+      notes: "Mesa perto da janela",
+      source: "manual",
+      createdAt: new Date("2026-04-15T12:00:00.000Z"),
+      updatedAt: new Date("2026-04-15T12:00:00.000Z"),
+    };
+
+    dbMock.select.mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table === schema.settings) return [];
+            if (table === schema.diningRooms) {
+              return [{ id: "room-jundiai-1", houseKey: "jundiai", name: "Holy Water Jundiai" }];
+            }
+            if (table === schema.reservations) return [reservationRow];
+            return [];
+          },
+        }),
+      }),
+    }));
+
+    dbMock.insert.mockReturnValue({
+      values: () => ({
+        $returningId: async () => [{ id: "reservation-1" }],
+      }),
+    });
+  });
+
+  it("creates a reservation with a selected room without assigning a table", async () => {
+    const result = await createReservationRecord({
+      customerName: "Ana",
+      customerPhone: "11999999999",
+      roomId: "room-jundiai-1",
+      reservationDate: "2026-04-16",
+      reservationTime: "19:00",
+      partySize: 4,
+      notes: "Mesa perto da janela",
+      source: "web",
+    });
+
+    expect(result.tableAssigned).toBeNull();
+    expect(result.status).toBe("pending");
+    expect(result.reservation.tableId).toBeNull();
+    expect(result.reservation.tableAssignedAt).toBeNull();
+    expect(result.reservation.notes).toBe("Mesa perto da janela");
+    expect(rulesMock.getRoomCapacityAvailability).toHaveBeenCalled();
+    expect(rulesMock.pickBestTable).not.toHaveBeenCalled();
+    expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("creates reservations with a warning when the room has fewer free seats than requested", async () => {
+    rulesMock.getRoomCapacityAvailability.mockResolvedValueOnce({
+      avgMinutes: 90,
+      selectedMinutes: 1140,
+      availability: [
+        {
+          table: {
+            id: "table-small",
+            capacity: 2,
+            status: "available",
+          },
+          activeReservation: null,
+        },
+      ],
+      availableTables: [
+        {
+          id: "table-small",
+          capacity: 2,
+          status: "available",
+        },
+      ],
+      availableSeats: 2,
+    });
+
+    const result = await createReservationRecord({
+      customerName: "Ana",
+      customerPhone: "11999999999",
+      roomId: "room-jundiai-1",
+      reservationDate: "2026-04-16",
+      reservationTime: "19:00",
+      partySize: 4,
+      notes: "Mesa perto da janela",
+      source: "web",
+    });
+
+    expect(result.status).toBe("pending");
+    expect(alertMock).toHaveBeenCalledWith(expect.objectContaining({
+      alertType: "capacity_warning",
+      severity: "warn",
+    }));
+    expect(dbMock.insert).toHaveBeenCalled();
+  });
+
+  it("rejects reservations when the room has no available capacity", async () => {
+    rulesMock.getRoomCapacityAvailability.mockResolvedValueOnce({
+      avgMinutes: 90,
+      selectedMinutes: 1140,
+      availability: [],
+      availableTables: [],
+      availableSeats: 0,
+    });
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-jundiai-1",
+        reservationDate: "2026-04-16",
+        reservationTime: "19:00",
+        partySize: 4,
+        notes: "Mesa perto da janela",
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "room_capacity_insufficient",
+      status: 409,
+    });
+
+    expect(dbMock.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects Sunday reservations in SCS outside the allowed Sunday hours", async () => {
+    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
+      openTime: "12:00",
+      closeTime: "17:00",
+      openMinutes: 720,
+      closeMinutes: 1020,
+      label: "Domingo · 12h as 17h",
+    });
+    rulesMock.isWithinOperatingHours.mockReturnValueOnce(false);
+    dbMock.select.mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table === schema.settings) return [];
+            if (table === schema.diningRooms) {
+              return [{ id: "room-scs-1", houseKey: "scs", name: "Holy Water Sao Caetano do Sul" }];
+            }
+            return [];
+          },
+        }),
+      }),
+    }));
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-scs-1",
+        reservationDate: "2026-05-17",
+        reservationTime: "18:00",
+        partySize: 4,
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "outside_business_hours",
+      status: 400,
+      details: expect.objectContaining({
+        open: "12:00",
+        close: "17:00",
+      }),
+    });
+
+    expect(dbMock.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects reservations in SCS when the temporary block toggle is active", async () => {
+    dbMock.select.mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table === schema.diningRooms) {
+              return [{ id: "room-scs-1", houseKey: "scs", name: "Holy Water Sao Caetano do Sul" }];
+            }
+            if (table === schema.settings) {
+              return [{ key: "scs_reservations_blocked", value: "true" }];
+            }
+            return [];
+          },
+        }),
+      }),
+    }));
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-scs-1",
+        reservationDate: "2026-05-17",
+        reservationTime: "14:00",
+        partySize: 4,
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "house_reservations_blocked",
+      status: 409,
+    });
+
+    expect(dbMock.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects reservations in Jundiai when the temporary block toggle is active", async () => {
+    dbMock.select.mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table === schema.diningRooms) {
+              return [{ id: "room-jundiai-1", houseKey: "jundiai", name: "Holy Water Jundiai" }];
+            }
+            if (table === schema.settings) {
+              return [{ key: "jundiai_reservations_blocked", value: "true" }];
+            }
+            return [];
+          },
+        }),
+      }),
+    }));
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-jundiai-1",
+        reservationDate: "2026-05-17",
+        reservationTime: "14:00",
+        partySize: 4,
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "house_reservations_blocked",
+      status: 409,
+      details: expect.objectContaining({
+        houseKey: "jundiai",
+      }),
+    });
+
+    expect(dbMock.insert).not.toHaveBeenCalled();
+  });
+
+  it("accepts checked_in as a reservation status", () => {
+    expect(ReservationStatus.parse("checked_in")).toBe("checked_in");
+  });
+});
