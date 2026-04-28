@@ -1,0 +1,93 @@
+name: deploy-laboratoriov2
+
+# Manual deployment workflow for the laboratory environment.
+#
+# This workflow builds the application and site, then synchronizes the
+# repository to the staging VPS and runs a remote deployment script. The
+# VPS host, username, SSH key and root deployment directory are injected
+# via GitHub secrets. Nothing in this workflow touches the production
+# environment or main repository—everything is targeted at the lab VPS.
+
+on:
+  # Allow manual triggers from the GitHub UI
+  workflow_dispatch:
+  # Automatically deploy when pushing to the lab branch or main
+  push:
+    branches:
+      - main
+      - staging/lab-deploy-bootstrap
+
+concurrency:
+  group: deploy-laboratoriov2
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      # Host/IP of the staging VPS
+      VPS_HOST: ${{ secrets.LAB_V2_VPS_HOST }}
+      # SSH user on the staging VPS (typically "deploy")
+      VPS_USER: ${{ secrets.LAB_V2_VPS_USER }}
+      # Directory on the VPS where the app will be deployed
+      DEPLOY_ROOT: /opt/holyoficialcelso-laboratoriov2/app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Always checkout the branch that triggered the workflow
+          ref: ${{ github.ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build app
+        run: npm run build
+
+      - name: Install site dependencies
+        run: npm ci
+        working-directory: site
+
+      - name: Build site
+        run: npm run build
+        working-directory: site
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          # Use the private key provided in repository secrets
+          ssh-private-key: ${{ secrets.LAB_V2_SSH_KEY }}
+
+      - name: Trust VPS host
+        run: ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync repository to VPS
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude '.env' \
+            --exclude 'site/.env' \
+            --exclude 'node_modules/' \
+            --exclude 'site/node_modules/' \
+            --exclude '.tmp/' \
+            ./ "${VPS_USER}@${VPS_HOST}:${DEPLOY_ROOT}/"
+
+      - name: Refresh VPS runtime and restart services
+        run: |
+          ssh "${VPS_USER}@${VPS_HOST}" "bash ${DEPLOY_ROOT}/scripts/deploy-laboratoriov2.sh"
+
+      - name: Validate VPS health
+        run: |
+          # Expect the app to respond on port 3100 with /api/health
+          ssh "${VPS_USER}@${VPS_HOST}" 'curl -fsS http://127.0.0.1:3100/api/health > /dev/null'
