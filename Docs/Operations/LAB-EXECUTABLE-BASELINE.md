@@ -2,6 +2,11 @@
 
 Ultima revisao operacional: `2026-04-29`
 
+## Status desta validacao
+
+Validado em GitHub Actions no workflow `LAB runtime validation` da PR #12.
+Resultado: `docker compose` config, build, up, healthchecks, logs e down concluídos com sucesso.
+
 ## Objetivo
 
 Fornecer uma base LAB reproduzivel para o app principal Holywater sem tocar na VPS Klaus, sem deploy remoto e sem secrets reais.
