@@ -21,6 +21,7 @@ import {
   sanitizeInstagramDraftInstance,
   stripInstagramDraftSecrets,
 } from "@shared/instagramDraft";
+import type { PublicInstagramInstanceStatus, PublicMessagingStatus } from "@shared/messagingStatus";
 import { buildHolywaterPublicWebhookUrl } from "@shared/runtimeUrls";
 
 type AnyRow = Record<string, any>;
@@ -389,7 +390,7 @@ function createEmptyInstagramInstanceDraft(houseKey: string, instanceKey: string
 }
 
 function normalizeInstagramInstanceDraft(
-  instance: AnyRow | undefined,
+  instance: PublicInstagramInstanceStatus | undefined,
   fallback: InstagramInstanceDraft
 ): InstagramInstanceDraft {
   if (!instance) return fallback;
@@ -406,7 +407,7 @@ function normalizeInstagramInstanceDraft(
 }
 
 function normalizeInstagramConfigDraft(
-  statusData: AnyRow | undefined,
+  statusData: PublicMessagingStatus | undefined,
   draft: Record<string, string>
 ): InstagramConfigDraft {
   const normalized = statusData?.instagramInstances;
@@ -414,9 +415,9 @@ function normalizeInstagramConfigDraft(
 
   const scsFallback = createLegacyInstagramInstanceDraft(draft, "scs", "instagram_scs");
   const jundiaiFallback = createEmptyInstagramInstanceDraft("jundiai", "instagram_jundiai");
-  const statusByKey = new Map<string, AnyRow>();
-  const statusByHouse = new Map<string, AnyRow>();
-  for (const instance of statusInstances as AnyRow[]) {
+  const statusByKey = new Map<string, PublicInstagramInstanceStatus>();
+  const statusByHouse = new Map<string, PublicInstagramInstanceStatus>();
+  for (const instance of statusInstances as PublicInstagramInstanceStatus[]) {
     if (typeof instance.instanceKey === "string" && instance.instanceKey.trim()) {
       statusByKey.set(instance.instanceKey.trim(), instance);
     }
@@ -828,7 +829,7 @@ export default function Configuracoes() {
 
   useEffect(() => {
     if (!statusQ.data || instagramConfigDirty) return;
-    const baseDraft = normalizeInstagramConfigDraft(statusQ.data as AnyRow, draft);
+    const baseDraft = normalizeInstagramConfigDraft(statusQ.data, draft);
     const storedDraft = readStoredInstagramConfigDraft();
     const baseSignature = computeInstagramDraftSignature(baseDraft);
     instagramConfigBaseSignatureRef.current = baseSignature;

@@ -59,6 +59,12 @@ import { composePublicReply } from "./responseComposer";
 import { buildInstagramChannelConfig, extractInstagramSenderId, normalizeInstagramInstanceConfig, resolveInstagramInstance } from "./instagramInstances";
 import { isSecretMarker } from "@shared/settingsSecrets";
 import {
+  toPublicInstagramInstanceCollection,
+  toPublicMessagingChannel,
+  type PublicMessagingChannel,
+  type PublicMessagingStatus,
+} from "@shared/messagingStatus";
+import {
   REALTIME_EVENTS,
   createRealtimeEnvelope,
   emitRealtimeEvent,
@@ -3040,7 +3046,7 @@ export async function ensureMessagingChannels() {
   await flushPublicInboundMessageQueue(25);
 }
 
-export async function getMessagingStatus() {
+export async function getMessagingStatus(): Promise<PublicMessagingStatus> {
   const [settingsRows, channels, conversationActivityRows, outboundDeliveryRows, contacts, conversations, messages, alerts, tasks, documents, managerContacts] = await Promise.all([
     db.select().from(schema.settings),
     db.select().from(schema.messagingChannels).orderBy(schema.messagingChannels.kind, schema.messagingChannels.name),
@@ -3087,9 +3093,9 @@ export async function getMessagingStatus() {
   const instagramInstances = normalizeInstagramInstanceConfig((instagramChannel?.config ?? null) as Record<string, unknown> | null, settingsMap);
 
   return {
-    channels,
+    channels: channels.map(channel => toPublicMessagingChannel(channel as PublicMessagingChannel)),
     diagnostics,
-    instagramInstances,
+    instagramInstances: toPublicInstagramInstanceCollection(instagramInstances),
     counts: {
       contacts,
       conversations,
@@ -3102,8 +3108,9 @@ export async function getMessagingStatus() {
   };
 }
 
-export async function listMessagingChannels() {
-  return db.select().from(schema.messagingChannels).orderBy(schema.messagingChannels.kind, schema.messagingChannels.name);
+export async function listMessagingChannels(): Promise<PublicMessagingChannel[]> {
+  const channels = await db.select().from(schema.messagingChannels).orderBy(schema.messagingChannels.kind, schema.messagingChannels.name);
+  return channels.map(channel => toPublicMessagingChannel(channel as PublicMessagingChannel));
 }
 
 function toText(value: unknown) {
