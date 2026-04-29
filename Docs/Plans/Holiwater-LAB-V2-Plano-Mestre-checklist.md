@@ -1,5 +1,9 @@
 # Checklist - HoliWater LAB V2
 
+## Status desta atualizacao
+
+Checklist atualizado apos os merges dos blocos de hardening, RBAC e Produto Core (PR #3, #4, #5 e #6), refletindo o estado real do LAB V2 em `main`.
+
 Baseado em:
 
 - [Holiwater-LAB-V2-Plano-Mestre.md](Holiwater-LAB-V2-Plano-Mestre.md)
@@ -15,60 +19,67 @@ Baseado em:
 
 ## B. Secrets e repositorio
 
-- [ ] Nenhum `.env` real versionado
-- [ ] `.env.example` limpo e sem segredo real
-- [ ] Nenhum banco real versionado
-- [ ] Nenhum log sensivel versionado
-- [ ] Nenhuma sessao de WhatsApp versionada
-- [ ] Nenhum cache real versionado
-- [ ] `.gitignore` cobre todos os artefatos sensiveis
+Nota: os itens desta secao foram verificados por varredura do repo com `git ls-files` e revisao do `.gitignore`.
+
+- [x] Nenhum `.env` real versionado
+- [x] `.env.example` limpo e sem segredo real
+- [x] Nenhum banco real versionado
+- [x] Nenhum log sensivel versionado
+- [x] Nenhuma sessao de WhatsApp versionada
+- [x] Nenhum cache real versionado
+- [x] `.gitignore` cobre todos os artefatos sensiveis
 
 ## C. Settings e configuracao
 
-- [ ] `GET /api/settings` nao retorna secrets completos
-- [ ] `POST /api/settings` preserva valor existente quando receber marcador seguro
-- [ ] Frontend nao exibe secret completo
-- [ ] Frontend nao salva secret sensivel em `localStorage`
-- [ ] Producao nao sobe com fallback inseguro para secret obrigatorio
-- [ ] Testes cobrem o contrato seguro de settings
+- [x] `GET /api/settings` nao retorna secrets completos
+- [x] `POST /api/settings` preserva valor existente quando receber marcador seguro
+- [x] Frontend nao exibe secret completo
+- [x] Frontend nao salva secret sensivel em `localStorage`
+- [x] Producao nao sobe com fallback inseguro para secret obrigatorio
+- [x] Testes cobrem o contrato seguro de settings
 
 ## D. Auth e RBAC
 
-- [ ] Sem token -> `401`
-- [ ] Token invalido -> `401`
-- [ ] Sem permissao -> `403`
-- [ ] Permissao correta -> `200` ou `201`
-- [ ] Rotas criticas protegidas por papel
-- [ ] `settings` protegida por role adequada
-- [ ] `messaging` protegida por role adequada
-- [ ] `whatsapp` protegida por role adequada
-- [ ] `support` protegida por role adequada
-- [ ] `maintenance` protegida por role adequada
-- [ ] Testes de autorizacao para rotas criticas
+- [x] Sem token -> `401`
+- [x] Token invalido -> `401`
+- [x] Sem permissao -> `403`
+- [x] Permissao correta -> `200` ou `201`
+- [x] Rotas criticas protegidas por papel
+- [x] `settings` protegida por role adequada
+- [x] `messaging` protegida por role adequada
+- [x] `whatsapp` protegida por role adequada
+- [x] `customers`, `reservations`, `waitlist` e `tables` protegidas por permissoes adequadas
+- [x] `support` protegida por role adequada
+- [x] `maintenance` protegida por role adequada
+- [x] Testes de autorizacao para rotas criticas
 
 ## E. Reservas, mesas e fila
 
-- [ ] Reserva fora do horario e bloqueada
-- [ ] Reserva no passado e bloqueada
-- [ ] Inicio + duracao nao passa do fechamento
-- [ ] Conflito de mesa bloqueado
-- [ ] Overbooking bloqueado
-- [ ] Alteracao de reserva revalida conflito
-- [ ] Cancelamento gera historico
-- [ ] Mesa livre, reservada, ocupada, liberada e bloqueada estao consistentes
-- [ ] Fila -> reserva ocorre de forma transacional
-- [ ] Mesa e fila nao ficam em estados inconsistentes
-- [ ] Historico/audit minimo registrado
+- [x] Reserva fora do horario e bloqueada
+- [x] Reserva no passado e bloqueada
+- [x] Inicio + duracao nao passa do fechamento
+- [x] Conflito de mesa bloqueado
+- [x] Overbooking bloqueado
+- [x] Alteracao de reserva revalida conflito
+- [x] Cancelamento gera historico
+- [x] Mesa livre, reservada, ocupada, liberada e bloqueada estao consistentes
+- [x] Fila -> reserva ocorre de forma transacional
+- [x] Mesa e fila nao ficam em estados inconsistentes
+- [x] Historico/audit minimo registrado
+- [x] Assign rejeita waitlist/reservation em estado invalido
+- [x] Operacoes perigosas de tables rodam em transacao
+- [x] Return-to-queue cria ou reutiliza entrada de fila e retorna resultado explicito
 
 ## F. Frontend operacional
 
-- [ ] Login protege o painel
-- [ ] Usuario sem permissao nao ve acao critica
-- [ ] Settings nao mostra segredo
+- [x] Login protege o painel
+- [x] Usuario sem permissao nao ve acao critica
+- [x] Settings nao mostra segredo
 - [ ] WhatsApp QR so aparece para autorizado
-- [ ] Loading/error tratados nas telas principais
-- [ ] Nenhuma rota inexistente e chamada pelo front
-- [ ] Nao ha HTML inseguro em fluxo controlado por usuario
+- [x] Loading/error tratados nas telas principais
+- [x] Dashboard usa loading, erro e data de negocio em fuso de Sao Paulo
+- [x] Nenhuma rota inexistente e chamada pelo front
+- [x] Nao ha HTML inseguro em fluxo controlado por usuario
 
 ## G. WhatsApp e mensagens
 
@@ -84,10 +95,11 @@ Baseado em:
 ## H. Instagram, webhooks e canais externos
 
 - [ ] Webhook valida origem/assinatura quando aplicavel
-- [ ] Token nao aparece no frontend
+- [x] Token nao aparece no frontend
 - [ ] Payload sensivel nao e logado sem mascaramento
 - [ ] UI deixa claro quando canal esta em modo teste
 - [ ] Falha externa nao derruba a API
+- [x] Payload/status de Instagram e canais nao retorna `accessToken`, `appSecret` ou `config` bruta
 
 ## I. IA, suporte e governanca
 
@@ -110,9 +122,9 @@ Baseado em:
 
 ## K. CI/CD e deploy LAB
 
-- [ ] `npm run check` passa
-- [ ] `npm run test` passa
-- [ ] `npm run build` passa
+- [x] `npm run check` passa
+- [x] `npm run test` passa
+- [x] `npm run build` passa
 - [ ] CI em GitHub Actions esta documentada
 - [ ] Existe compose ou equivalente para LAB separado
 - [ ] LAB nao compartilha dados reais com producao
@@ -122,23 +134,23 @@ Baseado em:
 
 ## L. Governanca
 
-- [ ] `README` aponta para documentacao correta
-- [ ] `AGENTS.md` existe no root
-- [ ] `Docs/Operations/RELATORIO_DIAGNOSTICO_LABV2.md` salvo
-- [ ] `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre.md` salvo
-- [ ] `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre-checklist.md` salvo
+- [x] `README` aponta para documentacao correta
+- [x] `AGENTS.md` existe no root
+- [x] `Docs/Operations/RELATORIO_DIAGNOSTICO_LABV2.md` salvo
+- [x] `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre.md` salvo
+- [x] `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre-checklist.md` salvo
 - [ ] `Docs/WORKFLOW.md` continua sendo respeitado
 - [ ] Branch strategy documentada
 - [ ] Checklist de PR documentado
 
 ## M. Criterio final de prontidao
 
-- [ ] Repo correto confirmado
-- [ ] Diagnostico salvo
-- [ ] Plano salvo
-- [ ] Checklist salvo
-- [ ] Secretes protegidos
-- [ ] Auth/RBAC fechado
-- [ ] Core do produto validado
-- [ ] CI verde
+- [x] Repo correto confirmado
+- [x] Diagnostico salvo
+- [x] Plano salvo
+- [x] Checklist salvo
+- [x] Secretes protegidos
+- [x] Auth/RBAC fechado
+- [x] Core do produto validado
+- [x] Validacao local (`check`/`test`/`build`) dos blocos mergeados passou
 - [ ] LAB preparado
