@@ -40,6 +40,11 @@ import {
 import { createTelegramTask, createTelegramAlertSafe, sendPublicOutboundMessage } from "./service";
 import { createTelegramTrace, type TelegramTrace } from "./telegramTrace";
 import { buildCurrentDateTimeLine, buildSharedPlannerContractGuidance } from "./chatContract";
+import {
+  getTelegramActionGovernance,
+  redactSensitiveText,
+  redactSensitiveValue,
+} from "@shared/aiGovernance";
 
 export type TelegramExecutiveAttachment = {
   kind: "photo" | "document" | "voice" | "audio" | "none";
@@ -207,7 +212,7 @@ function buildFallbackTelegramPlan(messageText: string): TelegramExecutivePlan {
     publishRequested: normalized.includes("publica"),
     discardRequested: normalized.includes("descarta") || normalized.includes("desfaz"),
     previewRequested: true,
-    memorySummary: messageText.slice(0, 220),
+    memorySummary: redactSensitiveText(messageText).slice(0, 220),
     actions,
   };
 }
@@ -476,8 +481,8 @@ function parseTelegramMemoryTurn(raw: string | null | undefined): TelegramMemory
 
     return {
       at,
-      message,
-      reply,
+      message: message ? redactSensitiveText(message) : null,
+      reply: reply ? redactSensitiveText(reply) : null,
     };
   } catch {
     return null;
@@ -1028,7 +1033,7 @@ async function loadTelegramMemory(chatId: string) {
 
   return {
     recent,
-    summary: longRows[0]?.value?.trim() || null,
+    summary: longRows[0]?.value?.trim() ? redactSensitiveText(longRows[0]?.value.trim()) : null,
   };
 }
 
@@ -1051,17 +1056,20 @@ export function buildTelegramRecentContextSummary(recent: TelegramMemoryTurn[], 
 
 async function saveTelegramMemory(chatId: string, memorySummary: string, currentMessage: string, reply: string) {
   const now = new Date().toISOString();
+  const sanitizedMessage = redactSensitiveText(currentMessage);
+  const sanitizedReply = redactSensitiveText(reply);
+  const sanitizedSummary = redactSensitiveText(memorySummary);
   await db.insert(schema.memoryShort).values({
     key: getTelegramChatMemoryKey(chatId),
     value: JSON.stringify({
       at: now,
-      message: currentMessage,
-      reply,
+      message: sanitizedMessage,
+      reply: sanitizedReply,
     }),
   });
   await db.insert(schema.memoryLong).values({
     key: getTelegramLongMemoryKey(chatId),
-    value: memorySummary,
+    value: sanitizedSummary,
   });
 }
 
@@ -1121,11 +1129,11 @@ function parseTelegramTaskDraftState(raw: string | null | undefined): TelegramTa
         version: 1,
         draftId,
         taskType,
-        title,
-        summary,
+        title: redactSensitiveText(title),
+        summary: redactSensitiveText(summary),
         status: "active",
-        payload: isRecord(parsed.payload) ? parsed.payload : null,
-        resultSummary: asMaybeString(parsed.resultSummary),
+        payload: isRecord(parsed.payload) ? redactSensitiveValue(parsed.payload) : null,
+        resultSummary: asMaybeString(parsed.resultSummary) ? redactSensitiveText(asMaybeString(parsed.resultSummary) || "") : null,
         createdAt: asMaybeString(parsed.createdAt) || new Date().toISOString(),
         updatedAt: asMaybeString(parsed.updatedAt) || new Date().toISOString(),
       };
@@ -1136,10 +1144,10 @@ function parseTelegramTaskDraftState(raw: string | null | undefined): TelegramTa
         version: 1,
         draftId,
         taskType,
-        title,
-        summary,
+        title: redactSensitiveText(title),
+        summary: redactSensitiveText(summary),
         status,
-        resultSummary: asMaybeString(parsed.resultSummary),
+        resultSummary: asMaybeString(parsed.resultSummary) ? redactSensitiveText(asMaybeString(parsed.resultSummary) || "") : null,
         updatedAt: asMaybeString(parsed.updatedAt) || new Date().toISOString(),
       };
     }
@@ -1171,7 +1179,7 @@ async function loadTelegramTaskDrafts(chatId: string) {
 async function saveTelegramTaskDraft(chatId: string, draft: TelegramTaskDraftState | TelegramClearedTaskDraftState) {
   await db.insert(schema.memoryLong).values({
     key: getTelegramTaskDraftKey(chatId),
-    value: JSON.stringify(draft),
+    value: JSON.stringify(redactSensitiveValue(draft)),
   });
 }
 
@@ -1189,9 +1197,9 @@ async function upsertTelegramTaskDraft(input: {
     draftId,
     taskType: resolveTelegramTaskDraftType(input.plan),
     title: buildTelegramTaskDraftTitle(input.plan),
-    summary: input.summary?.trim() || input.plan.memorySummary.trim(),
+    summary: redactSensitiveText(input.summary?.trim() || input.plan.memorySummary.trim()),
     status: "active",
-    payload: input.payload ?? null,
+    payload: redactSensitiveValue(input.payload ?? null),
     resultSummary: null,
     createdAt: now,
     updatedAt: now,
@@ -1213,9 +1221,9 @@ async function finalizeTelegramTaskDraft(input: {
     draftId: input.draftId,
     taskType: resolveTelegramTaskDraftType(input.plan),
     title: buildTelegramTaskDraftTitle(input.plan),
-    summary: input.plan.memorySummary.trim(),
+    summary: redactSensitiveText(input.plan.memorySummary.trim()),
     status: input.status,
-    resultSummary: input.resultSummary?.trim() || null,
+    resultSummary: input.resultSummary?.trim() ? redactSensitiveText(input.resultSummary.trim()) : null,
     updatedAt: new Date().toISOString(),
   };
   await saveTelegramTaskDraft(input.chatId, entry);
@@ -1240,7 +1248,7 @@ async function saveTelegramContentAudit(input: {
   await db.insert(schema.supportAudit).values({
     actor: "telegram",
     action: getTelegramContentAuditAction(input.chatId),
-    payload: {
+    payload: redactSensitiveValue({
       chatId: input.chatId,
       senderName: input.senderName,
       actions: input.actions,
@@ -1248,7 +1256,7 @@ async function saveTelegramContentAudit(input: {
       beforeState: cloneSiteContentStateSnapshot(input.beforeState),
       afterState: cloneSiteContentStateSnapshot(input.afterState),
       createdAt: new Date().toISOString(),
-    },
+    }),
   });
 }
 
@@ -1281,21 +1289,21 @@ async function createTelegramApprovalTask(input: {
 }) {
   const task = await createTelegramTask({
     taskType: "approval",
-    title: `Aprovacao: ${buildTelegramTaskDraftTitle(input.plan)}`,
-    description: buildTelegramExecutionSummary(input.plan, [], input.operatorMode) || input.plan.reply,
+    title: redactSensitiveText(`Aprovacao: ${buildTelegramTaskDraftTitle(input.plan)}`),
+    description: redactSensitiveText(buildTelegramExecutionSummary(input.plan, [], input.operatorMode) || input.plan.reply),
     priority: "high",
     contact: {
       contactType: "telegram",
       name: input.senderName,
       role: "gerente",
-      notes: input.plan.memorySummary,
+      notes: redactSensitiveText(input.plan.memorySummary),
       metadata: {
         source: "telegram",
         chatId: input.chatId,
         senderUsername: input.senderUsername ?? null,
       },
     },
-    payload: {
+    payload: redactSensitiveValue({
       source: "telegram",
       sourceType: "telegram-executive-approval",
       chatId: input.chatId,
@@ -1303,7 +1311,7 @@ async function createTelegramApprovalTask(input: {
       senderUsername: input.senderUsername ?? null,
       plan: input.plan,
       attachment: input.attachment,
-    },
+    }),
   });
 
   return task?.id ?? null;
@@ -1317,12 +1325,12 @@ async function updateTelegramApprovalTaskStatus(taskId: string | null | undefine
     .update(schema.managerTasks)
     .set({
       status,
-      payload: {
+      payload: redactSensitiveValue({
         ...(currentPayload ?? {}),
         status,
-        resultSummary: resultSummary?.trim() || null,
+        resultSummary: resultSummary?.trim() ? redactSensitiveText(resultSummary.trim()) : null,
         updatedAt: new Date().toISOString(),
-      },
+      }),
       updatedAt: new Date(),
     })
     .where(eq(schema.managerTasks.id, taskId.trim()));
@@ -1351,7 +1359,7 @@ function parseTelegramPendingState(raw: string | null | undefined): TelegramPend
     if (isRecord(planCandidate)) {
       const parsedPlan = TelegramAssistantPlanSchema.safeParse(planCandidate);
       if (parsedPlan.success) {
-        plan = parsedPlan.data as TelegramExecutivePlan;
+        plan = redactSensitiveValue(parsedPlan.data) as TelegramExecutivePlan;
       }
     }
     if (!plan) return null;
@@ -1422,9 +1430,9 @@ function parseTelegramPendingState(raw: string | null | undefined): TelegramPend
       approvalTaskId: asMaybeString(parsed.approvalTaskId),
       createdAt: asMaybeString(parsed.createdAt) || new Date().toISOString(),
       updatedAt: asMaybeString(parsed.updatedAt) || new Date().toISOString(),
-      sourceMessage: asMaybeString(parsed.sourceMessage) || "",
-      sourceReply: asMaybeString(parsed.sourceReply) || "",
-      memorySummary: asMaybeString(parsed.memorySummary),
+      sourceMessage: redactSensitiveText(asMaybeString(parsed.sourceMessage) || ""),
+      sourceReply: redactSensitiveText(asMaybeString(parsed.sourceReply) || ""),
+      memorySummary: asMaybeString(parsed.memorySummary) ? redactSensitiveText(asMaybeString(parsed.memorySummary) || "") : null,
       plan,
       attachment,
       guidedContext,
@@ -1504,7 +1512,7 @@ async function loadTelegramPendingState(chatId: string) {
 async function saveTelegramPendingState(chatId: string, pending: TelegramPendingState) {
   await db.insert(schema.memoryLong).values({
     key: getTelegramPendingStateKey(chatId),
-    value: JSON.stringify(pending),
+    value: JSON.stringify(redactSensitiveValue(pending)),
   });
 }
 
@@ -1756,7 +1764,7 @@ export function buildTelegramReportPlan(messageText: string, memorySummary: stri
     publishRequested: false,
     discardRequested: false,
     previewRequested: true,
-    memorySummary: memorySummary?.trim() || messageText.slice(0, 220),
+    memorySummary: memorySummary?.trim() || redactSensitiveText(messageText).slice(0, 220),
     actions: [
       {
         kind: "report",
@@ -2073,14 +2081,7 @@ function buildTelegramPendingStateSummary(state: TelegramPendingState) {
 }
 
 export function requiresTelegramApproval(plan: TelegramExecutivePlan) {
-  return plan.actions.some(action =>
-    action.kind === "menu_remove" ||
-    action.kind === "notice_remove" ||
-    action.kind === "hours_remove" ||
-    action.kind === "event_remove" ||
-    action.kind === "public_message" ||
-    action.kind === "discard_draft"
-  );
+  return plan.actions.some(action => getTelegramActionGovernance(action.kind).approvalRequired);
 }
 
 function buildTelegramApprovalQuestion(plan: TelegramExecutivePlan, operatorMode: TelegramOperatorMode) {
@@ -2097,16 +2098,7 @@ function buildTelegramApprovalQuestion(plan: TelegramExecutivePlan, operatorMode
 }
 
 export function shouldAutoPublishTelegramPlan(plan: TelegramExecutivePlan) {
-  return plan.actions.some(action =>
-    action.kind === "menu_upsert" ||
-    action.kind === "menu_remove" ||
-    action.kind === "notice_upsert" ||
-    action.kind === "notice_remove" ||
-    action.kind === "hours_upsert" ||
-    action.kind === "hours_remove" ||
-    action.kind === "event_upsert" ||
-    action.kind === "event_remove"
-  );
+  return plan.actions.some(action => getTelegramActionGovernance(action.kind).autoPublish);
 }
 
 function extractTelegramUpdatedName(messageText: string) {
@@ -2382,13 +2374,19 @@ async function planTelegramExecutiveMessage(
   },
   trace?: TelegramTrace
 ): Promise<TelegramPlanResolution> {
+  const safeMessageText = redactSensitiveText(input.messageText);
+  const safeContentSummary = redactSensitiveValue(input.contentSummary);
+  const safeRecentContextSummary = input.recentContextSummary ? redactSensitiveText(input.recentContextSummary) : null;
+  const safeMemorySummary = input.memorySummary ? redactSensitiveText(input.memorySummary) : null;
+  const safePendingStateSummary = input.pendingStateSummary ? redactSensitiveText(input.pendingStateSummary) : null;
+
   if (!hasOpenAiKey()) {
     trace?.warn("telegram_plan_fallback", {
       reason: "missing_openai_key",
-      messagePreview: previewTelegramText(input.messageText),
+      messagePreview: previewTelegramText(safeMessageText),
     });
     return {
-      plan: buildFallbackTelegramPlan(input.messageText),
+      plan: buildFallbackTelegramPlan(safeMessageText),
       source: "fallback",
       fallbackReason: "missing_openai_key",
     };
@@ -2555,10 +2553,10 @@ async function planTelegramExecutiveMessage(
     hasAttachment: input.hasAttachment,
     isConfirmationReply: input.isConfirmationReply,
     pendingAttachmentPublicUrl: input.pendingAttachmentPublicUrl,
-    contentSummary: input.contentSummary,
-    recentContextSummary: input.recentContextSummary,
-    memorySummary: input.memorySummary,
-    pendingStateSummary: input.pendingStateSummary,
+    contentSummary: safeContentSummary,
+    recentContextSummary: safeRecentContextSummary,
+    memorySummary: safeMemorySummary,
+    pendingStateSummary: safePendingStateSummary,
     currentDateTime: buildCurrentDateTimeLine(),
   });
 
@@ -2581,13 +2579,13 @@ async function planTelegramExecutiveMessage(
           role: "user",
           content: JSON.stringify(
             {
-              messageText: input.messageText,
+              messageText: safeMessageText,
               senderName: input.senderName,
               hasAttachment: input.hasAttachment,
               isConfirmationReply: input.isConfirmationReply,
               pendingAttachmentPublicUrl: input.pendingAttachmentPublicUrl,
-              contentSummary: input.contentSummary,
-              memorySummary: input.memorySummary,
+              contentSummary: safeContentSummary,
+              memorySummary: safeMemorySummary,
             },
             null,
             2
@@ -2608,21 +2606,21 @@ async function planTelegramExecutiveMessage(
   }
 
   if (!response.ok) {
-    trace?.warn("telegram_plan_fallback", {
-      reason: "openai_http_error",
-      status: response.status,
-      errorMessage:
-        typeof responsePayload?.error === "object" && responsePayload.error && typeof (responsePayload.error as Record<string, unknown>).message === "string"
-          ? String((responsePayload.error as Record<string, unknown>).message)
-          : responseText.trim() || null,
-      errorType:
-        typeof responsePayload?.error === "object" && responsePayload.error && typeof (responsePayload.error as Record<string, unknown>).type === "string"
-          ? String((responsePayload.error as Record<string, unknown>).type)
-          : null,
-      messagePreview: previewTelegramText(input.messageText),
-    });
-    return {
-      plan: buildFallbackTelegramPlan(input.messageText),
+      trace?.warn("telegram_plan_fallback", {
+        reason: "openai_http_error",
+        status: response.status,
+        errorMessage:
+          typeof responsePayload?.error === "object" && responsePayload.error && typeof (responsePayload.error as Record<string, unknown>).message === "string"
+            ? String((responsePayload.error as Record<string, unknown>).message)
+            : responseText.trim() || null,
+        errorType:
+          typeof responsePayload?.error === "object" && responsePayload.error && typeof (responsePayload.error as Record<string, unknown>).type === "string"
+            ? String((responsePayload.error as Record<string, unknown>).type)
+            : null,
+        messagePreview: previewTelegramText(safeMessageText),
+      });
+      return {
+      plan: buildFallbackTelegramPlan(safeMessageText),
       source: "fallback",
       fallbackReason: `openai_http_${response.status}`,
     };
@@ -2633,10 +2631,10 @@ async function planTelegramExecutiveMessage(
   if (!rawContent) {
     trace?.warn("telegram_plan_fallback", {
       reason: "openai_empty_content",
-      messagePreview: previewTelegramText(input.messageText),
+      messagePreview: previewTelegramText(safeMessageText),
     });
     return {
-      plan: buildFallbackTelegramPlan(input.messageText),
+      plan: buildFallbackTelegramPlan(safeMessageText),
       source: "fallback",
       fallbackReason: "openai_empty_content",
     };
@@ -2658,11 +2656,11 @@ async function planTelegramExecutiveMessage(
         code: issue.code,
         message: issue.message,
       })),
-      rawContentPreview: typeof rawContent === "string" ? rawContent.slice(0, 500) : null,
-      messagePreview: previewTelegramText(input.messageText),
+      rawContentPreview: typeof rawContent === "string" ? redactSensitiveText(rawContent.slice(0, 500)) : null,
+      messagePreview: previewTelegramText(safeMessageText),
     });
     return {
-      plan: buildFallbackTelegramPlan(input.messageText),
+      plan: buildFallbackTelegramPlan(safeMessageText),
       source: "fallback",
       fallbackReason: "openai_schema_validation_failed",
     };
@@ -2675,15 +2673,15 @@ async function planTelegramExecutiveMessage(
     replyFormat: parsed.data.replyFormat,
   });
 
-  const reply = (parsed.data.reply ?? "").trim() || buildTelegramFallbackReply(input.messageText);
-  const memorySummary = (parsed.data.memorySummary ?? "").trim() || input.memorySummary?.trim() || input.messageText.slice(0, 220);
+  const reply = (parsed.data.reply ?? "").trim() || buildTelegramFallbackReply(safeMessageText);
+  const memorySummary = (parsed.data.memorySummary ?? "").trim() || safeMemorySummary?.trim() || safeMessageText.slice(0, 220);
   const actions = parsed.data.actions.map(action => {
     if (action.kind !== "event_upsert") return action;
 
     const rawEventDate = asMaybeString(action.data.eventDate || action.data.date);
     if (!rawEventDate) return action;
 
-    const normalizedEventDate = normalizeTelegramEventDate(rawEventDate, input.messageText);
+    const normalizedEventDate = normalizeTelegramEventDate(rawEventDate, safeMessageText);
     if (normalizedEventDate === rawEventDate) return action;
 
     return {

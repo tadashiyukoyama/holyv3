@@ -1,12 +1,17 @@
 import { Router } from "express";
-import { z } from "zod";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
-import { requirePermission } from "../auth/permissions";
+import { z } from "zod";
+import type { AuthedRequest } from "../auth/middleware";
+import { hasPermission, requirePermission } from "../auth/permissions";
 import { db, schema } from "../db";
 import { isVisibleTable } from "../tables/utils";
 import { syncMessagingChannelsFromSettings } from "../messaging/service";
-
-type ToolId = "db_scan" | "run_checklist" | "fix_inconsistencies";
+import {
+  getSupportToolGovernance,
+  listSupportTools,
+  redactSensitiveText,
+  redactSensitiveValue,
+} from "@shared/aiGovernance";
 
 const CHANNEL_SYNC_RULES = [
   { code: "whatsapp", enabledKey: "whatsapp_enabled" },
@@ -14,12 +19,6 @@ const CHANNEL_SYNC_RULES = [
   { code: "telegram", enabledKey: "telegram_enabled" },
   { code: "site_chat", enabledKey: "site_chat_enabled" },
 ] as const;
-
-const tools: { id: ToolId; title: string; description: string }[] = [
-  { id: "db_scan", title: "Varredura do banco", description: "Contagens e alertas rápidos (órfãos, status inválidos, etc.)." },
-  { id: "run_checklist", title: "Rodar checklist", description: "Checklist operacional (pré-abertura / fechamento)." },
-  { id: "fix_inconsistencies", title: "Corrigir inconsistências", description: "Ajustes automáticos seguros (ex.: waitlist seated sem mesa)." },
-];
 
 export const requireSupportRead = requirePermission("support:read");
 export const requireSupportExecute = requirePermission("support:execute");
@@ -122,14 +121,35 @@ async function logAudit(action: string, payload: Record<string, unknown> | null 
   await db.insert(schema.supportAudit).values({
     actor: "support",
     action,
-    payload,
+    payload: payload ? redactSensitiveValue(payload) : null,
   });
+}
+
+function sanitizeSupportMessage(message: string) {
+  return redactSensitiveText(message);
+}
+
+function buildOfflineSupportReply(message: string) {
+  const normalized = message.trim().toLowerCase();
+  if (!normalized) {
+    return "Modo offline: posso ajudar com varredura do banco, checklist operacional ou correção segura aprovada.";
+  }
+  if (normalized.includes("checklist")) {
+    return "Modo offline: use Checklist abertura ou Checklist fechamento para validar o estado operacional.";
+  }
+  if (normalized.includes("varredura") || normalized.includes("scan")) {
+    return "Modo offline: rode a varredura do banco para ver contagens e alertas.";
+  }
+  if (normalized.includes("inconsist")) {
+    return "Modo offline: Corrigir inconsistencias segue disponivel, mas exige aprovacao humana.";
+  }
+  return "Modo offline: posso orientar varredura do banco, checklist operacional ou correção segura aprovada.";
 }
 
 export function supportRouter() {
   const r = Router();
 
-  r.get("/tools", requireSupportRead, async (_req, res) => res.json({ tools }));
+  r.get("/tools", requireSupportRead, async (_req, res) => res.json({ tools: listSupportTools() }));
 
   r.get("/history", requireSupportRead, async (req, res) => {
     const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId.trim() : "";
@@ -141,23 +161,42 @@ export function supportRouter() {
       .where(eq(schema.supportMessages.sessionId, sessionId))
       .orderBy(schema.supportMessages.createdAt);
 
-    return res.json({ sessionId, messages });
+    return res.json({
+      sessionId,
+      messages: messages.map(message => ({
+        ...message,
+        content: sanitizeSupportMessage(String(message.content ?? "")),
+      })),
+    });
   });
 
-  r.post("/scan", requireSupportExecute, async (_req, res) => {
+  r.post("/scan", requireSupportRead, async (_req, res) => {
     const result = await dbScan();
     await logAudit("support.scan", result);
     return res.json(result);
   });
 
-  r.post("/tool", requireSupportExecute, async (req, res) => {
+  r.post("/tool", requireSupportRead, async (req: AuthedRequest, res) => {
     const body = z
       .object({
         id: z.enum(["db_scan", "run_checklist", "fix_inconsistencies"]),
         args: z.any().optional(),
+        confirm: z.boolean().optional(),
       })
       .safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
+
+    const tool = getSupportToolGovernance(body.data.id);
+    if (!tool) return res.status(400).json({ error: "invalid_tool" });
+    if (!hasPermission(req.user, tool.permission)) return res.status(403).json({ error: "forbidden" });
+
+    if (tool.approvalRequired && body.data.confirm !== true) {
+      await logAudit(`support.tool.${body.data.id}.blocked`, {
+        args: body.data.args ?? null,
+        reason: "approval_required",
+      });
+      return res.status(409).json({ error: "approval_required", tool });
+    }
 
     let result: any = null;
     if (body.data.id === "db_scan") result = await dbScan();
@@ -167,7 +206,11 @@ export function supportRouter() {
     }
     if (body.data.id === "fix_inconsistencies") result = await fixInconsistencies();
 
-    await logAudit(`support.tool.${body.data.id}`, { args: body.data.args ?? null, result });
+    await logAudit(`support.tool.${body.data.id}`, {
+      args: body.data.args ?? null,
+      result,
+      decision: tool.decision,
+    });
     return res.json({ ok: true, result });
   });
 
@@ -176,14 +219,25 @@ export function supportRouter() {
     if (!body.success) return res.status(400).json({ error: "invalid_body" });
 
     const { sessionId, message } = body.data;
-    await db.insert(schema.supportMessages).values({ sessionId, role: "user", content: message });
+    const sanitizedMessage = sanitizeSupportMessage(message);
+    await db.insert(schema.supportMessages).values({
+      sessionId,
+      role: "user",
+      content: sanitizedMessage,
+      meta: { source: "support_chat", sanitized: true },
+    });
 
     const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      return res.status(503).json({ error: "openai_not_configured" });
-    }
+    const prompt = [
+      { role: "system", content: "Voce e um agente de suporte operacional. Seja direto, nao exponha segredos e sugira passos seguros." },
+      { role: "user", content: sanitizedMessage },
+    ] as const;
 
     try {
+      if (!apiKey) {
+        throw new Error("openai_not_configured");
+      }
+
       const resp = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -192,10 +246,7 @@ export function supportRouter() {
         },
         body: JSON.stringify({
           model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-          messages: [
-            { role: "system", content: "Você é um agente de suporte do sistema de reservas Holy Water. Seja direto e operacional." },
-            { role: "user", content: message },
-          ],
+          messages: prompt,
           temperature: 0.2,
         }),
       });
@@ -206,13 +257,36 @@ export function supportRouter() {
       }
 
       const data: any = await resp.json();
-      const reply = data?.choices?.[0]?.message?.content?.trim() || "Sem resposta.";
-      await db.insert(schema.supportMessages).values({ sessionId, role: "assistant", content: reply });
+      const reply = sanitizeSupportMessage(data?.choices?.[0]?.message?.content?.trim() || "Sem resposta.");
+      await db.insert(schema.supportMessages).values({
+        sessionId,
+        role: "assistant",
+        content: reply,
+        meta: { source: "support_chat", mode: "openai", sanitized: true },
+      });
+      await logAudit("support.chat", { sessionId, mode: "openai", message: sanitizedMessage, reply });
       return res.json({ reply, mode: "openai" });
     } catch (e: any) {
-      const reply = `Falha ao chamar OpenAI: ${e?.message || "erro"}`;
-      await db.insert(schema.supportMessages).values({ sessionId, role: "assistant", content: reply });
-      return res.status(500).json({ error: "openai_error", reply });
+      const reply = buildOfflineSupportReply(sanitizedMessage);
+      const sanitizedReply = sanitizeSupportMessage(reply);
+      await db.insert(schema.supportMessages).values({
+        sessionId,
+        role: "assistant",
+        content: sanitizedReply,
+        meta: { source: "support_chat", mode: "offline", sanitized: true },
+      });
+      await logAudit("support.chat", {
+        sessionId,
+        mode: "offline",
+        message: sanitizedMessage,
+        reply: sanitizedReply,
+        error: redactSensitiveText(e?.message || "openai_not_available"),
+      });
+      return res.json({
+        reply: sanitizedReply,
+        mode: "offline",
+        fallbackReason: redactSensitiveText(e?.message || "openai_not_available"),
+      });
     }
   });
 

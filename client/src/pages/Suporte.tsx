@@ -1,11 +1,11 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthLocal } from "@/contexts/AuthLocalContext";
 import { apiFetch } from "@/lib/api";
-import { useSupportTools, useSupportScan } from "@/hooks/useApi";
+import { useSupportScan, useSupportTools } from "@/hooks/useApi";
 import { EmptyState, MetricCard, PageHeader, SectionCard } from "@/components/page-chrome";
 
 const SUPPORT_SESSION_KEY = "aifood_support_session_id";
@@ -24,18 +24,25 @@ function getPersistentSessionId() {
 }
 
 export default function Suporte() {
-  const { token } = useAuthLocal();
+  const { token, user } = useAuthLocal();
   const toolsQ = useSupportTools();
   const scanM = useSupportScan();
   const [scanResult, setScanResult] = useState<any>(null);
   const [repairInfo, setRepairInfo] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
-
   const [sessionId] = useState(() => getPersistentSessionId());
   const [msg, setMsg] = useState("");
   const [chat, setChat] = useState<{ role: string; content: string }[]>([]);
 
+  const canReadSupport = ["admin", "manager", "support"].includes(user?.role || "");
+  const canExecuteSupport = ["admin", "support"].includes(user?.role || "");
+
   async function loadHistory() {
+    if (!canReadSupport) {
+      setHistoryLoading(false);
+      return;
+    }
+
     try {
       setHistoryLoading(true);
       const res = await apiFetch<{ sessionId: string; messages: { role: string; content: string }[] }>(
@@ -53,11 +60,27 @@ export default function Suporte() {
   useEffect(() => {
     void loadHistory();
     // Session id is stable for the life of the page; rehydrate whenever it changes.
-  }, [sessionId]);
+  }, [sessionId, canReadSupport]);
 
   async function runTool(id: string, args?: any) {
+    if (id === "fix_inconsistencies" && !canExecuteSupport) {
+      toast.error("Esta ação exige suporte:execute");
+      return;
+    }
+
+    if (id === "fix_inconsistencies") {
+      const approved = window.confirm("Essa correção segura exige aprovação humana. Continuar?");
+      if (!approved) return;
+    }
+
+    const nextArgs = id === "fix_inconsistencies" ? { ...(args || {}), confirm: true } : args;
+
     try {
-      const res = await apiFetch<{ ok: boolean; result: any }>("/api/support/tool", { method: "POST", token, body: { id, args } });
+      const res = await apiFetch<{ ok: boolean; result: any }>("/api/support/tool", {
+        method: "POST",
+        token,
+        body: { id, args: nextArgs },
+      });
       toast.success("Executado");
 
       if (id === "fix_inconsistencies") {
@@ -83,6 +106,11 @@ export default function Suporte() {
   }
 
   async function runScan() {
+    if (!canReadSupport) {
+      toast.error("Esta ação exige suporte:read");
+      return;
+    }
+
     const res = await scanM.mutateAsync();
     setScanResult(res);
     setRepairInfo(null);
@@ -90,11 +118,15 @@ export default function Suporte() {
 
   async function send() {
     const text = msg.trim();
-    if (!text) return;
+    if (!text || !canExecuteSupport) return;
     setMsg("");
     setChat(prev => [...prev, { role: "user", content: text }]);
     try {
-      await apiFetch<{ reply: string }>("/api/support/chat", { method: "POST", token, body: { sessionId, message: text } });
+      await apiFetch<{ reply: string; mode?: string }>("/api/support/chat", {
+        method: "POST",
+        token,
+        body: { sessionId, message: text },
+      });
       await loadHistory();
     } catch (e: any) {
       setChat(prev => [...prev, { role: "assistant", content: `Erro: ${e.message}` }]);
@@ -118,10 +150,10 @@ export default function Suporte() {
         meta={`Sessão ${sessionId.slice(-6)}`}
         actions={
           <>
-            <Button variant="outline" className="rounded-xl" onClick={loadHistory}>
+            <Button variant="outline" className="rounded-xl" onClick={loadHistory} disabled={!canReadSupport}>
               Recarregar histórico
             </Button>
-            <Button variant="outline" className="rounded-xl" onClick={runScan} disabled={scanM.isPending}>
+            <Button variant="outline" className="rounded-xl" onClick={runScan} disabled={scanM.isPending || !canReadSupport}>
               Varredura do banco
             </Button>
           </>
@@ -141,13 +173,13 @@ export default function Suporte() {
           description="Varredura, checklist e correção segura do estado operacional."
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={() => runTool("run_checklist", { kind: "open" })} className="rounded-xl">
+              <Button variant="outline" onClick={() => runTool("run_checklist", { kind: "open" })} className="rounded-xl" disabled={!canReadSupport}>
                 Checklist abertura
               </Button>
-              <Button variant="outline" onClick={() => runTool("run_checklist", { kind: "close" })} className="rounded-xl">
+              <Button variant="outline" onClick={() => runTool("run_checklist", { kind: "close" })} className="rounded-xl" disabled={!canReadSupport}>
                 Checklist fechamento
               </Button>
-              <Button variant="outline" onClick={() => runTool("fix_inconsistencies")} className="rounded-xl">
+              <Button variant="outline" onClick={() => runTool("fix_inconsistencies")} className="rounded-xl" disabled={!canExecuteSupport}>
                 Corrigir inconsistências
               </Button>
             </div>
@@ -156,6 +188,30 @@ export default function Suporte() {
           <div className="space-y-4">
             <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-4 text-sm text-muted-foreground">
               Tools registradas: {tools.map((t: any) => t.id).join(", ") || "-"}
+            </div>
+
+            <div className="grid gap-2">
+              {tools.map((tool: any) => (
+                <div key={tool.id} className="rounded-2xl border border-border/70 bg-background/80 p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="font-medium text-foreground">{tool.title}</div>
+                      <div className="text-xs text-muted-foreground">{tool.description}</div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="outline" className="rounded-full">
+                        {tool.risk}
+                      </Badge>
+                      <Badge variant="outline" className="rounded-full">
+                        {tool.decision === "real_now" ? "real agora" : tool.decision === "approval" ? "aprovacao" : tool.decision}
+                      </Badge>
+                      <Badge variant="outline" className="rounded-full">
+                        {tool.permission}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {repairInfo ? (
@@ -212,14 +268,15 @@ export default function Suporte() {
           <div className="space-y-4">
             <div className="h-[360px] space-y-3 overflow-auto rounded-2xl border border-border/70 bg-background/80 p-4">
               {historyLoading ? <div className="text-sm text-muted-foreground">Carregando historico...</div> : null}
-              {!historyLoading && chat.map((message, index) => (
-                <div key={index} className={message.role === "user" ? "text-right" : ""}>
-                  <div className="inline-block max-w-[92%] rounded-2xl border border-border/70 bg-card px-3 py-2 text-sm shadow-sm">
-                    <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{message.role}</div>
-                    <div className="mt-1 leading-6 text-foreground">{message.content}</div>
+              {!historyLoading &&
+                chat.map((message, index) => (
+                  <div key={index} className={message.role === "user" ? "text-right" : ""}>
+                    <div className="inline-block max-w-[92%] rounded-2xl border border-border/70 bg-card px-3 py-2 text-sm shadow-sm">
+                      <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{message.role}</div>
+                      <div className="mt-1 leading-6 text-foreground">{message.content}</div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
               {!historyLoading && !chat.length ? <EmptyState title="Envie uma mensagem" description="O histórico desta sessão aparece aqui depois da primeira interação." /> : null}
             </div>
 
@@ -229,22 +286,23 @@ export default function Suporte() {
                 value={msg}
                 onChange={e => setMsg(e.target.value)}
                 placeholder="Ex: rode uma varredura / explique erro..."
+                disabled={!canExecuteSupport}
                 onKeyDown={e => {
                   if (e.key === "Enter") send();
                 }}
               />
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="outline" onClick={() => setMsg("")} disabled={!msg.trim()} className="rounded-xl">
+                <Button variant="outline" onClick={() => setMsg("")} disabled={!msg.trim() || !canExecuteSupport} className="rounded-xl">
                   Limpar
                 </Button>
-                <Button onClick={send} disabled={!msg.trim()} className="rounded-xl">
+                <Button onClick={send} disabled={!msg.trim() || !canExecuteSupport} className="rounded-xl">
                   Enviar
                 </Button>
               </div>
             </div>
 
             <div className="rounded-2xl border border-dashed border-border/70 bg-muted/25 px-4 py-3 text-xs leading-5 text-muted-foreground">
-              Se <span className="font-mono text-foreground">OPENAI_API_KEY</span> nao estiver configurado, o chat responde em modo offline.
+              Se <span className="font-mono text-foreground">OPENAI_API_KEY</span> nao estiver configurado ou o provedor falhar, o chat responde em modo offline guiado.
             </div>
           </div>
         </SectionCard>
