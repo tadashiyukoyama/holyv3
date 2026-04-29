@@ -18,6 +18,21 @@ function joinNotes(parts: Array<string | null | undefined>) {
   return parts.filter((part): part is string => Boolean(part && part.trim())).join(" | ") || null;
 }
 
+const ASSIGNABLE_WAITLIST_STATUSES = new Set(["waiting", "contacted"]);
+const ASSIGNABLE_RESERVATION_STATUSES = new Set(["pending", "confirmed", "checked_in"]);
+
+function ensureAssignableWaitlistSource(entry: { status: string }) {
+  if (!ASSIGNABLE_WAITLIST_STATUSES.has(entry.status)) {
+    throw new ReservationRouteError("invalid_source_state", 409);
+  }
+}
+
+function ensureAssignableReservationSource(sourceReservation: { status: string; tableId: string | null }) {
+  if (sourceReservation.tableId || !ASSIGNABLE_RESERVATION_STATUSES.has(sourceReservation.status)) {
+    throw new ReservationRouteError("invalid_source_state", 409);
+  }
+}
+
 const AssignBody = z.object({
   source_type: z.enum(["waitlist", "reservation"]),
   source_id: z.string().uuid(),
@@ -62,6 +77,7 @@ export function assignRouter() {
         if (body.data.source_type === "waitlist") {
           const entry = await db.select().from(schema.waitlist).where(eq(schema.waitlist.id, body.data.source_id)).limit(1);
           if (!entry.length) return null;
+          ensureAssignableWaitlistSource(entry[0]);
           if (entry[0].roomId && selectedTable.roomId && entry[0].roomId !== selectedTable.roomId) {
             throw new ReservationRouteError("different_room", 409);
           }
@@ -124,6 +140,7 @@ export function assignRouter() {
         if (!rsv.length) return null;
 
         const sourceReservation = rsv[0];
+        ensureAssignableReservationSource(sourceReservation);
         if (sourceReservation.roomId && selectedTable.roomId && sourceReservation.roomId !== selectedTable.roomId) {
           throw new ReservationRouteError("different_room", 409);
         }
