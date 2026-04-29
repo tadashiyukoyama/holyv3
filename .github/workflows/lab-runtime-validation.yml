@@ -1,0 +1,75 @@
+name: LAB runtime validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Dockerfile.lab"
+      - "docker-compose.lab.yml"
+      - ".env.lab.example"
+      - ".env.example"
+      - "site/.env.example"
+      - "Docs/Operations/LAB-EXECUTABLE-BASELINE.md"
+      - "Docs/Operations/LAB-EXECUTABLE-BASELINE-CHECKLIST.md"
+      - ".github/workflows/lab-runtime-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Static validation
+        run: |
+          npm run check
+          npm test
+          npm run build
+
+      - name: Prepare LAB env
+        run: cp .env.lab.example .env.lab
+
+      - name: Docker compose config
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab config
+
+      - name: Docker compose build
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab build
+
+      - name: Docker compose up
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab up -d
+
+      - name: Wait for app health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "healthcheck failed"
+          docker compose -f docker-compose.lab.yml --env-file .env.lab ps
+          docker compose -f docker-compose.lab.yml --env-file .env.lab logs --no-color --tail 200
+          exit 1
+
+      - name: Compose status
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab ps
+
+      - name: Compose logs
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab logs --no-color --tail 200
+
+      - name: Docker compose down
+        if: always()
+        run: docker compose -f docker-compose.lab.yml --env-file .env.lab down -v
