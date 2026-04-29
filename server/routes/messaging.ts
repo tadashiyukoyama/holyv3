@@ -1,5 +1,6 @@
 ﻿import { Router } from "express";
 import { z } from "zod";
+import { requirePermission } from "../auth/permissions";
 import {
   createTelegramAlert,
   createTelegramDocument,
@@ -124,17 +125,17 @@ function summarizeInstagramConfigForLog(config: Record<string, unknown>) {
 export function messagingRouter() {
   const r = Router();
 
-  r.get("/status", async (_req, res) => {
+  r.get("/status", requirePermission("messaging:read"), async (_req, res) => {
     const status = await getMessagingStatus();
     return res.json(status);
   });
 
-  r.get("/channels", async (_req, res) => {
+  r.get("/channels", requirePermission("messaging:read"), async (_req, res) => {
     const channels = await listMessagingChannels();
     return res.json({ channels });
   });
 
-  r.patch("/channels/instagram", async (req, res) => {
+  r.patch("/channels/instagram", requirePermission("settings:write"), async (req, res) => {
     const body = InstagramChannelConfigSchema.safeParse(req.body);
     const rawBody = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
     const fallbackConfig = rawBody && typeof rawBody.config === "object" && rawBody.config && !Array.isArray(rawBody.config)

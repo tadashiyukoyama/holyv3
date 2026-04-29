@@ -1,7 +1,7 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
-import type { AuthedRequest } from "../auth/middleware";
+import { requirePermission } from "../auth/permissions";
 import { db, schema } from "../db";
 
 const CleanupBodySchema = z.object({
@@ -25,6 +25,8 @@ type CleanupRow = {
 };
 
 const DEFAULT_PRESERVE_NAMES = ["Caio", "Carlos", "Carla"];
+
+export const requireMaintenanceAdmin = requirePermission("maintenance:admin");
 
 function normalizeText(value: string | null | undefined) {
   return (value ?? "")
@@ -55,11 +57,7 @@ function chunk<T>(values: T[], size: number) {
 export function maintenanceRouter() {
   const r = Router();
 
-  r.post("/cleanup-test-data", async (req: AuthedRequest, res) => {
-    if (req.user?.role !== "admin") {
-      return res.status(403).json({ error: "forbidden" });
-    }
-
+  r.post("/cleanup-test-data", requireMaintenanceAdmin, async (req, res) => {
     const body = CleanupBodySchema.safeParse(req.body ?? {});
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 

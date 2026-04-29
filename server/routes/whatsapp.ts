@@ -1,10 +1,12 @@
 ﻿import { Router } from "express";
 import { ingestPublicMessage, listMessagingChannels } from "../messaging/service";
 
+import { requirePermission } from "../auth/permissions";
+
 export function whatsappRouter() {
   const r = Router();
 
-  r.get("/status", async (_req, res) => {
+  r.get("/status", requirePermission("whatsapp:read"), async (_req, res) => {
     const channels = await listMessagingChannels();
     const whatsapp = channels.find(channel => channel.code === "whatsapp");
     const enabled = whatsapp?.enabled ?? process.env.WHATSAPP_ENABLED === "true";
@@ -17,7 +19,7 @@ export function whatsappRouter() {
     });
   });
 
-  r.post("/send-test", async (req, res) => {
+  r.post("/send-test", requirePermission("whatsapp:test"), async (req, res) => {
     const body = typeof req.body === "object" && req.body ? req.body as Record<string, unknown> : {};
     const displayName = typeof body.displayName === "string" && body.displayName.trim() ? body.displayName.trim() : "Cliente Teste";
     const phone = typeof body.phone === "string" ? body.phone : "11999990000";

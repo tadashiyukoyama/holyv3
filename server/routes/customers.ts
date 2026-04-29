@@ -1,6 +1,7 @@
 ﻿import { Router } from "express";
 import { z } from "zod";
 import { db, schema } from "../db";
+import { requirePermission } from "../auth/permissions";
 import { like, or, eq } from "drizzle-orm";
 
 const CustomerCreate = z.object({
@@ -20,7 +21,7 @@ async function getCustomerById(id: string) {
 export function customersRouter() {
   const r = Router();
 
-  r.get("/", async (req, res) => {
+  r.get("/", requirePermission("customers:read"), async (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const rows = q
       ? await db
@@ -41,7 +42,7 @@ export function customersRouter() {
     return res.json({ customers: rows });
   });
 
-  r.post("/", async (req, res) => {
+  r.post("/", requirePermission("customers:write"), async (req, res) => {
     const body = CustomerCreate.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 
@@ -56,7 +57,7 @@ export function customersRouter() {
     return res.json({ customer });
   });
 
-  r.put("/:id", async (req, res) => {
+  r.put("/:id", requirePermission("customers:write"), async (req, res) => {
     const id = req.params.id;
     const body = CustomerUpdate.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -68,7 +69,7 @@ export function customersRouter() {
     return res.json({ customer });
   });
 
-  r.delete("/:id", async (req, res) => {
+  r.delete("/:id", requirePermission("customers:write"), async (req, res) => {
     const id = req.params.id;
     const existing = await getCustomerById(id);
     if (!existing) return res.status(404).json({ error: "not_found" });

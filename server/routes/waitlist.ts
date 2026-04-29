@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
+import { requirePermission } from "../auth/permissions";
 import { createWaitlistRecord, loadWaitlistById } from "../waitlist/service";
 
 const WaitlistStatus = z.enum(["waiting", "contacted", "seated", "cancelled"]);
@@ -24,7 +25,7 @@ const WaitlistListQuery = z.object({
 export function waitlistRouter() {
   const r = Router();
 
-  r.get("/", async (req, res) => {
+  r.get("/", requirePermission("waitlist:read"), async (req, res) => {
     const query = WaitlistListQuery.safeParse(req.query);
     if (!query.success) return res.status(400).json({ error: "invalid_query", issues: query.error.issues });
 
@@ -38,7 +39,7 @@ export function waitlistRouter() {
     return res.json({ waitlist: rows });
   });
 
-  r.post("/", async (req, res) => {
+  r.post("/", requirePermission("waitlist:write"), async (req, res) => {
     const body = WaitlistCreate.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 
@@ -54,7 +55,7 @@ export function waitlistRouter() {
     return res.json({ entry });
   });
 
-  r.put("/:id", async (req, res) => {
+  r.put("/:id", requirePermission("waitlist:write"), async (req, res) => {
     const id = req.params.id;
     const body = WaitlistUpdate.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -66,7 +67,7 @@ export function waitlistRouter() {
     return res.json({ entry });
   });
 
-  r.post("/:id/cancel", async (req, res) => {
+  r.post("/:id/cancel", requirePermission("waitlist:write"), async (req, res) => {
     const id = req.params.id;
     await db.update(schema.waitlist).set({ status: "cancelled", updatedAt: new Date() }).where(eq(schema.waitlist.id, id));
 
