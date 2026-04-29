@@ -135,7 +135,7 @@ export function messagingRouter() {
     return res.json({ channels });
   });
 
-  r.patch("/channels/instagram", async (req, res) => {
+  r.patch("/channels/instagram", requirePermission("settings:write"), async (req, res) => {
     const body = InstagramChannelConfigSchema.safeParse(req.body);
     const rawBody = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
     const fallbackConfig = rawBody && typeof rawBody.config === "object" && rawBody.config && !Array.isArray(rawBody.config)

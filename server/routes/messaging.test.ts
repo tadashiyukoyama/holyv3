@@ -69,6 +69,7 @@ type RouteRole = "admin" | "manager" | "support" | "viewer";
 beforeEach(() => {
   getMessagingStatusMock.mockReset();
   listMessagingChannelsMock.mockReset();
+  upsertInstagramChannelConfigMock.mockReset();
 });
 
 function createApp(role?: RouteRole) {
@@ -143,5 +144,32 @@ describe("messaging router auth", () => {
       ],
     });
     expect(listMessagingChannelsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("protects PATCH /api/messaging/channels/instagram", async () => {
+    const payload = {
+      enabled: true,
+      config: {
+        instances: [],
+      },
+    };
+
+    const unauthenticated = await request(createApp(), "PATCH", "/api/messaging/channels/instagram", payload);
+    expect(unauthenticated.response.status).toBe(401);
+    expect(unauthenticated.body).toEqual({ error: "missing_token" });
+
+    const viewer = await request(createApp("viewer"), "PATCH", "/api/messaging/channels/instagram", payload);
+    expect(viewer.response.status).toBe(403);
+    expect(viewer.body).toEqual({ error: "forbidden" });
+
+    upsertInstagramChannelConfigMock.mockResolvedValueOnce({ code: "instagram", enabled: true });
+    const allowed = await request(createApp("admin"), "PATCH", "/api/messaging/channels/instagram", payload);
+    expect(allowed.response.status).toBe(200);
+    expect(allowed.body).toEqual({
+      ok: true,
+      channel: { code: "instagram", enabled: true },
+    });
+    expect(upsertInstagramChannelConfigMock).toHaveBeenCalledTimes(1);
+    expect(upsertInstagramChannelConfigMock).toHaveBeenCalledWith(payload);
   });
 });
