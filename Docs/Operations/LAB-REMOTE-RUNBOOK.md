@@ -237,3 +237,8 @@ Este runbook esta pronto quando:
 - o index de `Docs/Operations` aponta para os dois
 - nenhum deploy remoto foi executado
 - nenhuma regra de health, migration ou baseline foi alterada
+
+## Registro da primeira subida
+
+A primeira subida controlada do LAB novo foi registrada em [LAB-REMOTE-FIRST-DEPLOY.md](LAB-REMOTE-FIRST-DEPLOY.md).
+Ela usa o commit `4d1b3fd8d2455de24cdbdb6a71c31703d1230610`, o host `45.39.210.196` e o usuario operacional `deploy`.
