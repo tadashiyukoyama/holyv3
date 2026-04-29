@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { db, schema } from "../db";
 import { and, eq } from "drizzle-orm";
+import { requirePermission } from "../auth/permissions";
 import { createTelegramAlertSafe } from "../messaging/service";
 import {
   getTableAvailability,
@@ -52,7 +53,7 @@ function joinNotes(parts: Array<string | null | undefined>) {
 export function reservationsRouter() {
   const r = Router();
 
-  r.get("/", async (req, res) => {
+  r.get("/", requirePermission("reservations:read"), async (req, res) => {
     const query = ReservationListQuery.safeParse(req.query);
     if (!query.success) return res.status(400).json({ error: "invalid_query", issues: query.error.issues });
 
@@ -75,7 +76,7 @@ export function reservationsRouter() {
     return res.json({ reservations: rows });
   });
 
-  r.post("/", async (req, res) => {
+  r.post("/", requirePermission("reservations:write"), async (req, res) => {
     const body = ReservationCreateInputSchema.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
     try {
@@ -93,7 +94,7 @@ export function reservationsRouter() {
     }
   });
 
-  r.put("/:id", async (req, res) => {
+  r.put("/:id", requirePermission("reservations:write"), async (req, res) => {
   const id = req.params.id;
   const existing = await getReservationById(id);
   if (!existing) return res.status(404).json({ error: "not_found" });
@@ -238,7 +239,7 @@ export function reservationsRouter() {
     }
   });
 
-  r.post("/:id/return-to-queue", async (req, res) => {
+  r.post("/:id/return-to-queue", requirePermission("reservations:write"), async (req, res) => {
     const id = req.params.id;
     const existing = await getReservationById(id);
     if (!existing) return res.status(404).json({ error: "not_found" });
@@ -275,7 +276,7 @@ export function reservationsRouter() {
     return res.json({ reservation });
   });
 
-  r.post("/:id/check-in", async (req, res) => {
+  r.post("/:id/check-in", requirePermission("reservations:write"), async (req, res) => {
     const id = req.params.id;
     const existing = await getReservationById(id);
     if (!existing) return res.status(404).json({ error: "not_found" });
@@ -299,7 +300,7 @@ export function reservationsRouter() {
     return res.json({ reservation });
   });
 
-  r.post("/:id/cancel", async (req, res) => {
+  r.post("/:id/cancel", requirePermission("reservations:write"), async (req, res) => {
     const id = req.params.id;
     await db.update(schema.reservations).set({ status: "cancelled", updatedAt: new Date() }).where(eq(schema.reservations.id, id));
 
@@ -308,7 +309,7 @@ export function reservationsRouter() {
     return res.json({ reservation });
   });
 
-  r.delete("/:id", async (req, res) => {
+  r.delete("/:id", requirePermission("reservations:delete"), async (req, res) => {
     const id = req.params.id;
     const existing = await getReservationById(id);
     if (!existing) return res.status(404).json({ error: "not_found" });
