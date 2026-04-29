@@ -1,7 +1,6 @@
 services:
   db:
     image: mysql:8.4
-    command: --default-authentication-plugin=mysql_native_password
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-holywater_lab}
       MYSQL_USER: ${MYSQL_USER:-holywater}
