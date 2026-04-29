@@ -8,7 +8,9 @@ import { enqueueReservationRemindersForReservation } from "../messaging/reservat
 import {
   getRoomCapacityAvailability,
   isWithinOperatingHours,
+  isReservationEndingWithinOperatingHours,
   isSCSReservationDateAllowed,
+  loadReservationEffectiveMinutes,
   loadReservationOperatingHours,
   ReservationSlotBusyError,
   upsertReservationCustomer,
@@ -119,6 +121,20 @@ export async function createReservationRecord(
           houseKey: resolvedReservableHouseKey,
           roomId,
           roomLabel,
+        });
+      }
+      const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+      if (!isReservationEndingWithinOperatingHours(input.reservationTime, hours, effectiveDurationMinutes)) {
+        throw new ReservationRouteError("outside_business_hours", 400, {
+          open: hours.openTime,
+          close: hours.closeTime,
+          label: hours.label ?? null,
+          notes: hours.notes ?? null,
+          reservationDate: input.reservationDate,
+          houseKey: resolvedReservableHouseKey,
+          roomId,
+          roomLabel,
+          effectiveDurationMinutes,
         });
       }
       const customer = await upsertReservationCustomer(

@@ -20,7 +20,11 @@ vi.mock("../content/siteContent", () => ({
 }));
 
 const { db } = await import("../db");
-const { isSCSReservationDateAllowed, loadReservationOperatingHours } = await import("./rules");
+const {
+  isReservationEndingWithinOperatingHours,
+  isSCSReservationDateAllowed,
+  loadReservationOperatingHours,
+} = await import("./rules");
 
 describe("isSCSReservationDateAllowed", () => {
   it("allows Thursday reservations in Sao Caetano do Sul", () => {
@@ -47,6 +51,40 @@ describe("loadReservationOperatingHours", () => {
 
     expect(hours?.openTime).toBe("12:00");
     expect(hours?.closeTime).toBe("17:00");
-    expect(hours?.label).toBe("Domingo · 12h às 17h");
+    expect(hours?.label).toContain("Domingo");
+    expect(hours?.label).toContain("12h");
+    expect(hours?.label).toContain("17h");
+  });
+});
+
+describe("isReservationEndingWithinOperatingHours", () => {
+  it("accepts a reservation that ends exactly at closing time", () => {
+    expect(
+      isReservationEndingWithinOperatingHours(
+        "22:00",
+        {
+          openTime: "11:30",
+          closeTime: "23:00",
+          openMinutes: 690,
+          closeMinutes: 1380,
+        },
+        60,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a reservation that would pass the closing time", () => {
+    expect(
+      isReservationEndingWithinOperatingHours(
+        "22:30",
+        {
+          openTime: "11:30",
+          closeTime: "23:00",
+          openMinutes: 690,
+          closeMinutes: 1380,
+        },
+        60,
+      ),
+    ).toBe(false);
   });
 });

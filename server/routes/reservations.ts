@@ -6,7 +6,9 @@ import { requirePermission } from "../auth/permissions";
 import { createTelegramAlertSafe } from "../messaging/service";
 import {
   getTableAvailability,
+  isReservationEndingWithinOperatingHours,
   isWithinOperatingHours,
+  loadReservationEffectiveMinutes,
   loadReservationOperatingHours,
   ReservationSlotBusyError,
   upsertReservationCustomer,
@@ -115,6 +117,16 @@ export function reservationsRouter() {
     if (!hours) return res.status(409).json({ error: "hours_not_configured" });
     if (!isWithinOperatingHours(nextTime, hours)) {
       return res.status(400).json({ error: "outside_business_hours", open: hours.openTime, close: hours.closeTime, label: hours.label ?? null });
+    }
+    const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+    if (!isReservationEndingWithinOperatingHours(nextTime, hours, effectiveDurationMinutes)) {
+      return res.status(400).json({
+        error: "outside_business_hours",
+        open: hours.openTime,
+        close: hours.closeTime,
+        label: hours.label ?? null,
+        effectiveDurationMinutes,
+      });
     }
     if (existing.tableId && currentTable?.roomId && nextRoomId && currentTable.roomId !== nextRoomId) {
       return res.status(409).json({ error: "different_room" });

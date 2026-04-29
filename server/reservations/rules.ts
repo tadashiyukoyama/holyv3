@@ -43,6 +43,13 @@ function normalizeTime(value: string) {
   return value.slice(0, 5);
 }
 
+function toOperatingWindowMinutes(minutes: number, hours: OperatingHours, boundary: "time" | "open" | "close") {
+  if (hours.closeMinutes > hours.openMinutes) return minutes;
+  if (boundary === "close") return hours.closeMinutes + 1440;
+  if (boundary === "open") return hours.openMinutes;
+  return minutes < hours.closeMinutes ? minutes + 1440 : minutes;
+}
+
 function appendHistoryEntry(existing: string | null | undefined, entry: string, maxLength = 1800) {
   const cleanEntry = entry.trim();
   if (!cleanEntry) return existing ?? null;
@@ -153,6 +160,21 @@ async function loadAverageReservationMinutes() {
   const rows = await db.select().from(schema.settings).where(eq(schema.settings.key, "tempo_medio_mesa")).limit(1);
   const parsed = rows.length ? Number.parseInt(rows[0].value || "", 10) : 60;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 60;
+}
+
+export async function loadReservationEffectiveMinutes() {
+  return loadAverageReservationMinutes();
+}
+
+export function isReservationEndingWithinOperatingHours(time: string, hours: OperatingHours, durationMinutes: number) {
+  if (hours.isClosed) return false;
+  const startMinutes = toMinutes(normalizeTime(time));
+  if (!Number.isFinite(startMinutes) || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return false;
+
+  const effectiveStart = toOperatingWindowMinutes(startMinutes, hours, "time");
+  const effectiveOpen = toOperatingWindowMinutes(hours.openMinutes, hours, "open");
+  const effectiveClose = toOperatingWindowMinutes(hours.closeMinutes, hours, "close");
+  return effectiveStart >= effectiveOpen && effectiveStart + durationMinutes <= effectiveClose;
 }
 
 export async function getTableAvailability(date: string, time: string, roomId?: string | null) {

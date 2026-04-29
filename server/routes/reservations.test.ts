@@ -19,7 +19,9 @@ const {
   createReservationRecordMock,
   createTelegramAlertSafeMock,
   getTableAvailabilityMock,
+  isReservationEndingWithinOperatingHoursMock,
   isWithinOperatingHoursMock,
+  loadReservationEffectiveMinutesMock,
   loadReservationOperatingHoursMock,
   upsertReservationCustomerMock,
   withReservationDayLockMock,
@@ -28,7 +30,9 @@ const {
     createReservationRecordMock: vi.fn(),
     createTelegramAlertSafeMock: vi.fn(),
     getTableAvailabilityMock: vi.fn(),
+    isReservationEndingWithinOperatingHoursMock: vi.fn(),
     isWithinOperatingHoursMock: vi.fn(),
+    loadReservationEffectiveMinutesMock: vi.fn(),
     loadReservationOperatingHoursMock: vi.fn(),
     upsertReservationCustomerMock: vi.fn(),
     withReservationDayLockMock: vi.fn(),
@@ -46,7 +50,9 @@ vi.mock("../messaging/service", () => ({
 
 vi.mock("../reservations/rules", () => ({
   getTableAvailability: getTableAvailabilityMock,
+  isReservationEndingWithinOperatingHours: isReservationEndingWithinOperatingHoursMock,
   isWithinOperatingHours: isWithinOperatingHoursMock,
+  loadReservationEffectiveMinutes: loadReservationEffectiveMinutesMock,
   loadReservationOperatingHours: loadReservationOperatingHoursMock,
   ReservationSlotBusyError: class ReservationSlotBusyError extends Error {},
   upsertReservationCustomer: upsertReservationCustomerMock,
@@ -80,6 +86,10 @@ beforeEach(() => {
   dbMock.update.mockReset();
   dbMock.delete.mockReset();
   createReservationRecordMock.mockReset();
+  isReservationEndingWithinOperatingHoursMock.mockReset();
+  loadReservationEffectiveMinutesMock.mockReset();
+  loadReservationOperatingHoursMock.mockReset();
+  isWithinOperatingHoursMock.mockReset();
 });
 
 function createApp(role?: RouteRole) {
@@ -204,5 +214,63 @@ describe("reservations router auth", () => {
     const allowed = await request(createApp("admin"), "DELETE", "/api/reservations/res-1");
     expect(allowed.response.status).toBe(200);
     expect(allowed.body).toEqual({ ok: true, reservation: { id: "res-1", status: "confirmed" } });
+  });
+
+  it("rejects PUT /api/reservations/:id when the effective duration would pass closing time", async () => {
+    dbMock.select.mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table === actualSchema.reservations) {
+              return [{
+                id: "res-1",
+                status: "confirmed",
+                tableId: null,
+                roomId: "room-jundiai-1",
+                reservationDate: "2026-04-16",
+                reservationTime: "22:30",
+                partySize: 4,
+                customerName: "Ana",
+                customerPhone: "11999999999",
+                notes: null,
+                source: "manual",
+              }];
+            }
+            if (table === actualSchema.diningRooms) {
+              return [{ id: "room-jundiai-1", houseKey: "jundiai", name: "Holy Water Jundiai" }];
+            }
+            return [];
+          },
+        }),
+      }),
+    }));
+
+    loadReservationOperatingHoursMock.mockResolvedValueOnce({
+      openTime: "11:30",
+      closeTime: "23:00",
+      openMinutes: 690,
+      closeMinutes: 1380,
+      label: null,
+      notes: null,
+    });
+    isWithinOperatingHoursMock.mockReturnValueOnce(true);
+    loadReservationEffectiveMinutesMock.mockResolvedValueOnce(60);
+    isReservationEndingWithinOperatingHoursMock.mockReturnValueOnce(false);
+
+    const allowed = await request(
+      createApp("manager"),
+      "PUT",
+      "/api/reservations/res-1",
+      { reservationTime: "22:30" }
+    );
+
+    expect(allowed.response.status).toBe(400);
+    expect(allowed.body).toEqual({
+      error: "outside_business_hours",
+      open: "11:30",
+      close: "23:00",
+      label: null,
+      effectiveDurationMinutes: 60,
+    });
   });
 });
