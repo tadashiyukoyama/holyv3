@@ -1,6 +1,7 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { requirePermission } from "../auth/permissions";
 import { db, schema } from "../db";
 import { isVisibleTable } from "../tables/utils";
 import { syncMessagingChannelsFromSettings } from "../messaging/service";
@@ -19,6 +20,9 @@ const tools: { id: ToolId; title: string; description: string }[] = [
   { id: "run_checklist", title: "Rodar checklist", description: "Checklist operacional (pré-abertura / fechamento)." },
   { id: "fix_inconsistencies", title: "Corrigir inconsistências", description: "Ajustes automáticos seguros (ex.: waitlist seated sem mesa)." },
 ];
+
+export const requireSupportRead = requirePermission("support:read");
+export const requireSupportExecute = requirePermission("support:execute");
 
 function isTruthySetting(value?: string | null) {
   return value === "true" || value === "1" || value === "on";
@@ -125,9 +129,9 @@ async function logAudit(action: string, payload: Record<string, unknown> | null 
 export function supportRouter() {
   const r = Router();
 
-  r.get("/tools", async (_req, res) => res.json({ tools }));
+  r.get("/tools", requireSupportRead, async (_req, res) => res.json({ tools }));
 
-  r.get("/history", async (req, res) => {
+  r.get("/history", requireSupportRead, async (req, res) => {
     const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId.trim() : "";
     if (!sessionId) return res.status(400).json({ error: "invalid_body" });
 
@@ -140,13 +144,13 @@ export function supportRouter() {
     return res.json({ sessionId, messages });
   });
 
-  r.post("/scan", async (_req, res) => {
+  r.post("/scan", requireSupportExecute, async (_req, res) => {
     const result = await dbScan();
     await logAudit("support.scan", result);
     return res.json(result);
   });
 
-  r.post("/tool", async (req, res) => {
+  r.post("/tool", requireSupportExecute, async (req, res) => {
     const body = z
       .object({
         id: z.enum(["db_scan", "run_checklist", "fix_inconsistencies"]),
@@ -167,7 +171,7 @@ export function supportRouter() {
     return res.json({ ok: true, result });
   });
 
-  r.post("/chat", async (req, res) => {
+  r.post("/chat", requireSupportExecute, async (req, res) => {
     const body = z.object({ sessionId: z.string().min(1), message: z.string().min(1) }).safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body" });
 
