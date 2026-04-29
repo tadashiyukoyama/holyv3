@@ -58,6 +58,11 @@ function appendHistoryEntry(existing: string | null | undefined, entry: string, 
   return base.slice(base.length - maxLength);
 }
 
+function normalizePhone(phone?: string | null) {
+  const normalized = phone?.replace(/\D+/g, "") ?? "";
+  return normalized.length ? normalized : null;
+}
+
 function getSaoPauloDate(base = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -268,7 +273,7 @@ export async function withReservationDayLock<T>(date: string, handler: () => Pro
 }
 
 export async function upsertReservationCustomer(name: string, phone?: string | null, notes?: string | null) {
-  const normalizedPhone = phone ? phone.replace(/\D+/g, "") : null;
+  const normalizedPhone = normalizePhone(phone);
   const phoneRows = normalizedPhone
     ? await db.select().from(schema.customers).where(eq(schema.customers.phone, normalizedPhone)).limit(1)
     : [];
@@ -291,26 +296,6 @@ export async function upsertReservationCustomer(name: string, phone?: string | n
       })
       .where(eq(schema.customers.id, existing.id));
     const rows = await db.select().from(schema.customers).where(eq(schema.customers.id, existing.id)).limit(1);
-    return rows[0] ?? null;
-  }
-
-  const nameRows = await db.select().from(schema.customers).where(eq(schema.customers.name, name)).limit(1);
-  const byName = nameRows[0] ?? null;
-  if (byName && !normalizedPhone) {
-    await db
-      .update(schema.customers)
-      .set({
-        notes: notes ?? byName.notes,
-        historySummary: appendHistoryEntry(
-          byName.historySummary ?? null,
-          `[${new Date().toISOString().slice(0, 16).replace("T", " ")}] reservation · ${notes?.trim() || "atendimento de reserva"}`
-        ),
-        lastContactAt: new Date(),
-        lastSector: "reservation",
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.customers.id, byName.id));
-    const rows = await db.select().from(schema.customers).where(eq(schema.customers.id, byName.id)).limit(1);
     return rows[0] ?? null;
   }
 

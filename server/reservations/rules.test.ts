@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as schemaTypes from "../db/schema";
 
 vi.mock("../db", () => ({
   db: {
     select: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
   },
   schema: {
+    customers: {},
     diningRooms: {},
     reservations: {},
     settings: {},
@@ -19,12 +23,15 @@ vi.mock("../content/siteContent", () => ({
   })),
 }));
 
-const { db } = await import("../db");
+const { db, schema } = await import("../db");
 const {
   isReservationEndingWithinOperatingHours,
   isSCSReservationDateAllowed,
   loadReservationOperatingHours,
+  upsertReservationCustomer,
 } = await import("./rules");
+
+type CustomerRow = typeof schemaTypes.customers.$inferSelect;
 
 describe("isSCSReservationDateAllowed", () => {
   it("allows Thursday reservations in Sao Caetano do Sul", () => {
@@ -86,5 +93,110 @@ describe("isReservationEndingWithinOperatingHours", () => {
         60,
       ),
     ).toBe(false);
+  });
+});
+
+describe("upsertReservationCustomer", () => {
+  const existingCustomer: CustomerRow = {
+    id: "customer-existing",
+    name: "Ana",
+    company: null,
+    phone: null,
+    notes: "cliente antigo",
+    historySummary: "histórico antigo",
+    lastContactAt: null,
+    lastChannel: null,
+    lastSector: null,
+    createdAt: new Date("2026-04-01T12:00:00.000Z"),
+    updatedAt: new Date("2026-04-01T12:00:00.000Z"),
+  };
+
+  let customers: CustomerRow[];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    customers = [structuredClone(existingCustomer)];
+    vi.mocked(db.insert).mockImplementation(() => ({
+      values: (payload: Record<string, unknown>) => ({
+        $returningId: async () => {
+          const inserted = {
+            id: "customer-new",
+            name: String(payload.name ?? ""),
+            company: null,
+            phone: (payload.phone as string | null | undefined) ?? null,
+            notes: (payload.notes as string | null | undefined) ?? null,
+            historySummary: (payload.historySummary as string | null | undefined) ?? null,
+            lastContactAt: (payload.lastContactAt as Date | null | undefined) ?? null,
+            lastChannel: (payload.lastChannel as string | null | undefined) ?? null,
+            lastSector: (payload.lastSector as string | null | undefined) ?? null,
+            createdAt: new Date("2026-04-16T12:00:00.000Z"),
+            updatedAt: new Date("2026-04-16T12:00:00.000Z"),
+          } satisfies CustomerRow;
+          customers = [...customers, inserted];
+          return [{ id: inserted.id }];
+        },
+      }),
+    }) as never);
+
+    vi.mocked(db.update).mockImplementation(() => ({
+      set: (payload: Record<string, unknown>) => ({
+        where: async () => {
+          customers = customers.map(customer =>
+            customer.id === existingCustomer.id
+              ? {
+                  ...customer,
+                  ...payload,
+                }
+              : customer
+          );
+        },
+      }),
+    }) as never);
+  });
+
+  it("creates a new customer when phone is missing even if a same-name customer exists", async () => {
+    vi.mocked(db.select).mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => (table === schema.customers ? customers.slice(-1) : []),
+        }),
+      }),
+    }) as never);
+
+    const result = await upsertReservationCustomer("Ana", null, "mesa da janela");
+
+    expect(result?.id).toBe("customer-new");
+    expect(result?.phone).toBeNull();
+    expect(vi.mocked(db.select)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(db.update)).not.toHaveBeenCalled();
+    expect(vi.mocked(db.insert)).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates an existing customer when the normalized phone matches", async () => {
+    customers = [
+      {
+        ...existingCustomer,
+        phone: "11999999999",
+      },
+    ];
+
+    vi.mocked(db.select).mockImplementation(() => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          limit: async () => {
+            if (table !== schema.customers) return [];
+            return [customers[0]];
+          },
+        }),
+      }),
+    }) as never);
+
+    const result = await upsertReservationCustomer("Ana Souza", "(11) 99999-9999", "updated note");
+
+    expect(result?.id).toBe(existingCustomer.id);
+    expect(result?.name).toBe("Ana Souza");
+    expect(result?.phone).toBe("11999999999");
+    expect(vi.mocked(db.insert)).not.toHaveBeenCalled();
+    expect(vi.mocked(db.update)).toHaveBeenCalledTimes(1);
   });
 });
