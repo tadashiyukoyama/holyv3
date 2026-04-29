@@ -354,10 +354,13 @@ export function messagingWebhookRouter() {
         );
 
         if (!signatureCheck.ok) {
-          console.warn("[webhook] meta signature not enforced", {
+          console.warn("[webhook] meta signature rejected", {
             channelCode,
             reason: signatureCheck.error,
           });
+          if (!signatureCheck.skipped) {
+            return res.status(401).json({ error: signatureCheck.error });
+          }
         }
 
         let normalizedMessages = parseMetaWebhookMessages(channelCode as "whatsapp" | "instagram", req.body);
@@ -416,7 +419,7 @@ export function messagingWebhookRouter() {
             const rawBody = getRawRequestBody(req as { rawBody?: string });
             console.info("[webhook] instagram unmapped payload", {
               summary: summarizeMetaWebhookPayload(req.body),
-              rawBodyPreview: rawBody ? rawBody.slice(0, 4000) : null,
+              rawBodyLength: rawBody ? rawBody.length : 0,
             });
           }
           return res.json({ ok: true, ignored: "no_messages" });

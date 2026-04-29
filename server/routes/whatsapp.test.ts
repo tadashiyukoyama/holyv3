@@ -94,6 +94,14 @@ describe("whatsapp router auth", () => {
     expect(viewer.response.status).toBe(403);
     expect(viewer.body).toEqual({ error: "forbidden" });
 
+    const invalidBody = await request(createApp("support"), "POST", "/api/whatsapp/send-test", {
+      displayName: "Teste",
+      phone: "11",
+      message: "",
+    });
+    expect(invalidBody.response.status).toBe(400);
+    expect(invalidBody.body.error).toBe("invalid_body");
+
     ingestPublicMessageMock.mockResolvedValueOnce({
       reply: "ok",
       conversation: { id: "conv-1" },
@@ -107,10 +115,24 @@ describe("whatsapp router auth", () => {
     expect(allowed.response.status).toBe(200);
     expect(allowed.body).toEqual({
       ok: true,
+      synthetic: true,
       reply: "ok",
       conversationId: "conv-1",
       contactId: "contact-1",
     });
     expect(ingestPublicMessageMock).toHaveBeenCalledTimes(1);
+    expect(ingestPublicMessageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channelCode: "whatsapp",
+        displayName: "Teste",
+        phone: "11999990000",
+        message: "Mensagem de teste",
+        metadata: expect.objectContaining({
+          source: "whatsapp_test",
+          synthetic: true,
+          testMode: "send_test",
+        }),
+      })
+    );
   });
 });
