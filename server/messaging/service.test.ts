@@ -1197,5 +1197,146 @@ describe("instagram channel writer", () => {
       },
     });
   });
+
+  it("preserves existing Instagram secrets when the browser submits blank secret fields", async () => {
+    const current = {
+      id: "channel-instagram",
+      code: "instagram",
+      name: "Instagram",
+      kind: "public",
+      provider: "meta",
+      enabled: true,
+      config: {
+        defaultInstanceKey: "instagram_scs",
+        instances: [
+          {
+            instanceKey: "instagram_scs",
+            houseKey: "scs",
+            username: "cervejariaholywater",
+            businessAccountId: "17841449236124079",
+            accessToken: "token-current-scs",
+            appSecret: "app-secret-current-scs",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: true,
+          },
+          {
+            instanceKey: "instagram_jundiai",
+            houseKey: "jundiai",
+            username: "cervejariaholywater_jundiai",
+            businessAccountId: "27284142694523111",
+            accessToken: "token-current-jundiai",
+            appSecret: "app-secret-current-jundiai",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: false,
+          },
+        ],
+      },
+    };
+    const saved = {
+      ...current,
+      enabled: false,
+      config: {
+        defaultInstanceKey: "instagram_jundiai",
+        instances: [
+          {
+            instanceKey: "instagram_scs",
+            houseKey: "scs",
+            username: "cervejariaholywater",
+            businessAccountId: "17841449236124079",
+            accessToken: "token-current-scs",
+            appSecret: "app-secret-current-scs",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: true,
+          },
+          {
+            instanceKey: "instagram_jundiai",
+            houseKey: "jundiai",
+            username: "cervejariaholywater_jundiai",
+            businessAccountId: "27284142694523111",
+            accessToken: "token-current-jundiai",
+            appSecret: "app-secret-current-jundiai",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: false,
+          },
+        ],
+      },
+    };
+    const insertedValues = vi.fn(() => ({ onDuplicateKeyUpdate: vi.fn(async () => undefined) }));
+
+    mockSelectRowsOnce([]);
+    mockSelectRowsOnce([current]);
+    mockSelectRowsOnce([saved]);
+    dbMock.insert.mockReturnValueOnce({ values: insertedValues });
+
+    const result = await upsertInstagramChannelConfig({
+      enabled: false,
+      config: {
+        defaultInstanceKey: "instagram_jundiai",
+        instances: [
+          {
+            instanceKey: "instagram_scs",
+            houseKey: "scs",
+            username: "cervejariaholywater",
+            businessAccountId: "17841449236124079",
+            accessToken: "__configured__",
+            appSecret: "__configured__",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: true,
+          },
+          {
+            instanceKey: "instagram_jundiai",
+            houseKey: "jundiai",
+            username: "cervejariaholywater_jundiai",
+            businessAccountId: "27284142694523111",
+            accessToken: "__configured__",
+            appSecret: "__configured__",
+            webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+            enabled: false,
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      code: "instagram",
+      enabled: false,
+      config: {
+        defaultInstanceKey: "instagram_jundiai",
+        instances: [
+          expect.objectContaining({
+            instanceKey: "instagram_scs",
+            accessToken: "token-current-scs",
+            appSecret: "app-secret-current-scs",
+          }),
+          expect.objectContaining({
+            instanceKey: "instagram_jundiai",
+            accessToken: "token-current-jundiai",
+            appSecret: "app-secret-current-jundiai",
+          }),
+        ],
+      },
+    });
+
+    expect(insertedValues).toHaveBeenCalledTimes(1);
+    expect(insertedValues.mock.calls[0]?.[0]).toMatchObject({
+      code: "instagram",
+      enabled: false,
+      config: {
+        defaultInstanceKey: "instagram_jundiai",
+        instances: [
+          expect.objectContaining({
+            instanceKey: "instagram_scs",
+            accessToken: "token-current-scs",
+            appSecret: "app-secret-current-scs",
+          }),
+          expect.objectContaining({
+            instanceKey: "instagram_jundiai",
+            accessToken: "token-current-jundiai",
+            appSecret: "app-secret-current-jundiai",
+          }),
+        ],
+      },
+    });
+  });
 });
 

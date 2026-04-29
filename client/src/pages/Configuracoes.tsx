@@ -15,6 +15,12 @@ import { useAuthLocal } from "@/contexts/AuthLocalContext";
 import { apiFetch } from "@/lib/api";
 import { useMessagingStatus, useSettings } from "@/hooks/useApi";
 import { getBrandConfig, getBrandForeground, getBrandInitials } from "@/lib/branding";
+import { normalizeSettingsForClient } from "@shared/settingsSecrets";
+import {
+  computeInstagramDraftSignature,
+  sanitizeInstagramDraftInstance,
+  stripInstagramDraftSecrets,
+} from "@shared/instagramDraft";
 import { buildHolywaterPublicWebhookUrl } from "@shared/runtimeUrls";
 
 type AnyRow = Record<string, any>;
@@ -105,6 +111,7 @@ function Field({
   helper,
   multiline = false,
   inputClassName = "",
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -114,6 +121,7 @@ function Field({
   helper?: string;
   multiline?: boolean;
   inputClassName?: string;
+  autoComplete?: string;
 }) {
   const baseInputClassName = `rounded-2xl border-slate-200 bg-white ${inputClassName}`.trim();
   return (
@@ -129,6 +137,7 @@ function Field({
       ) : (
         <Input
           type={type}
+          autoComplete={autoComplete}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
@@ -359,8 +368,8 @@ function createLegacyInstagramInstanceDraft(input: Record<string, string>, house
     houseKey,
     username: input.instagram_username ?? "",
     businessAccountId: input.instagram_business_account_id ?? "",
-    accessToken: input.instagram_access_token ?? "",
-    appSecret: input.instagram_app_secret ?? "",
+    accessToken: "",
+    appSecret: "",
     webhookUrl: input.instagram_webhook_url ?? getDefaultPublicWebhookUrl("instagram"),
     enabled: isEnabled(input.instagram_enabled),
   };
@@ -389,8 +398,8 @@ function normalizeInstagramInstanceDraft(
     houseKey: typeof instance.houseKey === "string" && instance.houseKey.trim() ? instance.houseKey : fallback.houseKey,
     username: typeof instance.username === "string" ? instance.username : fallback.username,
     businessAccountId: typeof instance.businessAccountId === "string" ? instance.businessAccountId : fallback.businessAccountId,
-    accessToken: typeof instance.accessToken === "string" ? instance.accessToken : fallback.accessToken,
-    appSecret: typeof instance.appSecret === "string" ? instance.appSecret : fallback.appSecret,
+    accessToken: fallback.accessToken,
+    appSecret: fallback.appSecret,
     webhookUrl: typeof instance.webhookUrl === "string" ? instance.webhookUrl : fallback.webhookUrl,
     enabled: typeof instance.enabled === "boolean" ? instance.enabled : Boolean(instance.enabled),
   };
@@ -429,7 +438,12 @@ function normalizeInstagramConfigDraft(
     defaultInstanceKey: typeof normalized?.defaultInstanceKey === "string" && normalized.defaultInstanceKey.trim()
       ? normalized.defaultInstanceKey.trim()
       : "instagram_scs",
-    instances: [scsInstance, jundiaiInstance],
+    instances: stripInstagramDraftSecrets({
+      defaultInstanceKey: typeof normalized?.defaultInstanceKey === "string" && normalized.defaultInstanceKey.trim()
+        ? normalized.defaultInstanceKey.trim()
+        : "instagram_scs",
+      instances: [scsInstance, jundiaiInstance],
+    }).instances,
   };
 }
 
@@ -486,47 +500,6 @@ function mergeInstagramConfigDraft(base: InstagramConfigDraft, overlay: Instagra
 
 const INSTAGRAM_CONFIG_DRAFT_STORAGE_KEY = "holywater.instagram.multi_instance.draft";
 
-function hashText(value: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
-
-function computeInstagramConfigSignature(config: InstagramConfigDraft) {
-  return hashText(
-    JSON.stringify({
-      defaultInstanceKey: config.defaultInstanceKey,
-      instances: config.instances.map(instance => ({
-        instanceKey: instance.instanceKey.trim(),
-        houseKey: instance.houseKey.trim(),
-        username: instance.username.trim(),
-        businessAccountId: instance.businessAccountId.trim(),
-        accessToken: instance.accessToken.trim(),
-        appSecret: instance.appSecret.trim(),
-        webhookUrl: instance.webhookUrl.trim(),
-        enabled: instance.enabled,
-      })),
-    })
-  );
-}
-
-function sanitizeStoredInstagramInstanceDraft(value: unknown, fallback: InstagramInstanceDraft): InstagramInstanceDraft {
-  const record = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-  return {
-    instanceKey: typeof record.instanceKey === "string" && record.instanceKey.trim() ? record.instanceKey.trim() : fallback.instanceKey,
-    houseKey: typeof record.houseKey === "string" ? record.houseKey.trim() : fallback.houseKey,
-    username: typeof record.username === "string" ? record.username : fallback.username,
-    businessAccountId: typeof record.businessAccountId === "string" ? record.businessAccountId : fallback.businessAccountId,
-    accessToken: typeof record.accessToken === "string" ? record.accessToken : fallback.accessToken,
-    appSecret: typeof record.appSecret === "string" ? record.appSecret : fallback.appSecret,
-    webhookUrl: typeof record.webhookUrl === "string" ? record.webhookUrl : fallback.webhookUrl,
-    enabled: typeof record.enabled === "boolean" ? record.enabled : fallback.enabled,
-  };
-}
-
 function readStoredInstagramConfigDraft(): StoredInstagramConfigDraft | null {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem(INSTAGRAM_CONFIG_DRAFT_STORAGE_KEY);
@@ -559,7 +532,7 @@ function readStoredInstagramConfigDraft(): StoredInstagramConfigDraft | null {
             ? draftSource.defaultInstanceKey.trim()
             : "instagram_scs",
         instances: draftSource.instances.map((instance, index) =>
-          sanitizeStoredInstagramInstanceDraft(instance, index === 0 ? fallbackScs : fallbackJundiai)
+          sanitizeInstagramDraftInstance(instance, index === 0 ? fallbackScs : fallbackJundiai)
         ),
       },
     };
@@ -574,7 +547,7 @@ function writeStoredInstagramConfigDraft(config: InstagramConfigDraft, baseSigna
     INSTAGRAM_CONFIG_DRAFT_STORAGE_KEY,
     JSON.stringify({
       baseSignature,
-      draft: config,
+      draft: stripInstagramDraftSecrets(config),
     } satisfies StoredInstagramConfigDraft)
   );
 }
@@ -792,15 +765,19 @@ function InstagramInstanceEditor({
                 label="Access token"
                 value={instance.accessToken}
                 onChange={value => updateInstance(index, { accessToken: value })}
-                placeholder="Token da Meta"
-                helper="Token emitido para esta conta."
+                placeholder="Deixe em branco para manter"
+                type="password"
+                autoComplete="new-password"
+                helper="Deixe em branco para manter o valor salvo no backend."
               />
               <Field
                 label="App secret"
                 value={instance.appSecret}
                 onChange={value => updateInstance(index, { appSecret: value })}
-                placeholder="App secret"
-                helper="Usado na validação da assinatura quando necessário."
+                placeholder="Deixe em branco para manter"
+                type="password"
+                autoComplete="new-password"
+                helper="Deixe em branco para manter o valor salvo no backend."
               />
               <Field
                 label="Webhook URL"
@@ -832,7 +809,7 @@ export default function Configuracoes() {
 
   useEffect(() => {
     if (q.data?.settings) {
-      const nextDraft = { ...DEFAULT_SETTINGS, ...q.data.settings };
+      const nextDraft = { ...DEFAULT_SETTINGS, ...normalizeSettingsForClient(q.data.settings) };
       if (!nextDraft.whatsapp_webhook_url.trim()) {
         nextDraft.whatsapp_webhook_url = getDefaultPublicWebhookUrl("whatsapp");
       }
@@ -853,7 +830,7 @@ export default function Configuracoes() {
     if (!statusQ.data || instagramConfigDirty) return;
     const baseDraft = normalizeInstagramConfigDraft(statusQ.data as AnyRow, draft);
     const storedDraft = readStoredInstagramConfigDraft();
-    const baseSignature = computeInstagramConfigSignature(baseDraft);
+    const baseSignature = computeInstagramDraftSignature(baseDraft);
     instagramConfigBaseSignatureRef.current = baseSignature;
     setInstagramConfigDraft(storedDraft && storedDraft.baseSignature === baseSignature ? mergeInstagramConfigDraft(baseDraft, storedDraft.draft) : baseDraft);
     instagramConfigBootstrappedRef.current = true;
@@ -1284,6 +1261,7 @@ export default function Configuracoes() {
                     onChange={value => update("webhook_ingest_secret", value)}
                     placeholder="Segredo para os webhooks publicos"
                     type="password"
+                    autoComplete="new-password"
                     helper="Use este valor apenas em integrações internas ou bridges."
                   />
                 </div>
@@ -1314,6 +1292,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_access_token}
                   onChange={value => update("whatsapp_access_token", value)}
                   placeholder="Token da Meta"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Cole o token do sistema Meta / Graph API."
                 />
                 <Field
@@ -1335,6 +1315,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_verify_token}
                   onChange={value => update("whatsapp_verify_token", value)}
                   placeholder="Token definido por voce"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Use o mesmo valor no painel da Meta e aqui no app."
                 />
                 <Field
@@ -1342,6 +1324,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_app_secret}
                   onChange={value => update("whatsapp_app_secret", value)}
                   placeholder="App secret da Meta"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Opcional. Se preenchido, valida o X-Hub-Signature-256."
                 />
                 <div className="xl:col-span-2">
@@ -1385,6 +1369,8 @@ export default function Configuracoes() {
                   value={draft.telegram_bot_token}
                   onChange={value => update("telegram_bot_token", value)}
                   placeholder="Token do bot"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Cole aqui o token gerado no @BotFather."
                 />
                 <Field

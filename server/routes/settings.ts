@@ -1,7 +1,8 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { syncMessagingChannelsFromSettings, syncTelegramWebhookFromSettings } from "../messaging/service";
+import { normalizeSettingsForClient, normalizeSettingsForStorage } from "@shared/settingsSecrets";
 
 export function settingsRouter() {
   const r = Router();
@@ -9,7 +10,7 @@ export function settingsRouter() {
   r.get("/", async (_req, res) => {
     const rows = await db.select().from(schema.settings);
     return res.json({
-      settings: Object.fromEntries(rows.map(r => [r.key, r.value ?? ""])),
+      settings: normalizeSettingsForClient(Object.fromEntries(rows.map(r => [r.key, r.value ?? ""]))),
     });
   });
 
@@ -17,7 +18,7 @@ export function settingsRouter() {
     const body = z.record(z.string(), z.string().optional()).safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body" });
 
-    const entries = Object.entries(body.data);
+    const entries = Object.entries(normalizeSettingsForStorage(body.data));
     for (const [key, value] of entries) {
       await db
         .insert(schema.settings)

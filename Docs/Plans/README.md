@@ -18,6 +18,8 @@ Use this folder to store approved plans and plan drafts that must be reviewed be
 - `Holywater-Central-Atendimento-Rebuild-Enterprise-audit.md`: audit of deterministic fallback surfaces still present in the public flow
 
 ## Active plans
+- `Holiwater-LAB-V2-Plano-Mestre.md`: master plan for the LAB V2 hardening and execution sequence, based on the latest diagnostic report and current repo state
+- `Holiwater-LAB-V2-Plano-Mestre-checklist.md`: complete execution checklist for the LAB V2 master plan, covering secrets, auth/RBAC, product core, channels, AI, CI/CD and LAB readiness
 - `Holywater-Profissionalizacao-Chats-Enterprise-2026-04-23.md`: active quality-first plan to professionalize WhatsApp, site chat and Instagram with channel adapters, webhook intake, inbound queue, IA-first orchestrator, isolated state, domain tools, premium composer, reliable outbox, real-time central UI and regression transcripts
 - `Holywater-Profissionalizacao-Chats-Enterprise-2026-04-23-checklist.md`: execution checklist and validation gates for the chat professionalization plan
 - `Holywater-Central-Atendimento-Rebuild-Enterprise.md`: current enterprise rebuild plan for site chat, WhatsApp and Instagram around one central orchestrator, premium AI-first responses, real-time central UI, and outbox-based mutations
