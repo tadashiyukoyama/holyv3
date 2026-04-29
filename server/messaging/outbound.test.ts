@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { dispatchOutboundDelivery } from "./outbound";
+import { dispatchOutboundDelivery, fetchTextWithTimeout } from "./outbound";
 
 describe("dispatchOutboundDelivery", () => {
   beforeEach(() => {
@@ -158,6 +158,44 @@ describe("dispatchOutboundDelivery", () => {
     expect(result.deliveryReason).toBe("transport_http_401");
     expect(result.providerError).toContain("Invalid OAuth access token");
     expect(result.providerError).toContain("code=190");
+  });
+
+  it("aborts outbound fetches when the timeout elapses", async () => {
+    const fetchSpy = vi.fn((_url, init) => {
+      const signal = init && typeof init === "object" ? (init as RequestInit).signal : undefined;
+      const request = new Promise((_resolve, reject) => {
+        if (!signal) {
+          reject(new Error("missing_signal"));
+          return;
+        }
+        if (signal.aborted) {
+          reject(Object.assign(new Error("request timed out"), { name: "AbortError" }));
+          return;
+        }
+        signal.addEventListener(
+          "abort",
+          () => {
+            reject(Object.assign(new Error("request timed out"), { name: "AbortError" }));
+          },
+          { once: true }
+        );
+      });
+      request.catch(() => undefined);
+      return request;
+    });
+
+    vi.stubGlobal("fetch", fetchSpy as unknown as typeof fetch);
+    vi.useFakeTimers();
+
+    try {
+      const promise = fetchTextWithTimeout("https://example.test/webhook", { method: "POST" }, 1);
+      const rejection = expect(promise).rejects.toMatchObject({ name: "AbortError" });
+      await vi.advanceTimersByTimeAsync(1);
+      await rejection;
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("retries transient webhook failures and normalizes delivered ack", async () => {

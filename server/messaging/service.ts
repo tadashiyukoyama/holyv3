@@ -2178,6 +2178,11 @@ function stripDeliveryMetadata(payload?: Record<string, unknown> | null) {
   return next;
 }
 
+function isSyntheticTestOutboundPayload(payload?: Record<string, unknown> | null) {
+  const source = typeof payload?.source === "string" ? payload.source.trim() : "";
+  return source === "whatsapp_test" || payload?.synthetic === true;
+}
+
 const OUTBOUND_RETRY_BASE_BACKOFF_MS = 60_000;
 const OUTBOUND_RETRY_MAX_BACKOFF_MS = 15 * 60_000;
 const OUTBOUND_RETRY_MAX_ATTEMPTS = 5;
@@ -3556,18 +3561,27 @@ export async function recordPublicOutboundMessage(input: {
   }
 
   const delivery = await resolveOutboundDeliveryState(input.conversationId);
-  const transport = await dispatchOutboundDelivery({
-    channelCode: delivery.conversation.channelCode as PublicChannelCode,
-    provider: delivery.channel?.provider ?? null,
-    config: delivery.channelConfig,
-    publicSessionId: delivery.publicSessionId,
-    conversationId: delivery.conversation.id,
-    contactId: delivery.conversation.contactId,
-    recipientPhone: delivery.recipientPhone,
-    recipientExternalId: delivery.recipientExternalId,
-    content: input.content,
-    payload: input.payload ?? null,
-  });
+  const syntheticTest = isSyntheticTestOutboundPayload(input.payload ?? null);
+  const transport = syntheticTest
+    ? {
+        deliveryState: "sent" as const,
+        deliveryProvider: "synthetic",
+        deliveryReason: "synthetic_test_message",
+        transportAck: null,
+        providerError: null,
+      }
+    : await dispatchOutboundDelivery({
+        channelCode: delivery.conversation.channelCode as PublicChannelCode,
+        provider: delivery.channel?.provider ?? null,
+        config: delivery.channelConfig,
+        publicSessionId: delivery.publicSessionId,
+        conversationId: delivery.conversation.id,
+        contactId: delivery.conversation.contactId,
+        recipientPhone: delivery.recipientPhone,
+        recipientExternalId: delivery.recipientExternalId,
+        content: input.content,
+        payload: input.payload ?? null,
+      });
   const payload = {
     ...(input.payload ?? {}),
     channelCode: delivery.conversation.channelCode,

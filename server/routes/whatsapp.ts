@@ -1,7 +1,18 @@
-﻿import { Router } from "express";
+import { Router } from "express";
+import { z } from "zod";
 import { ingestPublicMessage, listMessagingChannels } from "../messaging/service";
 
 import { requirePermission } from "../auth/permissions";
+
+const WhatsAppSendTestSchema = z.object({
+  displayName: z.string().trim().min(1).optional(),
+  phone: z
+    .string()
+    .trim()
+    .min(8)
+    .refine(value => value.replace(/\D+/g, "").length >= 8, { message: "invalid_phone" }),
+  message: z.string().trim().min(1),
+});
 
 export function whatsappRouter() {
   const r = Router();
@@ -20,10 +31,14 @@ export function whatsappRouter() {
   });
 
   r.post("/send-test", requirePermission("whatsapp:test"), async (req, res) => {
-    const body = typeof req.body === "object" && req.body ? req.body as Record<string, unknown> : {};
-    const displayName = typeof body.displayName === "string" && body.displayName.trim() ? body.displayName.trim() : "Cliente Teste";
-    const phone = typeof body.phone === "string" ? body.phone : "11999990000";
-    const message = typeof body.message === "string" && body.message.trim() ? body.message.trim() : "Oi, quero saber dos eventos e do horario de funcionamento.";
+    const body = WhatsAppSendTestSchema.safeParse(req.body);
+    if (!body.success) {
+      return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
+    }
+
+    const displayName = body.data.displayName ?? "Cliente Teste";
+    const phone = body.data.phone.trim();
+    const message = body.data.message.trim();
     const result = await ingestPublicMessage({
       channelCode: "whatsapp",
       externalId: `test-${Date.now()}`,
@@ -31,10 +46,16 @@ export function whatsappRouter() {
       phone,
       message,
       intent: "faq",
-      metadata: { source: "whatsapp_test" },
+      metadata: { source: "whatsapp_test", synthetic: true, testMode: "send_test" },
       preferences: { canal_preferido: "WhatsApp" },
     });
-    return res.json({ ok: true, reply: result.reply, conversationId: result.conversation.id, contactId: result.contact.id });
+    return res.json({
+      ok: true,
+      synthetic: true,
+      reply: result.reply,
+      conversationId: result.conversation.id,
+      contactId: result.contact.id,
+    });
   });
 
   return r;

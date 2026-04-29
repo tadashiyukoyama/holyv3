@@ -31,8 +31,42 @@ function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+const OUTBOUND_REQUEST_TIMEOUT_MS = Number(
+  process.env.MESSAGING_OUTBOUND_TIMEOUT_MS?.trim() ||
+    process.env.OUTBOUND_REQUEST_TIMEOUT_MS?.trim() ||
+    "15000"
+);
 const WHATSAPP_GRAPH_API_VERSION = process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || process.env.CLOUD_API_VERSION?.trim() || "v25.0";
 const instagramResolvedUserIds = new Map<string, string>();
+
+function normalizeTimeoutMs(timeoutMs?: number) {
+  const value = Number(timeoutMs);
+  if (Number.isFinite(value) && value > 0) return Math.floor(value);
+  return OUTBOUND_REQUEST_TIMEOUT_MS;
+}
+
+function isAbortError(error: unknown) {
+  return error instanceof Error && (error.name === "AbortError" || error.message === "request_timeout");
+}
+
+export async function fetchTextWithTimeout(url: string, init: RequestInit, timeoutMs = OUTBOUND_REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), normalizeTimeoutMs(timeoutMs));
+  try {
+    const response = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+    const responseText = await response.text().catch(() => "");
+    return {
+      ok: response.ok,
+      status: response.status,
+      responseText,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function buildWhatsAppMessagesUrl(phoneNumberId: string) {
   return `https://graph.facebook.com/${WHATSAPP_GRAPH_API_VERSION}/${encodeURIComponent(phoneNumberId)}/messages`;
@@ -55,7 +89,7 @@ function instagramResolutionCacheKey(accessToken: string, configuredId: string) 
 }
 
 async function postInstagramGetIdentity(url: string, accessToken: string) {
-  const response = await fetch(url, {
+  const response = await fetchTextWithTimeout(url, {
     method: "GET",
     headers: {
       accept: "application/json",
@@ -63,12 +97,7 @@ async function postInstagramGetIdentity(url: string, accessToken: string) {
     },
   });
 
-  const responseText = await response.text().catch(() => "");
-  return {
-    ok: response.ok,
-    status: response.status,
-    responseText,
-  };
+  return response;
 }
 
 function readInstagramIdentityId(responseText: string) {
@@ -131,18 +160,12 @@ async function postJson(url: string, body: unknown, secret?: string | null) {
     headers["x-holywater-ingest-secret"] = secret.trim();
   }
 
-  const response = await fetch(url, {
+  const response = await fetchTextWithTimeout(url, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
   });
-
-  const responseText = await response.text().catch(() => "");
-  return {
-    ok: response.ok,
-    status: response.status,
-    responseText,
-  };
+  return response;
 }
 
 async function postJsonWithRetry(url: string, body: unknown, secret?: string | null) {
@@ -165,7 +188,7 @@ async function postJsonWithRetry(url: string, body: unknown, secret?: string | n
 }
 
 async function postWhatsAppCloudApiText(url: string, accessToken: string, recipientPhone: string, content: string) {
-  const response = await fetch(url, {
+  const response = await fetchTextWithTimeout(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -183,13 +206,7 @@ async function postWhatsAppCloudApiText(url: string, accessToken: string, recipi
       },
     }),
   });
-
-  const responseText = await response.text().catch(() => "");
-  return {
-    ok: response.ok,
-    status: response.status,
-    responseText,
-  };
+  return response;
 }
 
 function readQuickReplies(payload?: Record<string, unknown> | null): OutboundQuickReply[] {
@@ -218,7 +235,7 @@ async function postWhatsAppCloudApiInteractiveButtons(
   content: string,
   quickReplies: OutboundQuickReply[]
 ) {
-  const response = await fetch(url, {
+  const response = await fetchTextWithTimeout(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -247,13 +264,7 @@ async function postWhatsAppCloudApiInteractiveButtons(
       },
     }),
   });
-
-  const responseText = await response.text().catch(() => "");
-  return {
-    ok: response.ok,
-    status: response.status,
-    responseText,
-  };
+  return response;
 }
 
 async function postWhatsAppCloudApiTextWithRetry(url: string, accessToken: string, recipientPhone: string, content: string) {
@@ -301,7 +312,7 @@ async function postWhatsAppCloudApiInteractiveButtonsWithRetry(
 }
 
 async function postInstagramDirectText(url: string, accessToken: string, recipientId: string, content: string) {
-  const response = await fetch(url, {
+  const response = await fetchTextWithTimeout(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -318,13 +329,7 @@ async function postInstagramDirectText(url: string, accessToken: string, recipie
       },
     }),
   });
-
-  const responseText = await response.text().catch(() => "");
-  return {
-    ok: response.ok,
-    status: response.status,
-    responseText,
-  };
+  return response;
 }
 
 async function postInstagramDirectTextWithRetry(url: string, accessToken: string, recipientId: string, content: string) {
@@ -446,8 +451,21 @@ function normalizeProviderError(responseText: string, responseStatus: number) {
 }
 
 function normalizeCaughtProviderError(error: unknown) {
+  if (isAbortError(error)) return "request_timeout";
   if (error instanceof Error) return compactProviderError(error.message) ?? "transport_unreachable";
   return compactProviderError(String(error)) ?? "transport_unreachable";
+}
+
+function buildDispatchFailure(provider: string | null, error: unknown) {
+  const providerError = normalizeCaughtProviderError(error);
+  const timedOut = providerError === "request_timeout";
+  return {
+    deliveryState: "failed" as const,
+    deliveryProvider: provider,
+    deliveryReason: timedOut ? "transport_timeout" : "transport_unreachable",
+    transportAck: null,
+    providerError,
+  };
 }
 
 export async function dispatchOutboundDelivery(input: OutboundDispatchInput): Promise<OutboundDispatchResult> {
@@ -483,13 +501,7 @@ export async function dispatchOutboundDelivery(input: OutboundDispatchInput): Pr
         ? await postWhatsAppCloudApiInteractiveButtonsWithRetry(endpoint, accessToken, recipientPhone, input.content, quickReplies)
         : await postWhatsAppCloudApiTextWithRetry(endpoint, accessToken, recipientPhone, input.content);
     } catch (error) {
-      return {
-        deliveryState: "failed",
-        deliveryProvider: input.provider,
-        deliveryReason: "transport_unreachable",
-        transportAck: null,
-        providerError: normalizeCaughtProviderError(error),
-      };
+      return buildDispatchFailure(input.provider, error);
     }
 
     if (!ack.ok) {
@@ -548,13 +560,7 @@ export async function dispatchOutboundDelivery(input: OutboundDispatchInput): Pr
     try {
       ack = await postInstagramDirectTextWithRetry(endpoint, accessToken, recipientId, input.content);
     } catch (error) {
-      return {
-        deliveryState: "failed",
-        deliveryProvider: input.provider,
-        deliveryReason: "transport_unreachable",
-        transportAck: null,
-        providerError: normalizeCaughtProviderError(error),
-      };
+      return buildDispatchFailure(input.provider, error);
     }
 
     if (!ack.ok && looksLikeInstagramObjectMissing(ack.status, ack.responseText)) {
@@ -564,13 +570,7 @@ export async function dispatchOutboundDelivery(input: OutboundDispatchInput): Pr
         try {
           ack = await postInstagramDirectTextWithRetry(endpoint, accessToken, recipientId, input.content);
         } catch (error) {
-          return {
-            deliveryState: "failed",
-            deliveryProvider: input.provider,
-            deliveryReason: "transport_unreachable",
-            transportAck: null,
-            providerError: normalizeCaughtProviderError(error),
-          };
+          return buildDispatchFailure(input.provider, error);
         }
       }
     }
@@ -632,13 +632,7 @@ export async function dispatchOutboundDelivery(input: OutboundDispatchInput): Pr
       readConfigString(input.config, "webhookSecret")
     );
   } catch (error) {
-    return {
-      deliveryState: "failed",
-      deliveryProvider: input.provider,
-      deliveryReason: "transport_unreachable",
-      transportAck: null,
-      providerError: normalizeCaughtProviderError(error),
-    };
+    return buildDispatchFailure(input.provider, error);
   }
 
   if (!ack.ok) {

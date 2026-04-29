@@ -55,6 +55,7 @@ import {
   summarizeChannelDelivery,
   buildCompoundInformationLead,
   listMessagingChannels,
+  recordPublicOutboundMessage,
   retryPublicOutboundMessage,
   upsertInstagramChannelConfig,
 } from "./service";
@@ -80,6 +81,12 @@ function mockSelectRowsOnce(rows: unknown[]) {
   };
   dbMock.select.mockReturnValueOnce({
     from: vi.fn(() => fromResult),
+  });
+}
+
+function mockSelectDirectRowsOnce(rows: unknown[]) {
+  dbMock.select.mockReturnValueOnce({
+    from: vi.fn(async () => rows),
   });
 }
 
@@ -1020,10 +1027,10 @@ describe("messaging channel diagnostics", () => {
   });
 });
 
-describe("outbound retry persistence", () => {
-  it("retries by updating the same outbound message instead of creating a duplicate", async () => {
-    const existingMessage = {
-      id: "msg-1",
+  describe("outbound retry persistence", () => {
+    it("retries by updating the same outbound message instead of creating a duplicate", async () => {
+      const existingMessage = {
+        id: "msg-1",
       conversationId: "conv-1",
       direction: "outbound",
       role: "restaurant",
@@ -1111,13 +1118,179 @@ describe("outbound retry persistence", () => {
     expect(setMock.mock.calls[0]?.[0]).toMatchObject({
       status: "sent",
     });
-    expect(setMock.mock.calls[0]?.[0].payload).toMatchObject({
-      deliveryState: "sent",
-      retryOfMessageId: "msg-1",
-      deliveryRetryCount: 1,
+      expect(setMock.mock.calls[0]?.[0].payload).toMatchObject({
+        deliveryState: "sent",
+        retryOfMessageId: "msg-1",
+        deliveryRetryCount: 1,
+      });
     });
   });
-});
+
+  describe("synthetic outbound messages", () => {
+    it("bypasses external dispatch for whatsapp test payloads", async () => {
+      mockSelectDirectRowsOnce([]);
+      mockSelectRowsOnce([
+        {
+          id: "conv-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          status: "open",
+          summary: null,
+          metadata: {
+            publicSessionId: "hw_test",
+          },
+          reservationId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "conv-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          status: "open",
+          summary: null,
+          metadata: {
+            publicSessionId: "hw_test",
+          },
+          reservationId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "contact-1",
+          phone: "11999990000",
+          displayName: "Cliente Teste",
+          profile: null,
+          notes: null,
+          customerId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "identity-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          externalPhone: null,
+          externalId: null,
+          metadata: null,
+          isPrimary: true,
+          updatedAt: new Date(),
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "channel-1",
+          code: "whatsapp",
+          enabled: true,
+          provider: "meta",
+          config: {
+            phoneNumberId: "123456789012345",
+            accessToken: "access-token",
+          },
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "contact-1",
+          phone: "11999990000",
+          displayName: "Cliente Teste",
+          profile: null,
+          notes: null,
+          customerId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "identity-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          externalPhone: null,
+          externalId: null,
+          metadata: null,
+          isPrimary: true,
+          updatedAt: new Date(),
+        },
+      ]);
+      dbMock.insert.mockReturnValueOnce({
+        values: vi.fn(() => ({
+          $returningId: vi.fn(async () => [{ id: "msg-1" }]),
+        })),
+      });
+      mockSelectRowsOnce([
+        {
+          id: "msg-1",
+          conversationId: "conv-1",
+          direction: "outbound",
+          role: "restaurant",
+          externalMessageId: null,
+          content: "Mensagem de teste",
+          payload: {
+            channelCode: "whatsapp",
+            deliveryState: "sent",
+            deliveryProvider: "synthetic",
+            deliveryReason: "synthetic_test_message",
+            deliveryAck: null,
+            deliveryProviderError: null,
+            deliveryRetryCount: 0,
+            source: "whatsapp_test",
+            synthetic: true,
+            testMode: "send_test",
+          },
+          status: "sent",
+        },
+      ]);
+      dbMock.update.mockReturnValueOnce({
+        set: vi.fn(() => ({
+          where: vi.fn(async () => undefined),
+        })),
+      });
+      mockSelectRowsOnce([
+        {
+          id: "conv-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          status: "open",
+          summary: null,
+          metadata: {
+            publicSessionId: "hw_test",
+          },
+          reservationId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "conv-1",
+          contactId: "contact-1",
+          channelCode: "whatsapp",
+          status: "open",
+          summary: null,
+          metadata: {
+            publicSessionId: "hw_test",
+          },
+          reservationId: null,
+        },
+      ]);
+
+      const result = await recordPublicOutboundMessage({
+        conversationId: "conv-1",
+        content: "Mensagem de teste",
+        payload: {
+          source: "whatsapp_test",
+          synthetic: true,
+          testMode: "send_test",
+        },
+      });
+
+      expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
+      expect(result.payload).toMatchObject({
+        deliveryProvider: "synthetic",
+        deliveryReason: "synthetic_test_message",
+        source: "whatsapp_test",
+        synthetic: true,
+        testMode: "send_test",
+      });
+    });
+  });
 
 describe("instagram channel writer", () => {
   it("persists a normalized multi-instance config without dropping the selected enabled state", async () => {
