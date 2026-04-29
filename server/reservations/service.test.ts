@@ -14,8 +14,10 @@ const { dbMock, alertMock, rulesMock } = vi.hoisted(() => {
       openMinutes: 690,
       closeMinutes: 1380,
     }),
+    loadReservationEffectiveMinutes: vi.fn().mockResolvedValue(60),
     isSCSReservationDateAllowed: vi.fn().mockReturnValue(true),
     isWithinOperatingHours: vi.fn().mockReturnValue(true),
+    isReservationEndingWithinOperatingHours: vi.fn().mockReturnValue(true),
     getRoomCapacityAvailability: vi.fn().mockResolvedValue({
       avgMinutes: 90,
       selectedMinutes: 1140,
@@ -325,5 +327,81 @@ describe("createReservationRecord", () => {
 
   it("accepts checked_in as a reservation status", () => {
     expect(ReservationStatus.parse("checked_in")).toBe("checked_in");
+  });
+
+  it("accepts a reservation that ends exactly at closing time", async () => {
+    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
+      openTime: "11:30",
+      closeTime: "23:00",
+      openMinutes: 690,
+      closeMinutes: 1380,
+    });
+    rulesMock.loadReservationEffectiveMinutes.mockResolvedValueOnce(60);
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-jundiai-1",
+        reservationDate: "2026-04-16",
+        reservationTime: "22:00",
+        partySize: 4,
+        notes: "Mesa perto da janela",
+        source: "web",
+      })
+    ).resolves.toMatchObject({
+      status: "pending",
+    });
+
+    expect(rulesMock.loadReservationEffectiveMinutes).toHaveBeenCalled();
+    expect(rulesMock.isReservationEndingWithinOperatingHours).toHaveBeenCalledWith(
+      "22:00",
+      expect.objectContaining({
+        openTime: "11:30",
+        closeTime: "23:00",
+      }),
+      60
+    );
+  });
+
+  it("rejects a reservation that would end after closing time", async () => {
+    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
+      openTime: "11:30",
+      closeTime: "23:00",
+      openMinutes: 690,
+      closeMinutes: 1380,
+    });
+    rulesMock.loadReservationEffectiveMinutes.mockResolvedValueOnce(60);
+    rulesMock.isReservationEndingWithinOperatingHours.mockReturnValueOnce(false);
+
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-jundiai-1",
+        reservationDate: "2026-04-16",
+        reservationTime: "22:30",
+        partySize: 4,
+        notes: "Mesa perto da janela",
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "outside_business_hours",
+      status: 400,
+      details: expect.objectContaining({
+        effectiveDurationMinutes: 60,
+      }),
+    });
+
+    expect(rulesMock.isReservationEndingWithinOperatingHours).toHaveBeenCalledWith(
+      "22:30",
+      expect.objectContaining({
+        openTime: "11:30",
+        closeTime: "23:00",
+      }),
+      60
+    );
+    expect(dbMock.insert).not.toHaveBeenCalled();
   });
 });

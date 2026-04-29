@@ -3,24 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MetricCard, PageHeader, SectionCard } from "@/components/page-chrome";
 import { useCustomers, useMessagingChannels, useReservations, useTables, useWaitlist } from "@/hooks/useApi";
+import { formatBusinessDateLabel, toBusinessISODate } from "@shared/businessDate";
 import { Link } from "wouter";
-
-function todayISO() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function formatTodayLabel() {
-  return new Intl.DateTimeFormat("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-}
 
 function ChannelStatusCard({ channel }: { channel: any }) {
   const enabled = !!channel?.enabled;
@@ -58,12 +42,17 @@ function ShortcutCard({ href, title, description }: { href: string; title: strin
 }
 
 export default function Dashboard() {
-  const date = todayISO();
+  const date = toBusinessISODate();
   const tables = useTables();
   const reservations = useReservations(date);
   const waitlist = useWaitlist();
   const customers = useCustomers();
   const channels = useMessagingChannels();
+  const queries = [tables, reservations, waitlist, customers, channels];
+  const hasError = queries.some((query) => query.isError);
+  const isInitialLoading = queries.some((query) => query.isLoading || (query.isFetching && query.data === undefined));
+  const firstError = queries.find((query) => query.isError)?.error;
+  const errorMessage = firstError instanceof Error ? firstError.message : "Nao foi possivel carregar o resumo operacional.";
 
   const activeTables = tables.data?.tables?.length ?? 0;
   const todaysReservations = reservations.data?.reservations?.length ?? 0;
@@ -78,7 +67,7 @@ export default function Dashboard() {
         eyebrow="Visao executiva"
         title="Dashboard"
         description="Resumo da operação de hoje com leitura rapida de mesas, reservas, fila, clientes e canais."
-        meta={`Hoje · ${formatTodayLabel()}`}
+        meta={`Hoje · ${formatBusinessDateLabel()}`}
         actions={
           <>
             <Button asChild variant="outline" className="rounded-xl">
@@ -150,6 +139,34 @@ export default function Dashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {isInitialLoading && !hasError ? (
+        <Card className="border-border/70 bg-card/95 shadow-[0_12px_35px_-24px_rgba(15,23,42,0.22)]">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="text-sm font-medium text-foreground">Carregando resumo operacional</div>
+              <div className="text-sm leading-6 text-muted-foreground">
+                Buscando mesas, reservas, fila, clientes e canais no fuso de Sao Paulo.
+              </div>
+            </div>
+            <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Atualizando dados</div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {hasError ? (
+        <Card className="border-border/70 bg-card/95 shadow-[0_12px_35px_-24px_rgba(15,23,42,0.22)]">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="text-sm font-medium text-foreground">Nao foi possivel carregar o dashboard</div>
+              <div className="text-sm leading-6 text-muted-foreground">{errorMessage}</div>
+            </div>
+            <Button variant="outline" className="rounded-xl" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <SectionCard
         title="Canais"

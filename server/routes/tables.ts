@@ -63,13 +63,15 @@ async function getRoomById(id: string) {
   return rows[0] ?? null;
 }
 
-async function getTableById(id: string) {
-  const rows = await db.select().from(schema.tables).where(eq(schema.tables.id, id)).limit(1);
+type TableSelectClient = Pick<typeof db, "select">;
+
+async function getTableById(id: string, client: TableSelectClient = db) {
+  const rows = await client.select().from(schema.tables).where(eq(schema.tables.id, id)).limit(1);
   return rows[0] ?? null;
 }
 
-async function getGroupById(id: string) {
-  const rows = await db.select().from(schema.tableGroups).where(eq(schema.tableGroups.id, id)).limit(1);
+async function getGroupById(id: string, client: TableSelectClient = db) {
+  const rows = await client.select().from(schema.tableGroups).where(eq(schema.tableGroups.id, id)).limit(1);
   return rows[0] ?? null;
 }
 
@@ -231,12 +233,14 @@ export function tablesRouter() {
     if (!table) return res.status(404).json({ error: "not_found" });
     if (!isVisibleTable(table)) return res.status(409).json({ error: "table_hidden" });
 
-    await db
-      .update(schema.tables)
-      .set({ ...body.data, updatedAt: new Date() })
-      .where(eq(schema.tables.id, id));
+    const updated = await db.transaction(async tx => {
+      await tx
+        .update(schema.tables)
+        .set({ ...body.data, updatedAt: new Date() })
+        .where(eq(schema.tables.id, id));
 
-    const updated = await getTableById(id);
+      return getTableById(id, tx);
+    });
     if (!updated) return res.status(404).json({ error: "not_found" });
     return res.json({ table: updated });
   });
@@ -285,106 +289,111 @@ export function tablesRouter() {
     const mergedName = buildMergedTableName(participantSnapshots);
     const mergedShape = orderedParticipants.length > 1 ? "rect" : anchor.shape;
 
-    const existingGroup = anchor.groupId ? await getGroupById(anchor.groupId) : null;
-    const existingSnapshots = parseSnapshots(existingGroup?.snapshot);
-    const existingIds = new Set(existingSnapshots.map(snapshot => snapshot.id));
-    const mergedSnapshots = [
-      ...existingSnapshots,
-      ...participantSnapshots.filter(snapshot => !existingIds.has(snapshot.id)),
-    ];
+    const result = await db.transaction(async tx => {
+      const existingGroup = anchor.groupId ? await getGroupById(anchor.groupId, tx) : null;
+      const existingSnapshots = parseSnapshots(existingGroup?.snapshot);
+      const existingIds = new Set(existingSnapshots.map(snapshot => snapshot.id));
+      const mergedSnapshots = [
+        ...existingSnapshots,
+        ...participantSnapshots.filter(snapshot => !existingIds.has(snapshot.id)),
+      ];
 
-    const groupId = existingGroup?.id ?? undefined;
-    if (!groupId) {
-      const [insertedGroup] = await db
-        .insert(schema.tableGroups)
-        .values({
-          roomId,
-          anchorTableId: anchor.id,
-          name: mergedName,
-          snapshot: mergedSnapshots,
+      const groupId = existingGroup?.id ?? undefined;
+      if (!groupId) {
+        const [insertedGroup] = await tx
+          .insert(schema.tableGroups)
+          .values({
+            roomId,
+            anchorTableId: anchor.id,
+            name: mergedName,
+            snapshot: mergedSnapshots,
+          })
+          .$returningId();
+
+        await tx
+          .update(schema.tables)
+          .set({
+            roomId,
+            groupId: insertedGroup.id,
+            code: anchor.code,
+            name: mergedName,
+            capacity: mergedCapacity,
+            shape: mergedShape,
+            status: "available",
+            mergeRole: "anchor",
+            x: mergedBounds.x,
+            y: mergedBounds.y,
+            w: mergedBounds.w,
+            h: mergedBounds.h,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.tables.id, anchor.id));
+
+        await tx
+          .update(schema.tables)
+          .set({
+            groupId: insertedGroup.id,
+            mergeRole: "member",
+            status: "blocked",
+            updatedAt: new Date(),
+          })
+          .where(inArray(schema.tables.id, memberIds));
+
+        const table = await getTableById(anchor.id, tx);
+        if (!table) return { status: 500, body: { error: "merge_failed" } } as const;
+        return { status: 200, body: { ok: true, groupId: insertedGroup.id, table } } as const;
+      }
+
+      const nextSnapshotMap = new Map(mergedSnapshots.map(snapshot => [snapshot.id, snapshot]));
+      const nextName = buildMergedTableName(Array.from(nextSnapshotMap.values()));
+      const nextCapacity = mergedCapacity;
+      const nextBounds = mergedBounds;
+
+      await tx
+        .update(schema.tableGroups)
+        .set({
+          name: nextName,
+          snapshot: Array.from(nextSnapshotMap.values()),
+          updatedAt: new Date(),
         })
-        .$returningId();
+        .where(eq(schema.tableGroups.id, groupId));
 
-      await db
+      await tx
         .update(schema.tables)
         .set({
           roomId,
-          groupId: insertedGroup.id,
+          groupId,
           code: anchor.code,
-          name: mergedName,
-          capacity: mergedCapacity,
+          name: nextName,
+          capacity: nextCapacity,
           shape: mergedShape,
           status: "available",
           mergeRole: "anchor",
-          x: mergedBounds.x,
-          y: mergedBounds.y,
-          w: mergedBounds.w,
-          h: mergedBounds.h,
+          x: nextBounds.x,
+          y: nextBounds.y,
+          w: nextBounds.w,
+          h: nextBounds.h,
           updatedAt: new Date(),
         })
         .where(eq(schema.tables.id, anchor.id));
 
-      await db
+      await tx
         .update(schema.tables)
         .set({
-          groupId: insertedGroup.id,
+          groupId,
           mergeRole: "member",
           status: "blocked",
           updatedAt: new Date(),
         })
         .where(inArray(schema.tables.id, memberIds));
 
-      const table = await getTableById(anchor.id);
-      if (!table) return res.status(500).json({ error: "merge_failed" });
-      return res.json({ ok: true, groupId: insertedGroup.id, table });
-    }
+      const table = await getTableById(anchor.id, tx);
+      if (!table) return { status: 500, body: { error: "merge_failed" } } as const;
+      return { status: 200, body: { ok: true, groupId, table } } as const;
+    });
 
-    const nextSnapshotMap = new Map(mergedSnapshots.map(snapshot => [snapshot.id, snapshot]));
-    const nextName = buildMergedTableName(Array.from(nextSnapshotMap.values()));
-    const nextCapacity = mergedCapacity;
-    const nextBounds = mergedBounds;
-
-    await db
-      .update(schema.tableGroups)
-      .set({
-        name: nextName,
-        snapshot: Array.from(nextSnapshotMap.values()),
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.tableGroups.id, groupId));
-
-    await db
-      .update(schema.tables)
-      .set({
-        roomId,
-        groupId,
-        code: anchor.code,
-        name: nextName,
-        capacity: nextCapacity,
-        shape: mergedShape,
-        status: "available",
-        mergeRole: "anchor",
-        x: nextBounds.x,
-        y: nextBounds.y,
-        w: nextBounds.w,
-        h: nextBounds.h,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.tables.id, anchor.id));
-
-    await db
-      .update(schema.tables)
-      .set({
-        groupId,
-        mergeRole: "member",
-        status: "blocked",
-        updatedAt: new Date(),
-      })
-      .where(inArray(schema.tables.id, memberIds));
-
-    const table = await getTableById(anchor.id);
-    if (!table) return res.status(500).json({ error: "merge_failed" });
-    return res.json({ ok: true, groupId, table });
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
   });
 
   r.post("/:id/split", requireTablesDangerous, async (req, res) => {
@@ -395,39 +404,45 @@ export function tablesRouter() {
     const anchor = await getTableById(anchorId);
     if (!anchor) return res.status(404).json({ error: "not_found" });
     if (anchor.mergeRole !== "anchor" || !anchor.groupId) return res.status(409).json({ error: "table_not_grouped" });
+    const anchorGroupId = anchor.groupId;
 
     const availability = await getTableAvailability(body.data.reservationDate, body.data.reservationTime, body.data.roomId ?? anchor.roomId ?? undefined);
     const activeReservation = availability.availability.find(item => item.table.id === anchor.id)?.activeReservation;
     if (activeReservation) return res.status(409).json({ error: "table_occupied" });
 
-    const group = await getGroupById(anchor.groupId);
-    if (!group) return res.status(404).json({ error: "group_not_found" });
+    const result = await db.transaction(async tx => {
+      const group = await getGroupById(anchorGroupId, tx);
+      if (!group) return { status: 404, body: { error: "group_not_found" } } as const;
 
-    const snapshots = parseSnapshots(group.snapshot);
-    if (!snapshots.length) return res.status(409).json({ error: "group_snapshot_missing" });
+      const snapshots = parseSnapshots(group.snapshot);
+      if (!snapshots.length) return { status: 409, body: { error: "group_snapshot_missing" } } as const;
 
-    const tables = await db.select().from(schema.tables).where(eq(schema.tables.groupId, group.id));
-    const tableIds = new Set(tables.map(table => table.id));
-    if (snapshots.some(snapshot => !tableIds.has(snapshot.id))) {
-      return res.status(409).json({ error: "group_members_missing" });
-    }
+      const tables = await tx.select().from(schema.tables).where(eq(schema.tables.groupId, group.id));
+      const tableIds = new Set(tables.map(table => table.id));
+      if (snapshots.some(snapshot => !tableIds.has(snapshot.id))) {
+        return { status: 409, body: { error: "group_members_missing" } } as const;
+      }
 
-    for (const snapshot of snapshots) {
-      await db
-        .update(schema.tables)
-        .set({
-          ...restoreTableFromSnapshot(snapshot),
-          groupId: null,
-          mergeRole: "single",
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.tables.id, snapshot.id));
-    }
+      for (const snapshot of snapshots) {
+        await tx
+          .update(schema.tables)
+          .set({
+            ...restoreTableFromSnapshot(snapshot),
+            groupId: null,
+            mergeRole: "single",
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.tables.id, snapshot.id));
+      }
 
-    await db.delete(schema.tableGroups).where(eq(schema.tableGroups.id, group.id));
+      await tx.delete(schema.tableGroups).where(eq(schema.tableGroups.id, group.id));
 
-    const restored = await db.select().from(schema.tables).where(inArray(schema.tables.id, snapshots.map(snapshot => snapshot.id)));
-    return res.json({ ok: true, tables: restored });
+      const restored = await tx.select().from(schema.tables).where(inArray(schema.tables.id, snapshots.map(snapshot => snapshot.id)));
+      return { status: 200, body: { ok: true, tables: restored } } as const;
+    });
+
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
   });
 
   r.post("/:id/vacate", requireTablesDangerous, async (req, res) => {
@@ -440,33 +455,43 @@ export function tablesRouter() {
     if (!isVisibleTable(table)) return res.status(409).json({ error: "table_hidden" });
 
     const availability = await getTableAvailability(body.data.reservationDate, body.data.reservationTime, body.data.roomId ?? table.roomId ?? undefined);
-    const current = availability.availability.find(item => item.table.id === table.id)?.activeReservation ?? null;
+    const result = await db.transaction(async tx => {
+      const current = availability.availability.find(item => item.table.id === table.id)?.activeReservation ?? null;
 
-    if (current) {
-      await db
-        .update(schema.reservations)
-        .set({ status: "completed", tableAssignedAt: null, updatedAt: new Date() })
-        .where(eq(schema.reservations.id, current.id));
-    }
+      if (current) {
+        await tx
+          .update(schema.reservations)
+          .set({ status: "completed", tableAssignedAt: null, updatedAt: new Date() })
+          .where(eq(schema.reservations.id, current.id));
+      }
 
-    await db
-      .update(schema.tables)
-      .set({ status: "available", updatedAt: new Date() })
-      .where(eq(schema.tables.id, table.id));
+      await tx
+        .update(schema.tables)
+        .set({ status: "available", updatedAt: new Date() })
+        .where(eq(schema.tables.id, table.id));
 
-    const updated = await getTableById(table.id);
-    if (!updated) return res.status(404).json({ error: "not_found" });
+      const updated = await getTableById(table.id, tx);
+      if (!updated) return { status: 404, body: { error: "not_found" } } as const;
 
-    return res.json({ ok: true, table: updated, completedReservationId: current?.id ?? null });
+      return { status: 200, body: { ok: true, table: updated, completedReservationId: current?.id ?? null } } as const;
+    });
+
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
   });
 
   r.delete("/:id", requireTablesDangerous, async (req, res) => {
     const id = req.params.id;
-    await db.update(schema.tables).set({ isActive: false, updatedAt: new Date() }).where(eq(schema.tables.id, id));
+    const result = await db.transaction(async tx => {
+      await tx.update(schema.tables).set({ isActive: false, updatedAt: new Date() }).where(eq(schema.tables.id, id));
 
-    const table = await getTableById(id);
-    if (!table) return res.status(404).json({ error: "not_found" });
-    return res.json({ ok: true });
+      const table = await getTableById(id, tx);
+      if (!table) return { status: 404, body: { error: "not_found" } } as const;
+      return { status: 200, body: { ok: true } } as const;
+    });
+
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
   });
 
   return r;

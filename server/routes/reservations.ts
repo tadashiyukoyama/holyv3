@@ -6,7 +6,9 @@ import { requirePermission } from "../auth/permissions";
 import { createTelegramAlertSafe } from "../messaging/service";
 import {
   getTableAvailability,
+  isReservationEndingWithinOperatingHours,
   isWithinOperatingHours,
+  loadReservationEffectiveMinutes,
   loadReservationOperatingHours,
   ReservationSlotBusyError,
   upsertReservationCustomer,
@@ -18,6 +20,11 @@ import {
   ReservationStatus,
   createReservationRecord,
 } from "../reservations/service";
+import {
+  createWaitlistRecord,
+  loadWaitlistById,
+  loadWaitlistByReservationReference,
+} from "../waitlist/service";
 
 const ReservationUpdate = ReservationCreateInputSchema.partial().extend({
   status: ReservationStatus.optional(),
@@ -30,13 +37,15 @@ const ReservationListQuery = z.object({
 
 const ReservationCheckInBody = z.object({});
 
-async function getReservationById(id: string) {
-  const rows = await db.select().from(schema.reservations).where(eq(schema.reservations.id, id)).limit(1);
+type ReservationSelectClient = Pick<typeof db, "select">;
+
+async function getReservationById(id: string, client: ReservationSelectClient = db) {
+  const rows = await client.select().from(schema.reservations).where(eq(schema.reservations.id, id)).limit(1);
   return rows[0] ?? null;
 }
 
-async function getTableById(id: string) {
-  const rows = await db.select().from(schema.tables).where(eq(schema.tables.id, id)).limit(1);
+async function getTableById(id: string, client: ReservationSelectClient = db) {
+  const rows = await client.select().from(schema.tables).where(eq(schema.tables.id, id)).limit(1);
   return rows[0] ?? null;
 }
 
@@ -115,6 +124,16 @@ export function reservationsRouter() {
     if (!hours) return res.status(409).json({ error: "hours_not_configured" });
     if (!isWithinOperatingHours(nextTime, hours)) {
       return res.status(400).json({ error: "outside_business_hours", open: hours.openTime, close: hours.closeTime, label: hours.label ?? null });
+    }
+    const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+    if (!isReservationEndingWithinOperatingHours(nextTime, hours, effectiveDurationMinutes)) {
+      return res.status(400).json({
+        error: "outside_business_hours",
+        open: hours.openTime,
+        close: hours.closeTime,
+        label: hours.label ?? null,
+        effectiveDurationMinutes,
+      });
     }
     if (existing.tableId && currentTable?.roomId && nextRoomId && currentTable.roomId !== nextRoomId) {
       return res.status(409).json({ error: "different_room" });
@@ -243,7 +262,7 @@ export function reservationsRouter() {
     const id = req.params.id;
     const existing = await getReservationById(id);
     if (!existing) return res.status(404).json({ error: "not_found" });
-    if (["cancelled", "no_show"].includes(existing.status)) {
+    if (["cancelled", "completed", "no_show"].includes(existing.status)) {
       return res.status(409).json({ error: "reservation_closed" });
     }
 
@@ -254,26 +273,91 @@ export function reservationsRouter() {
       if (currentSlot?.activeReservation && currentSlot.activeReservation.id !== existing.id) {
         return res.status(409).json({ error: "reservation_already_allocated" });
       }
-
-      await db
-        .update(schema.tables)
-        .set({ status: "available", updatedAt: new Date() })
-        .where(eq(schema.tables.id, currentTable.id));
     }
 
-    await db
-      .update(schema.reservations)
-      .set({
-        status: "confirmed",
-        tableId: null,
-        tableAssignedAt: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.reservations.id, id));
+    const result = await withReservationDayLock(existing.reservationDate, async () =>
+      db.transaction(async tx => {
+        const latestReservation = await getReservationById(id, tx);
+        if (!latestReservation) return { status: 404, body: { error: "not_found" } } as const;
+        if (["cancelled", "completed", "no_show"].includes(latestReservation.status)) {
+          return { status: 409, body: { error: "reservation_closed" } } as const;
+        }
 
-    const reservation = await getReservationById(id);
-    if (!reservation) return res.status(404).json({ error: "not_found" });
-    return res.json({ reservation });
+        const latestTable = latestReservation.tableId ? await getTableById(latestReservation.tableId, tx) : null;
+        if (latestReservation.tableId && latestTable) {
+          const availability = await getTableAvailability(
+            latestReservation.reservationDate,
+            latestReservation.reservationTime,
+            latestTable.roomId ?? undefined,
+          );
+          const currentSlot = availability.availability.find(item => item.table.id === latestTable.id) ?? null;
+          if (currentSlot?.activeReservation && currentSlot.activeReservation.id !== latestReservation.id) {
+            return { status: 409, body: { error: "reservation_already_allocated" } } as const;
+          }
+        }
+
+        let waitlistEntry = await loadWaitlistByReservationReference(latestReservation.id, tx);
+        let createdWaitlistEntry = false;
+
+        if (!waitlistEntry) {
+          waitlistEntry = await createWaitlistRecord(
+            {
+              customerName: latestReservation.customerName,
+              customerPhone: latestReservation.customerPhone ?? null,
+              roomId: latestReservation.roomId ?? latestTable?.roomId ?? null,
+              partySize: latestReservation.partySize,
+              status: "waiting",
+              notes: joinNotes([latestReservation.notes, `Retorno da reserva ${latestReservation.code}`]),
+              sourceReservationId: latestReservation.id,
+            },
+            tx,
+          );
+          createdWaitlistEntry = true;
+        } else if (waitlistEntry.status !== "waiting" && waitlistEntry.status !== "contacted") {
+          await tx
+            .update(schema.waitlist)
+            .set({ status: "waiting", updatedAt: new Date() })
+            .where(eq(schema.waitlist.id, waitlistEntry.id));
+
+          const refreshedEntry = await loadWaitlistById(waitlistEntry.id, tx);
+          if (!refreshedEntry) return { status: 404, body: { error: "not_found" } } as const;
+          waitlistEntry = refreshedEntry;
+        }
+
+        if (latestReservation.tableId && latestTable) {
+          await tx
+            .update(schema.tables)
+            .set({ status: "available", updatedAt: new Date() })
+            .where(eq(schema.tables.id, latestTable.id));
+        }
+
+        await tx
+          .update(schema.reservations)
+          .set({
+            status: "cancelled",
+            tableId: null,
+            tableAssignedAt: null,
+            notes: joinNotes([latestReservation.notes, `Retornado para a fila -> waitlist ${waitlistEntry.id}`]),
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.reservations.id, latestReservation.id));
+
+        const reservation = await getReservationById(latestReservation.id, tx);
+        if (!reservation) return { status: 404, body: { error: "not_found" } } as const;
+
+        return {
+          status: 200,
+          body: {
+            reservation,
+            waitlistEntry,
+            createdWaitlistEntry,
+          },
+        } as const;
+      })
+    );
+
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
   });
 
   r.post("/:id/check-in", requirePermission("reservations:write"), async (req, res) => {
