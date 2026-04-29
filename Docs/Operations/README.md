@@ -4,12 +4,14 @@ Esta pasta e a referencia operacional canonica do projeto.
 
 Use estes arquivos nesta ordem:
 
-1. [CURRENT-STATE.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\CURRENT-STATE.md)
-2. [DEPLOY-RUNBOOK.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\DEPLOY-RUNBOOK.md)
-3. [RELEASE-LOG.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\RELEASE-LOG.md)
+1. [CURRENT-STATE.md](CURRENT-STATE.md)
+2. [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md)
+3. [RELEASE-LOG.md](RELEASE-LOG.md)
 4. [LAB-EXECUTABLE-BASELINE.md](LAB-EXECUTABLE-BASELINE.md)
 5. [LAB-EXECUTABLE-BASELINE-CHECKLIST.md](LAB-EXECUTABLE-BASELINE-CHECKLIST.md)
-6. [RELATORIO_DIAGNOSTICO_LABV2.md](RELATORIO_DIAGNOSTICO_LABV2.md)
+6. [LAB-REMOTE-RUNBOOK.md](LAB-REMOTE-RUNBOOK.md)
+7. [LAB-REMOTE-RUNBOOK-CHECKLIST.md](LAB-REMOTE-RUNBOOK-CHECKLIST.md)
+8. [RELATORIO_DIAGNOSTICO_LABV2.md](RELATORIO_DIAGNOSTICO_LABV2.md)
 
 Regras:
 
