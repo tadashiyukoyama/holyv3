@@ -56,9 +56,10 @@ Esta fase continua sendo o LAB minimo do app principal, sem `site/`:
 Portas e volumes da baseline atual:
 
 - app: `3000:3000`
-- MySQL: `3307:3306`
 - volume MySQL: `holywater_lab_mysql`
 - volume de storage: `holywater_lab_storage`
+
+O MySQL nao deve ser publicado no host; ele fica acessivel apenas pela rede interna do Docker.
 
 Logs operacionais:
 

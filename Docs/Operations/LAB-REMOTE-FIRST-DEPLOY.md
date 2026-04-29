@@ -50,6 +50,7 @@ Registrar a primeira subida controlada do HoliWater LAB na VPS LAB nova, sem toc
 - `build`: OK
 - `up -d`: OK
 - `docker compose ps`: `app` e `db` ficaram `healthy`
+- o MySQL foi fechado para acesso publico e ficou apenas na rede interna do compose
 - `GET /api/health`: `200`
 - `GET /api/health/readiness`: `200`
 - `GET /api/health/liveness`: `200`
@@ -60,6 +61,7 @@ Registrar a primeira subida controlada do HoliWater LAB na VPS LAB nova, sem toc
 ## Riscos residuais
 
 - O MySQL emitiu um alerta padrao de bootstrap sobre root local sem senha durante a inicializacao do container, mas o stack terminou `healthy` e sem vazamento de secrets.
+- O MySQL nao expõe mais porta publica no host; o acesso continua interno via rede Docker.
 - `.env.lab` continua fora do Git e precisa ser recriado com cuidado em qualquer reinstalacao do LAB.
 - Dominio, TLS e DNS continuam fora do escopo deste macrobloco.
 - A VPS Klaus nao foi tocada.
