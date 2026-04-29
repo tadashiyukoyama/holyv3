@@ -50,6 +50,27 @@ jobs:
       - name: Docker compose up
         run: docker compose -f docker-compose.lab.yml --env-file .env.lab up -d
 
+      - name: Wait for db health
+        run: |
+          DB_ID=$(docker compose -f docker-compose.lab.yml --env-file .env.lab ps -q db)
+          if [ -z "$DB_ID" ]; then
+            echo "db container not found"
+            docker compose -f docker-compose.lab.yml --env-file .env.lab ps
+            exit 1
+          fi
+          for i in $(seq 1 60); do
+            STATUS=$(docker inspect -f '{{.State.Health.Status}}' "$DB_ID" 2>/dev/null || true)
+            if [ "$STATUS" = "healthy" ]; then
+              echo "db healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "db healthcheck failed"
+          docker compose -f docker-compose.lab.yml --env-file .env.lab ps
+          docker compose -f docker-compose.lab.yml --env-file .env.lab logs --no-color --tail 200 db
+          exit 1
+
       - name: Wait for app health
         run: |
           for i in $(seq 1 60); do
