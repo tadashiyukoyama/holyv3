@@ -1,0 +1,63 @@
+services:
+  db:
+    image: mysql:8.4
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-holywater_lab}
+      MYSQL_USER: ${MYSQL_USER:-holywater}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-holywater_lab_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-holywater_root_password}
+    ports:
+      - "3307:3306"
+    volumes:
+      - holywater_lab_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.lab
+      args:
+        VITE_FRONTEND_FORGE_API_URL: ${VITE_FRONTEND_FORGE_API_URL:-http://localhost:3000}
+        VITE_FRONTEND_FORGE_API_KEY: ${VITE_FRONTEND_FORGE_API_KEY:-}
+    env_file:
+      - .env.lab
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-mysql://holywater:holywater_lab_password@db:3306/holywater_lab}
+      MYSQL_SSL: ${MYSQL_SSL:-false}
+      JWT_SECRET: ${JWT_SECRET:-<generate-strong-secret>}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-<strong-password>}
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3000}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      HOLYWATER_PUBLIC_APP_URL: ${HOLYWATER_PUBLIC_APP_URL:-http://localhost:3000}
+      HOLYWATER_MENU_MEDIA_DIR: ${HOLYWATER_MENU_MEDIA_DIR:-/app/storage/menu-real/telegram}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+      WHATSAPP_MODE: ${WHATSAPP_MODE:-disabled}
+    ports:
+      - "3000:3000"
+    volumes:
+      - holywater_lab_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+
+volumes:
+  holywater_lab_mysql:
+  holywater_lab_storage:
