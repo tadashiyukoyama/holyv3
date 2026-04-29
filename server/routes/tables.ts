@@ -1,6 +1,7 @@
 ﻿import { Router } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { requirePermission } from "../auth/permissions";
 import { db, schema } from "../db";
 import { getTableAvailability } from "../reservations/rules";
 import {
@@ -106,15 +107,19 @@ function uniqueIds(ids: string[]) {
   return Array.from(new Set(ids));
 }
 
+const requireTablesRead = requirePermission("tables:read");
+const requireTablesWrite = requirePermission("tables:write");
+const requireTablesDangerous = requirePermission("tables:dangerous");
+
 export function tablesRouter() {
   const r = Router();
 
-  r.get("/rooms", async (_req, res) => {
+  r.get("/rooms", requireTablesRead, async (_req, res) => {
     const rooms = await db.select().from(schema.diningRooms).orderBy(schema.diningRooms.name);
     return res.json({ rooms });
   });
 
-  r.post("/rooms", async (req, res) => {
+  r.post("/rooms", requireTablesWrite, async (req, res) => {
     const body = RoomUpsert.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 
@@ -134,7 +139,7 @@ export function tablesRouter() {
     return res.json({ room });
   });
 
-  r.get("/", async (req, res) => {
+  r.get("/", requireTablesRead, async (req, res) => {
     const roomId = typeof req.query.roomId === "string" ? req.query.roomId : undefined;
     const rows = await db
       .select()
@@ -149,7 +154,7 @@ export function tablesRouter() {
     return res.json({ tables: rows.filter(isVisibleTable) });
   });
 
-  r.post("/", async (req, res) => {
+  r.post("/", requireTablesWrite, async (req, res) => {
     const body = TableUpsert.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 
@@ -178,7 +183,7 @@ export function tablesRouter() {
     return res.json({ table });
   });
 
-  r.put("/:id", async (req, res) => {
+  r.put("/:id", requireTablesWrite, async (req, res) => {
     const id = req.params.id;
     const body = TableUpsert.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -208,7 +213,7 @@ export function tablesRouter() {
     return res.json({ table });
   });
 
-  r.post("/:id/move", async (req, res) => {
+  r.post("/:id/move", requireTablesDangerous, async (req, res) => {
     const id = req.params.id;
     const body = z
       .object({
@@ -236,7 +241,7 @@ export function tablesRouter() {
     return res.json({ table: updated });
   });
 
-  r.post("/:id/merge", async (req, res) => {
+  r.post("/:id/merge", requireTablesDangerous, async (req, res) => {
     const anchorId = req.params.id;
     const body = MergeBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -382,7 +387,7 @@ export function tablesRouter() {
     return res.json({ ok: true, groupId, table });
   });
 
-  r.post("/:id/split", async (req, res) => {
+  r.post("/:id/split", requireTablesDangerous, async (req, res) => {
     const anchorId = req.params.id;
     const body = SplitBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -425,7 +430,7 @@ export function tablesRouter() {
     return res.json({ ok: true, tables: restored });
   });
 
-  r.post("/:id/vacate", async (req, res) => {
+  r.post("/:id/vacate", requireTablesDangerous, async (req, res) => {
     const id = req.params.id;
     const body = VacateBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
@@ -455,7 +460,7 @@ export function tablesRouter() {
     return res.json({ ok: true, table: updated, completedReservationId: current?.id ?? null });
   });
 
-  r.delete("/:id", async (req, res) => {
+  r.delete("/:id", requireTablesDangerous, async (req, res) => {
     const id = req.params.id;
     await db.update(schema.tables).set({ isActive: false, updatedAt: new Date() }).where(eq(schema.tables.id, id));
 
