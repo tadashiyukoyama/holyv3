@@ -56,9 +56,10 @@ Esta fase continua sendo o LAB minimo do app principal, sem `site/`:
 Portas e volumes da baseline atual:
 
 - app: `3000:3000`
-- MySQL: `3307:3306`
 - volume MySQL: `holywater_lab_mysql`
 - volume de storage: `holywater_lab_storage`
+
+O MySQL nao deve ser publicado no host; ele fica acessivel apenas pela rede interna do Docker.
 
 Logs operacionais:
 
@@ -237,3 +238,8 @@ Este runbook esta pronto quando:
 - o index de `Docs/Operations` aponta para os dois
 - nenhum deploy remoto foi executado
 - nenhuma regra de health, migration ou baseline foi alterada
+
+## Registro da primeira subida
+
+A primeira subida controlada do LAB novo foi registrada em [LAB-REMOTE-FIRST-DEPLOY.md](LAB-REMOTE-FIRST-DEPLOY.md).
+Ela usa o commit `4d1b3fd8d2455de24cdbdb6a71c31703d1230610`, o host `45.39.210.196` e o usuario operacional `deploy`.

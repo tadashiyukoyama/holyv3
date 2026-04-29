@@ -6,8 +6,6 @@ services:
       MYSQL_USER: ${MYSQL_USER:-holywater}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-holywater_lab_password}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-holywater_root_password}
-    ports:
-      - "3307:3306"
     volumes:
       - holywater_lab_mysql:/var/lib/mysql
     healthcheck:

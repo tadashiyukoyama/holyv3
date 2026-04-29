@@ -30,6 +30,7 @@ Este checklist e para um deploy remoto futuro do LAB. Nao executa nada por si so
 - [ ] Confirmar que Docker Engine e Compose V2 estao instalados
 - [ ] Confirmar que ha espaco livre para release, backup e logs
 - [ ] Confirmar que a porta do banco nao sera exposta publicamente sem necessidade
+- [ ] Confirmar que o MySQL do LAB nao esta publicado em `0.0.0.0`
 
 ## Secrets
 
