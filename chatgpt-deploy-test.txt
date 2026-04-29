@@ -1,0 +1,5 @@
+Teste de commit e deploy via ChatGPT.
+
+Data: 2026-04-28
+Branch: main
+Objetivo: validar acesso de escrita ao GitHub e fluxo de deploy para VPS.
