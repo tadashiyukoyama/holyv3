@@ -19,6 +19,8 @@ Baseado em:
 
 ## B. Secrets e repositorio
 
+Nota: os itens desta secao foram verificados por varredura do repo com `git ls-files` e revisao do `.gitignore`.
+
 - [x] Nenhum `.env` real versionado
 - [x] `.env.example` limpo e sem segredo real
 - [x] Nenhum banco real versionado
@@ -150,5 +152,5 @@ Baseado em:
 - [x] Secretes protegidos
 - [x] Auth/RBAC fechado
 - [x] Core do produto validado
-- [x] CI verde
+- [x] Validacao local (`check`/`test`/`build`) dos blocos mergeados passou
 - [ ] LAB preparado
