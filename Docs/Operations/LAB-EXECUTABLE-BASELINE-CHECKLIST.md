@@ -9,6 +9,8 @@ Checklist atualizado com o resultado real da validacao em Docker no workflow `LA
 - [x] Copiar `.env.lab.example` para `.env.lab`
 - [x] Confirmar que nenhum secret real entrou no repo
 - [x] Confirmar que `docker compose -f docker-compose.lab.yml --env-file .env.lab config` passa
+- [x] Confirmar o comportamento de startup quando migrations estao desabilitadas
+- [x] Confirmar que falha critica de bootstrap nao fica mascarada como app saudavel
 
 ## Subida
 
@@ -22,6 +24,8 @@ Checklist atualizado com o resultado real da validacao em Docker no workflow `LA
 - [x] Confirmar `npm.cmd test`
 - [x] Confirmar `npm.cmd run build`
 - [x] Confirmar que o log nao exibe secrets reais
+- [x] Confirmar que `GET /api/health` e `GET /api/health/readiness` retornam `503` quando startup ou banco falham
+- [x] Confirmar que `GET /api/health/liveness` continua `200` enquanto o processo esta vivo
 
 ## Operacao
 

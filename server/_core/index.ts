@@ -1,15 +1,11 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import { Server as SocketIOServer } from "socket.io";
 import { getEnv } from "./env";
-import { runMigrationsIfEnabled } from "../db/migrate";
-import { ensureAdminUser } from "../auth/seed";
-import { ensureMessagingChannels } from "../messaging/service";
 import { healthRouter } from "../routes/health";
 import { authRouter } from "../routes/auth";
 import { authMiddleware } from "../auth/middleware";
-import { ensureReservationRooms } from "../reservations/rooms";
 import { startReservationReminderWorker } from "../messaging/reservationReminders";
 import { tablesRouter } from "../routes/tables";
 import { reservationsRouter } from "../routes/reservations";
@@ -29,6 +25,7 @@ import { publicRouter } from "../routes/public";
 import { mountMenuMediaRoutes } from "../content/menuMedia";
 import { setRealtimeServer } from "../realtime";
 import { applySecurityHeaders, createRateLimiter, getAllowedSocketOrigins } from "./security";
+import { runStartupSequence } from "./startup";
 
 const env = getEnv();
 const runningOnManagedHost = Boolean(process.env.WEBSITE_INSTANCE_ID || process.env.WEBSITE_SITE_NAME);
@@ -87,12 +84,10 @@ const adminApiRateLimit = createRateLimiter({
   label: "admin_api",
 });
 
-// basic realtime: broadcast on demand
 export function emitEvent(event: string, payload: any) {
   io.emit(event, payload);
 }
 
-// Public
 app.use("/api/health", healthRouter());
 app.use("/api/auth/login", isDev ? (_req, _res, next) => next() : authLoginRateLimit);
 app.use("/api/auth", authRouter(env.JWT_SECRET));
@@ -102,7 +97,6 @@ app.use("/api/public", publicRouter());
 app.use("/webhooks/messaging", isDev ? (_req, _res, next) => next() : publicWebhookRateLimit, messagingWebhookRouter());
 mountMenuMediaRoutes(app);
 
-// Protected (everything else)
 app.use("/api", authMiddleware(env.JWT_SECRET));
 if (!isDev) {
   app.use("/api", adminApiRateLimit);
@@ -126,17 +120,14 @@ app.get("/api/version", (_req, res) => {
 });
 
 (async () => {
-  try {
-    await runMigrationsIfEnabled();
-    await ensureAdminUser();
-    await ensureMessagingChannels();
-    await ensureReservationRooms();
-  } catch (e) {
-    // If DB is down, don't crash hard in dev; in prod you want to fail fast.
-    console.error("Startup DB step failed:", e);
+  const startup = await runStartupSequence({ isDev });
+  if (!startup.ok && !isDev) {
+    process.exitCode = 1;
+    return;
   }
-
-  startReservationReminderWorker();
+  if (startup.ok) {
+    startReservationReminderWorker();
+  }
 
   if (isDev) {
     const { setupVite } = await import("./vite");
@@ -151,4 +142,3 @@ app.get("/api/version", (_req, res) => {
     console.log(`Holy Water app listening on http://localhost:${port}`);
   });
 })();
-

@@ -5,7 +5,20 @@ Ultima revisao operacional: `2026-04-29`
 ## Status desta validacao
 
 Validado em GitHub Actions no workflow `LAB runtime validation` da PR #12.
-Resultado: `docker compose` config, build, up, healthchecks, logs e down concluídos com sucesso.
+Resultado: `docker compose` config, build, up, healthchecks, logs e down concluidos com sucesso.
+
+## Startup, migrations e health gates
+
+- O bootstrap do app principal agora diferencia startup em andamento, startup pronto e startup com falha critica.
+- Se `RUN_MIGRATIONS=true` e a migration falhar no LAB, o app nao deve subir como operacional.
+- Se `RUN_MIGRATIONS` nao estiver em `true`, isso fica explicito no log com `[migrations] skipped because RUN_MIGRATIONS is not 'true'`.
+- O processo so entra em `ready` depois de:
+  - migrations, quando habilitadas;
+  - bootstrap de admin;
+  - sync de canais;
+  - garantia de salas e capacidade.
+- Em `production` e no baseline LAB, falha critica de bootstrap impede o listener HTTP de subir.
+- Em `development`, a app ainda pode subir para diagnostico local, mas readiness continua indisponivel.
 
 ## Objetivo
 
@@ -42,8 +55,19 @@ O `site/` recebeu apenas exemplo seguro de env para futura integracao. Ele nao f
 
 ## Healthchecks
 
-- App principal: `GET /api/health`
+- App principal readiness: `GET /api/health`
+- App principal readiness explicita: `GET /api/health/readiness`
+- App principal liveness: `GET /api/health/liveness`
 - MySQL: `mysqladmin ping`
+
+### Semantica
+
+- `GET /api/health` e `GET /api/health/readiness`
+  - retornam `200` apenas quando startup e banco estao prontos
+  - retornam `503` quando bootstrap falhou, migrations falharam ou o banco nao responde
+- `GET /api/health/liveness`
+  - retorna `200` enquanto o processo esta vivo
+  - serve para diferenciar travamento do processo de indisponibilidade operacional
 
 ## Comandos
 
@@ -82,6 +106,8 @@ docker compose -f docker-compose.lab.yml logs -f db
 
 ```powershell
 curl.exe -fsS http://localhost:3000/api/health
+curl.exe -fsS http://localhost:3000/api/health/readiness
+curl.exe -fsS http://localhost:3000/api/health/liveness
 ```
 
 ### Parar LAB
@@ -124,7 +150,8 @@ docker compose -f docker-compose.lab.yml down -v
 ## Riscos conhecidos
 
 - `site/` ficou para etapa futura.
-- `runMigrationsIfEnabled()` nao e fail-fast no bootstrap, entao healthcheck e validacao de logs continuam importantes.
+- O LAB continua dependente do MySQL ficar realmente saudavel antes do app responder readiness.
+- O runtime de mensagens e workers ainda roda no mesmo processo da API; isso segue como divida futura, fora deste baseline.
 - O LAB usa portas locais previsiveis, entao um MySQL local ja existente pode conflitar com `3307`.
 
 ## Rollback conceitual
