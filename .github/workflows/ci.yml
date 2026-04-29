@@ -25,7 +25,7 @@ jobs:
     env:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/holywater
       MYSQL_SSL: "false"
-      JWT_SECRET: "ci-secret-ci-secret-ci-secret"
+      JWT_SECRET: "ci-production-secret-change-me-2026-strong"
       RUN_MIGRATIONS: "true"
 
     steps:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Smoke (health)
         run: |
-          node dist/index.js &
+          NODE_ENV=production node dist/index.js &
           for i in $(seq 1 30); do
             if curl -sSf http://localhost:3000/api/health > /dev/null; then
               echo "health ok"
