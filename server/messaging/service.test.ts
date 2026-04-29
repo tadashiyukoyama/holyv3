@@ -10,6 +10,7 @@ const { dbMock, realtimeMock, outboundMock } = vi.hoisted(() => {
     select: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
+    $count: vi.fn(),
   };
 
   const realtimeMock = {
@@ -53,6 +54,7 @@ import {
   summarizeChannelActivity,
   summarizeChannelDelivery,
   buildCompoundInformationLead,
+  listMessagingChannels,
   retryPublicOutboundMessage,
   upsertInstagramChannelConfig,
 } from "./service";
@@ -61,6 +63,7 @@ beforeEach(() => {
   dbMock.select.mockReset();
   dbMock.insert.mockReset();
   dbMock.update.mockReset();
+  dbMock.$count.mockReset();
   outboundMock.dispatchOutboundDelivery.mockReset();
   realtimeMock.emitRealtimeEvent.mockReset();
 });
@@ -1337,6 +1340,49 @@ describe("instagram channel writer", () => {
         ],
       },
     });
+  });
+
+  it("returns a public channel list without raw config payloads", async () => {
+    const rows = [
+      {
+        id: "channel-instagram",
+        code: "instagram",
+        name: "Instagram",
+        kind: "public",
+        provider: "meta",
+        enabled: true,
+        config: {
+          defaultInstanceKey: "instagram_scs",
+          instances: [
+            {
+              instanceKey: "instagram_scs",
+              accessToken: "token-live",
+              appSecret: "app-secret-live",
+            },
+          ],
+        },
+      },
+    ];
+    dbMock.select.mockReturnValueOnce({
+      from: vi.fn(() => ({
+        orderBy: vi.fn(async () => rows),
+      })),
+    });
+
+    const channels = await listMessagingChannels();
+
+    expect(channels).toEqual([
+      {
+        code: "instagram",
+        name: "Instagram",
+        kind: "public",
+        provider: "meta",
+        enabled: true,
+      },
+    ]);
+    expect(JSON.stringify(channels)).not.toContain("token-live");
+    expect(JSON.stringify(channels)).not.toContain("app-secret-live");
+    expect(JSON.stringify(channels)).not.toContain("config");
   });
 });
 
