@@ -47,7 +47,7 @@ jobs:
 
       - name: Smoke (health)
         run: |
-          node dist/index.js &
+          NODE_ENV=production node dist/index.js &
           for i in $(seq 1 30); do
             if curl -sSf http://localhost:3000/api/health > /dev/null; then
               echo "health ok"
