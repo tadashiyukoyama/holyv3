@@ -15,6 +15,7 @@ import { useAuthLocal } from "@/contexts/AuthLocalContext";
 import { apiFetch } from "@/lib/api";
 import { useMessagingStatus, useSettings } from "@/hooks/useApi";
 import { getBrandConfig, getBrandForeground, getBrandInitials } from "@/lib/branding";
+import { decodeSecretSettingValue, normalizeSettingsForClient } from "@shared/settingsSecrets";
 import { buildHolywaterPublicWebhookUrl } from "@shared/runtimeUrls";
 
 type AnyRow = Record<string, any>;
@@ -105,6 +106,7 @@ function Field({
   helper,
   multiline = false,
   inputClassName = "",
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -114,6 +116,7 @@ function Field({
   helper?: string;
   multiline?: boolean;
   inputClassName?: string;
+  autoComplete?: string;
 }) {
   const baseInputClassName = `rounded-2xl border-slate-200 bg-white ${inputClassName}`.trim();
   return (
@@ -129,6 +132,7 @@ function Field({
       ) : (
         <Input
           type={type}
+          autoComplete={autoComplete}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
@@ -359,8 +363,8 @@ function createLegacyInstagramInstanceDraft(input: Record<string, string>, house
     houseKey,
     username: input.instagram_username ?? "",
     businessAccountId: input.instagram_business_account_id ?? "",
-    accessToken: input.instagram_access_token ?? "",
-    appSecret: input.instagram_app_secret ?? "",
+    accessToken: decodeSecretSettingValue(input.instagram_access_token),
+    appSecret: decodeSecretSettingValue(input.instagram_app_secret),
     webhookUrl: input.instagram_webhook_url ?? getDefaultPublicWebhookUrl("instagram"),
     enabled: isEnabled(input.instagram_enabled),
   };
@@ -793,6 +797,8 @@ function InstagramInstanceEditor({
                 value={instance.accessToken}
                 onChange={value => updateInstance(index, { accessToken: value })}
                 placeholder="Token da Meta"
+                type="password"
+                autoComplete="new-password"
                 helper="Token emitido para esta conta."
               />
               <Field
@@ -800,6 +806,8 @@ function InstagramInstanceEditor({
                 value={instance.appSecret}
                 onChange={value => updateInstance(index, { appSecret: value })}
                 placeholder="App secret"
+                type="password"
+                autoComplete="new-password"
                 helper="Usado na validação da assinatura quando necessário."
               />
               <Field
@@ -832,7 +840,7 @@ export default function Configuracoes() {
 
   useEffect(() => {
     if (q.data?.settings) {
-      const nextDraft = { ...DEFAULT_SETTINGS, ...q.data.settings };
+      const nextDraft = { ...DEFAULT_SETTINGS, ...normalizeSettingsForClient(q.data.settings) };
       if (!nextDraft.whatsapp_webhook_url.trim()) {
         nextDraft.whatsapp_webhook_url = getDefaultPublicWebhookUrl("whatsapp");
       }
@@ -1284,6 +1292,7 @@ export default function Configuracoes() {
                     onChange={value => update("webhook_ingest_secret", value)}
                     placeholder="Segredo para os webhooks publicos"
                     type="password"
+                    autoComplete="new-password"
                     helper="Use este valor apenas em integrações internas ou bridges."
                   />
                 </div>
@@ -1314,6 +1323,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_access_token}
                   onChange={value => update("whatsapp_access_token", value)}
                   placeholder="Token da Meta"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Cole o token do sistema Meta / Graph API."
                 />
                 <Field
@@ -1335,6 +1346,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_verify_token}
                   onChange={value => update("whatsapp_verify_token", value)}
                   placeholder="Token definido por voce"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Use o mesmo valor no painel da Meta e aqui no app."
                 />
                 <Field
@@ -1342,6 +1355,8 @@ export default function Configuracoes() {
                   value={draft.whatsapp_app_secret}
                   onChange={value => update("whatsapp_app_secret", value)}
                   placeholder="App secret da Meta"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Opcional. Se preenchido, valida o X-Hub-Signature-256."
                 />
                 <div className="xl:col-span-2">
@@ -1385,6 +1400,8 @@ export default function Configuracoes() {
                   value={draft.telegram_bot_token}
                   onChange={value => update("telegram_bot_token", value)}
                   placeholder="Token do bot"
+                  type="password"
+                  autoComplete="new-password"
                   helper="Cole aqui o token gerado no @BotFather."
                 />
                 <Field
