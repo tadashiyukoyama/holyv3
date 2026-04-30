@@ -26,25 +26,82 @@ import {
   upsertSiteHoursOverride,
   upsertSiteNotice,
 } from "../content/siteContent";
-import { buildMenuMediaAbsoluteUrl, saveMenuMediaFile } from "../content/menuMedia";
 import type { PublishedSiteContent, SiteContentState, SiteHoursOverride } from "../../shared/siteContent";
 import { listReservationRooms } from "../reservations/rooms";
 import {
   getTelegramFile,
   type TelegramReplyMarkup,
   type TelegramRuntimeConfig,
-  type TelegramWebhookMessage,
   sendTelegramMessage,
   sendTelegramPhoto,
 } from "./telegram";
 import { createTelegramTask, createTelegramAlertSafe, sendPublicOutboundMessage } from "./service";
 import { createTelegramTrace, type TelegramTrace } from "./telegramTrace";
 import { buildCurrentDateTimeLine, buildSharedPlannerContractGuidance } from "./chatContract";
+import { buildContentSummary, buildTelegramAssistantSystemPrompt, buildTelegramFallbackReply } from "../modules/channels/telegram-manager/assistant";
+import { buildDailyReport, buildTelegramReportPlan, buildTelegramReservationRangeReport } from "../modules/channels/telegram-manager/reports";
+import { buildTelegramMenuMediaReply, resolveTelegramExecutiveAttachment } from "../modules/channels/telegram-manager/media";
 import {
-  getTelegramActionGovernance,
-  redactSensitiveText,
-  redactSensitiveValue,
-} from "@shared/aiGovernance";
+  buildReplyKeyboard,
+  buildTelegramApprovalReplyMarkup,
+  buildTelegramConfirmationReplyMarkup,
+  escapeHtml,
+  foldTelegramText,
+  formatTelegramReportTitle,
+  normalizeTelegramText,
+  previewTelegramText,
+  telegramLabelsMatch,
+} from "../modules/channels/telegram-manager/formatting";
+import { buildTelegramAlertsInboxReport, buildTelegramExecutiveAlertList } from "../modules/channels/telegram-manager/alerts";
+import {
+  applyTelegramGuidedContextToPlan,
+  applyTelegramPendingClarificationToPlan,
+  buildTelegramActionClarificationQuestion,
+  buildTelegramApprovalQuestion,
+  buildTelegramConfirmationQuestion,
+  buildTelegramConfirmationReplyMessages,
+  buildTelegramExecutionSummary,
+  buildTelegramGuidedContextRewrite,
+  buildTelegramMenuClarificationQuestion,
+  buildTelegramEventClarificationQuestion,
+  buildTelegramNoPendingConfirmationReply,
+  buildTelegramPendingStateSummary,
+  buildTelegramPhotoIntakeQuestion,
+  buildTelegramPublishSuccessReply,
+  describeTelegramPlanAction,
+  isTelegramConfirmationReply,
+  isTelegramDeclineReply,
+  hasTelegramPlanResolution,
+  requiresTelegramApproval,
+  shouldAutoPublishTelegramPlan,
+} from "../modules/channels/telegram-manager/approvals";
+import { getTelegramActionGovernance, redactSensitiveText, redactSensitiveValue } from "@shared/aiGovernance";
+
+export { telegramLabelsMatch };
+export { buildTelegramFallbackReply } from "../modules/channels/telegram-manager/assistant";
+export { buildTelegramReportPlan } from "../modules/channels/telegram-manager/reports";
+export {
+  applyTelegramGuidedContextToPlan,
+  applyTelegramPendingClarificationToPlan,
+  buildTelegramActionClarificationQuestion,
+  buildTelegramApprovalQuestion,
+  buildTelegramConfirmationQuestion,
+  buildTelegramConfirmationReplyMessages,
+  buildTelegramExecutionSummary,
+  buildTelegramGuidedContextRewrite,
+  buildTelegramMenuClarificationQuestion,
+  buildTelegramEventClarificationQuestion,
+  buildTelegramNoPendingConfirmationReply,
+  buildTelegramPendingStateSummary,
+  buildTelegramPhotoIntakeQuestion,
+  buildTelegramPublishSuccessReply,
+  describeTelegramPlanAction,
+  hasTelegramPlanResolution,
+  isTelegramConfirmationReply,
+  isTelegramDeclineReply,
+  requiresTelegramApproval,
+  shouldAutoPublishTelegramPlan,
+} from "../modules/channels/telegram-manager/approvals";
 
 export type TelegramExecutiveAttachment = {
   kind: "photo" | "document" | "voice" | "audio" | "none";
@@ -184,7 +241,7 @@ const TelegramAssistantPlanSchema = z.object({
   ),
 });
 
-export function buildTelegramFallbackReply(messageText: string) {
+function buildTelegramFallbackReplyLegacy(messageText: string) {
   const normalized = normalizeTelegramText(messageText);
   if (normalized.includes("relatorio") || normalized.includes("resumo")) {
     return "Perfeito. Vou gerar o relatório agora.";
@@ -215,6 +272,48 @@ function buildFallbackTelegramPlan(messageText: string): TelegramExecutivePlan {
     memorySummary: redactSensitiveText(messageText).slice(0, 220),
     actions,
   };
+}
+
+function buildTelegramReportPlanLegacy(
+  messageText: string,
+  _currentState: unknown = null,
+  baseDate = new Date()
+) {
+  const normalized = normalizeTelegramText(messageText);
+  if (!normalized.includes("relatorio") && !normalized.includes("resumo") && !normalized.includes("reservas")) {
+    return null;
+  }
+
+  const today = getSaoPauloDateString(baseDate);
+  const reportDate = new Date(`${today}T12:00:00.000Z`);
+
+  if (normalized.includes("depois de amanha")) {
+    reportDate.setDate(reportDate.getDate() + 2);
+  } else if (normalized.includes("amanha")) {
+    reportDate.setDate(reportDate.getDate() + 1);
+  }
+
+  const dateIso = reportDate.toISOString().slice(0, 10);
+
+  return {
+    reply: "Perfeito. Vou gerar o relatorio agora.",
+    replyFormat: "plain",
+    needsClarification: false,
+    clarificationQuestion: null,
+    publishRequested: false,
+    discardRequested: false,
+    previewRequested: true,
+    memorySummary: redactSensitiveText(messageText).slice(0, 220),
+    actions: [
+      {
+        kind: "report",
+        data: {
+          type: "daily",
+          date: dateIso,
+        },
+      },
+    ],
+  } satisfies TelegramExecutivePlan;
 }
 
 type TelegramPlanResolution = {
@@ -528,92 +627,6 @@ function getTelegramContentAuditAction(chatId: string) {
   return `telegram_content_execution:${chatId}`;
 }
 
-function normalizeTelegramText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\uFFFD/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-function foldTelegramText(value: string) {
-  return normalizeTelegramText(value).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function collapseTelegramText(value: string) {
-  return normalizeTelegramText(value).replace(/[^a-z0-9]+/g, "");
-}
-
-function computeLevenshteinDistance(left: string, right: string) {
-  if (left === right) return 0;
-  if (!left.length) return right.length;
-  if (!right.length) return left.length;
-
-  const rows = Array.from({ length: left.length + 1 }, () => new Array<number>(right.length + 1).fill(0));
-  for (let i = 0; i <= left.length; i += 1) rows[i][0] = i;
-  for (let j = 0; j <= right.length; j += 1) rows[0][j] = j;
-
-  for (let i = 1; i <= left.length; i += 1) {
-    for (let j = 1; j <= right.length; j += 1) {
-      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-      rows[i][j] = Math.min(
-        rows[i - 1][j] + 1,
-        rows[i][j - 1] + 1,
-        rows[i - 1][j - 1] + cost,
-      );
-    }
-  }
-
-  return rows[left.length][right.length];
-}
-
-export function telegramLabelsMatch(input: string, target: string) {
-  const left = collapseTelegramText(input);
-  const right = collapseTelegramText(target);
-  if (!left || !right) return false;
-  if (left === right) return true;
-  if (left.includes(right) || right.includes(left)) return true;
-  return computeLevenshteinDistance(left, right) <= 1;
-}
-
-function previewTelegramText(value: string, limit = 140) {
-  return value.replace(/\s+/g, " ").trim().slice(0, limit);
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function buildReplyKeyboard(rows: string[][]): TelegramReplyMarkup {
-  return {
-    keyboard: rows.map(row => row.map(text => ({ text }))),
-    resize_keyboard: true,
-    one_time_keyboard: false,
-  };
-}
-
-function buildTelegramConfirmationReplyMarkup(): TelegramReplyMarkup {
-  return {
-    keyboard: [[{ text: "Sim" }, { text: "Cancelar" }], [{ text: TELEGRAM_MENU_MAIN }]],
-    resize_keyboard: true,
-    one_time_keyboard: false,
-  };
-}
-
-function buildTelegramApprovalReplyMarkup(): TelegramReplyMarkup {
-  return {
-    keyboard: [[{ text: TELEGRAM_MENU_APPROVE }, { text: TELEGRAM_MENU_REJECT }], [{ text: TELEGRAM_MENU_MAIN }]],
-    resize_keyboard: true,
-    one_time_keyboard: false,
-  };
-}
-
 export function resolveTelegramNavigationWorkflow(view: TelegramNavigationView): TelegramWorkflowState {
   switch (view) {
     case "menu_root":
@@ -834,27 +847,6 @@ function buildTelegramGuidedContextFromNavigationState(navigationState: Telegram
   return null;
 }
 
-export function buildTelegramGuidedContextRewrite(guidedContext: TelegramGuidedContext, text: string) {
-  const suffix = text.trim();
-  if (guidedContext.kind === "menu_add") {
-    return `Adicionar item na sessao ${guidedContext.categoryLabel} (${guidedContext.categoryId}). ${suffix}`.trim();
-  }
-
-  if (guidedContext.kind === "event_add") {
-    return `Adicionar evento. ${suffix}`.trim();
-  }
-
-  if (guidedContext.kind === "event_edit") {
-    return `Editar o evento ${guidedContext.eventTitle} (id ${guidedContext.eventId}). ${suffix}`.trim();
-  }
-
-  if (guidedContext.kind === "event_remove") {
-    return `Remover o evento ${guidedContext.eventTitle} (id ${guidedContext.eventId}). ${suffix}`.trim();
-  }
-
-  return `Editar o item ${guidedContext.itemName} da sessao ${guidedContext.categoryLabel} (${guidedContext.categoryId}). ${suffix}`.trim();
-}
-
 function buildTelegramCardapioRootReply() {
   return {
     kind: "text" as const,
@@ -931,28 +923,7 @@ async function buildTelegramExecutiveInboxReport(chatId: string) {
       : "• Nenhuma tarefa aberta",
     "",
     "<b>Alertas abertos</b>",
-    alerts.length
-      ? alerts.map(alert => `• ${escapeHtml(alert.title)}${alert.severity ? ` | ${escapeHtml(alert.severity)}` : ""}`).join("\n")
-      : "• Nenhum alerta aberto",
-  ];
-
-  return lines.join("\n");
-}
-
-async function buildTelegramAlertsInboxReport() {
-  const alerts = await db
-    .select()
-    .from(schema.messagingAlerts)
-    .where(eq(schema.messagingAlerts.status, "open"))
-    .orderBy(desc(schema.messagingAlerts.createdAt))
-    .limit(8);
-
-  const lines = [
-    "<b>🔔 Alertas operacionais</b>",
-    "",
-    alerts.length
-      ? alerts.map(alert => `• ${escapeHtml(alert.title)}\n  ${escapeHtml(alert.message)}${alert.severity ? `\n  Severidade: ${escapeHtml(alert.severity)}` : ""}`).join("\n\n")
-      : "• Nenhum alerta aberto no momento",
+    buildTelegramExecutiveAlertList(alerts),
   ];
 
   return lines.join("\n");
@@ -969,7 +940,7 @@ function endOfMonth(dateIso: string) {
   return new Date(base.getFullYear(), base.getMonth() + 1, 0).toISOString().slice(0, 10);
 }
 
-async function buildTelegramReservationRangeReport(input: {
+async function buildTelegramReservationRangeReportLegacy(input: {
   roomId: string;
   unitLabel: string;
   fromDate: string;
@@ -1001,10 +972,6 @@ async function buildTelegramReservationRangeReport(input: {
   ];
 
   return lines.join("\n");
-}
-
-function formatTelegramReportTitle(title: string) {
-  return `<b>${escapeHtml(title)}</b>`;
 }
 
 function hasOpenAiKey() {
@@ -1615,7 +1582,7 @@ async function transcribeTelegramAudio(input: {
   return data?.text?.trim() || null;
 }
 
-function buildContentSummary(state: SiteContentState) {
+function buildContentSummaryLegacy(state: SiteContentState) {
   const published = buildSiteContentSummary(state.published);
   const draft = state.draft ? buildSiteContentSummary(state.draft) : null;
   return {
@@ -1625,7 +1592,7 @@ function buildContentSummary(state: SiteContentState) {
   };
 }
 
-function buildTelegramAssistantSystemPrompt(input: {
+function buildTelegramAssistantSystemPromptLegacy(input: {
   senderName: string;
   hasAttachment: boolean;
   isConfirmationReply: boolean;
@@ -1701,663 +1668,6 @@ function addDaysToIsoDate(date: string, days: number) {
   const shifted = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
   shifted.setUTCDate(shifted.getUTCDate() + days);
   return shifted.toISOString().slice(0, 10);
-}
-
-export function isTelegramConfirmationReply(messageText: string) {
-  const normalized = foldTelegramText(messageText);
-  if (!normalized) return false;
-
-  if (["sim", "s", "ok", "claro", "pode", "pode sim", "manda", "segue", "faça", "faca", "faz", "vamos", "confirmo", "confirmado"].includes(normalized)) {
-    return true;
-  }
-
-  return /\b(sim|ok|claro|pode|manda|segue|confirmo|confirmado|vamos|faca|faça|faz)\b/.test(normalized) && normalized.length <= 32;
-}
-
-export function isTelegramDeclineReply(messageText: string) {
-  const normalized = foldTelegramText(messageText);
-  if (!normalized) return false;
-
-  if (["nao", "não", "n", "cancelar", "cancela", "cancelado", "depois", "deixa", "nao precisa", "não precisa", "sem", "volta"].includes(normalized)) {
-    return true;
-  }
-
-  return /\b(nao|não|cancelar|cancela|cancelado|depois|deixa|precisa nao|precisa não)\b/.test(normalized);
-}
-
-export function isTelegramReportRequest(messageText: string) {
-  const normalized = foldTelegramText(messageText);
-  if (!normalized) return false;
-
-  if (!/\b(agenda|reservas?|compromissos?|relatorio|resumo|abertura)\b/.test(normalized)) {
-    return false;
-  }
-
-  if (/\b(criar|agendar|marcar|adicionar|cadastrar|novo|nova|editar|alterar)\b/.test(normalized) && !/\b(reserva|reservas|agenda|compromissos|relatorio|resumo)\b/.test(normalized)) {
-    return false;
-  }
-
-  return true;
-}
-
-export function buildTelegramReportPlan(messageText: string, memorySummary: string | null, baseDate = new Date()): TelegramExecutivePlan | null {
-  if (!isTelegramReportRequest(messageText)) return null;
-
-  const normalized = foldTelegramText(messageText);
-  const today = getSaoPauloDateString(baseDate);
-  const reportDate = normalized.includes("depois de amanha")
-    ? addDaysToIsoDate(today, 2)
-    : normalized.includes("amanha")
-      ? addDaysToIsoDate(today, 1)
-      : today;
-  const reportType = normalized.includes("reserv") ? "daily" : "agenda";
-  const subject = normalized.includes("reserv") ? "as reservas" : "a agenda";
-
-  return {
-    reply:
-      reportDate === today
-        ? "Perfeito. Vou gerar a agenda de hoje."
-        : `Perfeito. Vou gerar ${subject} de ${formatShortDate(reportDate)}.`,
-    replyFormat: "plain",
-    needsClarification: false,
-    clarificationQuestion: null,
-    publishRequested: false,
-    discardRequested: false,
-    previewRequested: true,
-    memorySummary: memorySummary?.trim() || redactSensitiveText(messageText).slice(0, 220),
-    actions: [
-      {
-        kind: "report",
-        data: {
-          type: reportType,
-          date: reportDate,
-        },
-      },
-    ],
-  };
-}
-
-export function buildTelegramMenuClarificationQuestion(input: {
-  plan: TelegramExecutivePlan;
-  attachmentPublicUrl: string | null;
-}) {
-  for (const action of input.plan.actions) {
-    if (action.kind !== "menu_upsert") continue;
-
-    const menu = asString(action.data.menu, "house");
-    const itemName = asString(action.data.itemName || action.data.title || action.data.name, "");
-    const description = asString(action.data.description, "");
-    const categoryLabel = asMaybeString(action.data.categoryLabel) || asMaybeString(action.data.categoryId);
-    const imageUrl = asMaybeString(action.data.imageUrl) || input.attachmentPublicUrl;
-    const missing: string[] = [];
-
-    if (!imageUrl) missing.push("foto");
-    if (!itemName) missing.push("nome");
-    if (!description) missing.push("descrição");
-    if (menu === "house" && !categoryLabel) missing.push("sessão");
-
-    if (!missing.length) return null;
-
-    const itemLabel = itemName ? ` do prato "${itemName}"` : " desse prato";
-    const sessionLabel = menu === "house" && categoryLabel ? ` na sessão "${categoryLabel}"` : menu === "house" ? " na sessão correta" : "";
-
-    if (missing.length === 1 && missing[0] === "foto") {
-      return `Me envie a foto${itemLabel}${sessionLabel} para eu montar a prévia no card certo.`;
-    }
-
-    const missingLabel = missing
-      .map(field => {
-        if (field === "foto") return "a foto";
-        if (field === "nome") return "o nome";
-        if (field === "descrição") return "a descrição";
-        return "a sessão";
-      })
-      .join(", ");
-
-    return `Para continuar${itemLabel}${sessionLabel}, ainda preciso de ${missingLabel}. Pode me mandar tudo junto?`;
-  }
-
-  return null;
-}
-
-export function buildTelegramEventClarificationQuestion(input: {
-  plan: TelegramExecutivePlan;
-}) {
-  for (const action of input.plan.actions) {
-    if (action.kind === "event_upsert") {
-      const title = asString(action.data.title, "");
-      const eventDate = asString(action.data.eventDate || action.data.date, "");
-      const houseLabel = asMaybeString(action.data.houseLabel) || asMaybeString(action.data.houseKey);
-      const missing: string[] = [];
-
-      if (!title) missing.push("título");
-      if (!eventDate) missing.push("data");
-
-      if (!missing.length) return null;
-
-      const eventLabel = title ? ` do evento "${title}"` : " desse evento";
-      const houseSuffix = houseLabel ? ` na casa "${houseLabel}"` : "";
-      const missingLabel = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} e ${missing[missing.length - 1]}`;
-      return `Para continuar com${eventLabel}${houseSuffix}, ainda preciso de ${missingLabel}. Pode me mandar tudo junto?`;
-    }
-
-    if (action.kind === "event_remove") {
-      const id = asMaybeString(action.data.id);
-      const title = asMaybeString(action.data.title);
-      if (id || title) return null;
-      return "Para remover um evento, me envie o título ou o id exato do evento.";
-    }
-  }
-
-  return null;
-}
-
-function buildTelegramActionClarificationQuestion(input: {
-  plan: TelegramExecutivePlan;
-  attachmentPublicUrl: string | null;
-}) {
-  for (const action of input.plan.actions) {
-    if (action.kind === "menu_upsert") {
-      const question = buildTelegramMenuClarificationQuestion({ plan: { ...input.plan, actions: [action] }, attachmentPublicUrl: input.attachmentPublicUrl });
-      if (question) return question;
-    }
-
-    if (action.kind === "menu_remove") {
-      const menu = asString(action.data.menu, "house");
-      const target = asMaybeString(action.data.matchBy) || asMaybeString(action.data.title) || asMaybeString(action.data.itemName);
-      if (target) continue;
-      return menu === "brewery"
-        ? "Para remover um rótulo, me envie o nome ou o id exato do rótulo."
-        : "Para remover um item do cardápio, me envie o nome ou o id exato do item.";
-    }
-
-    if (action.kind === "notice_upsert") {
-      const title = asString(action.data.title, "");
-      const message = asString(action.data.message, "");
-      const missing: string[] = [];
-      if (!title) missing.push("título");
-      if (!message) missing.push("mensagem");
-      if (missing.length) {
-        return `Para continuar com o aviso, ainda preciso de ${missing.join(" e ")}. Pode me mandar tudo junto?`;
-      }
-    }
-
-    if (action.kind === "notice_remove") {
-      const id = asMaybeString(action.data.id) || asMaybeString(action.data.noticeId) || asMaybeString(action.data.matchBy);
-      if (!id) {
-        return "Para remover um aviso, me envie o título ou o id exato do aviso.";
-      }
-    }
-
-    if (action.kind === "event_upsert") {
-      const question = buildTelegramEventClarificationQuestion({ plan: { ...input.plan, actions: [action] } });
-      if (question) return question;
-    }
-
-    if (action.kind === "event_remove") {
-      const question = buildTelegramEventClarificationQuestion({ plan: { ...input.plan, actions: [action] } });
-      if (question) return question;
-    }
-
-    if (action.kind === "public_message") {
-      const channelCode = asString(action.data.channelCode || action.data.channel || "", "");
-      const content = asString(action.data.content || action.data.message, "");
-      const missing: string[] = [];
-      if (!["whatsapp", "instagram", "site_chat"].includes(channelCode)) missing.push("canal");
-      if (!content) missing.push("mensagem");
-      if (missing.length) {
-        return `Para enviar essa mensagem, ainda preciso de ${missing.join(" e ")}. Pode me mandar tudo junto?`;
-      }
-    }
-  }
-
-  return buildTelegramEventClarificationQuestion({ plan: input.plan });
-}
-
-function describeTelegramPlanAction(action: TelegramAssistantAction) {
-  const data = isRecord(action.data) ? action.data : {};
-
-  if (action.kind === "menu_upsert") {
-    const menu = asString(data.menu, "house");
-    const itemName = asString(data.itemName || data.title || data.name, "item");
-    const categoryLabel = asMaybeString(data.categoryLabel) || asMaybeString(data.categoryId);
-    if (menu === "brewery") {
-      return `adicionar o rótulo "${itemName}" na cervejaria`;
-    }
-    const sessionLabel = categoryLabel ? ` na sessão "${categoryLabel}"` : "";
-    return `adicionar o prato "${itemName}"${sessionLabel}`;
-  }
-
-  if (action.kind === "menu_remove") {
-    const menu = asString(data.menu, "house");
-    const target = asString(data.matchBy || data.title || data.itemName || "item", "item");
-    return menu === "brewery" ? `remover o rótulo "${target}"` : `remover o item "${target}" do cardápio`;
-  }
-
-  if (action.kind === "notice_upsert") {
-    return `criar ou atualizar o aviso "${asString(data.title, "aviso")}"`;
-  }
-
-  if (action.kind === "notice_remove") {
-    return `remover o aviso "${asString(data.id || data.noticeId || data.matchBy, "aviso")}"`;
-  }
-
-  if (action.kind === "hours_upsert") {
-    const date = asString(data.date, "data especial");
-    const openTime = asMaybeString(data.openTime);
-    const closeTime = asMaybeString(data.closeTime);
-    if (asBoolean(data.closed, false)) {
-      return `marcar como fechado em ${date}`;
-    }
-    return `ajustar o horário especial de ${date}${openTime && closeTime ? ` para ${openTime} até ${closeTime}` : ""}`;
-  }
-
-  if (action.kind === "hours_remove") {
-    return `remover o horário especial de "${asString(data.id || data.overrideId || data.date, "data especial")}"`;
-  }
-
-  if (action.kind === "event_upsert") {
-    return `criar ou atualizar o evento "${asString(data.title, "evento")}"`;
-  }
-
-  if (action.kind === "event_remove") {
-    return `remover o evento "${asString(data.id || data.title, "evento")}"`;
-  }
-
-  if (action.kind === "publish_draft") {
-    return "publicar o rascunho atual";
-  }
-
-  if (action.kind === "discard_draft") {
-    return "descartar o rascunho atual";
-  }
-
-  if (action.kind === "task") {
-    return `criar a tarefa "${asString(data.title, "tarefa")}"`;
-  }
-
-  if (action.kind === "public_message") {
-    const channelCode = asString(data.channelCode || data.channel || "whatsapp", "whatsapp");
-    const channelLabel = channelCode === "instagram" ? "Instagram" : channelCode === "site_chat" ? "site chat" : "WhatsApp";
-    const displayName = asString(data.displayName || data.name, "contato");
-    return `enviar a mensagem via ${channelLabel} para ${displayName}`;
-  }
-
-  return null;
-}
-
-export function buildTelegramConfirmationQuestion(plan: TelegramExecutivePlan, operatorMode: TelegramOperatorMode = "full") {
-  const actionable = plan.actions.filter(action => action.kind !== "report");
-  if (!actionable.length) return null;
-
-  const summary = actionable
-    .map(describeTelegramPlanAction)
-    .filter((value): value is string => Boolean(value))
-    .slice(0, 3);
-
-  if (operatorMode === "direct") {
-    const lines = [
-      "📌 Pronto para executar.",
-      "",
-      ...summary.map(item => `• ${item}`),
-      "",
-      "Toque em Sim para seguir ou Cancelar para abortar.",
-    ];
-    return lines.join("\n");
-  }
-
-  if (!summary.length) {
-    return "📌 Entendi o pedido.\n\nVocê confirma essa solicitação?\n\nSe estiver tudo certo, toque em Sim. Se quiser ajustar algo, me diga o que mudar.";
-  }
-
-  const prefix = summary.length === 1 ? summary[0] : summary.length === 2 ? `${summary[0]} e ${summary[1]}` : `${summary[0]}, ${summary[1]} e ${summary[2]}`;
-  return `📌 Entendi o pedido.\n\nVocê confirma que eu posso seguir com ${prefix}?\n\nSe estiver tudo certo, toque em Sim. Se quiser ajustar algo, me diga o que mudar.`;
-}
-
-export function buildTelegramConfirmationReplyMessages(plan: TelegramExecutivePlan, attachmentPublicUrl: string | null, operatorMode: TelegramOperatorMode = "full") {
-  const confirmationQuestion = buildTelegramConfirmationQuestion(plan, operatorMode);
-  if (!confirmationQuestion) return [];
-
-  const replyMessages: TelegramExecutiveReplyMessage[] = [];
-  const confirmationReplyMarkup = buildTelegramConfirmationReplyMarkup();
-  const requiresPhotoPreview = plan.actions.some(action => action.kind === "menu_upsert") && Boolean(attachmentPublicUrl);
-  if (requiresPhotoPreview && attachmentPublicUrl) {
-    replyMessages.push({
-      kind: "photo",
-      photo: buildMenuMediaAbsoluteUrl(attachmentPublicUrl),
-      caption: "🍽️ Previa do item antes da confirmacao.",
-      parseMode: null,
-      replyMarkup: confirmationReplyMarkup,
-    });
-  }
-
-  replyMessages.push({
-    kind: "text",
-    text: confirmationQuestion,
-    parseMode: null,
-    replyMarkup: confirmationReplyMarkup,
-  });
-
-  return replyMessages;
-}
-
-export function buildTelegramNoPendingConfirmationReply() {
-  return "No momento nao ha nenhuma acao pendente para confirmar.\n\nMe diga o que voce quer fazer e eu sigo daqui.";
-}
-
-export function buildTelegramPublishSuccessReply(operatorMode: TelegramOperatorMode = "full", executionSummary?: string | null) {
-  if (operatorMode === "direct") {
-    return executionSummary?.trim() ? `✅ Executado.\n${executionSummary.trim()}` : "✅ Executado.";
-  }
-
-  return executionSummary?.trim()
-    ? `✅ Rascunho publicado com sucesso.\n\nResumo: ${executionSummary.trim()}`
-    : "✅ Rascunho publicado com sucesso.\n\nSe quiser, eu tambem posso revisar o proximo ajuste.";
-}
-
-export function buildTelegramPhotoIntakeQuestion() {
-  return "📷 Foto recebida.\n\nAgora me envie:\n• nome do prato\n• descricao\n• categoria ou sessao\n\nCom isso eu monto a previa antes da publicacao.";
-}
-
-function buildTelegramPendingStateSummary(state: TelegramPendingState) {
-  const actionSummary = state.plan.actions
-    .map(action => action.kind)
-    .slice(0, 4)
-    .join(", ");
-  const attachmentSummary = state.attachment?.publicUrl ? `, anexo=${state.attachment.publicUrl}` : "";
-  const guidedSummary =
-    state.guidedContext?.kind === "menu_edit"
-      ? `, alvo=item:${state.guidedContext.itemName} sessao:${state.guidedContext.categoryLabel}`
-      : state.guidedContext?.kind === "menu_add"
-        ? `, alvo=sessao:${state.guidedContext.categoryLabel}`
-        : state.guidedContext?.kind === "event_edit"
-          ? `, alvo=evento:${state.guidedContext.eventTitle}`
-          : state.guidedContext?.kind === "event_remove"
-            ? `, alvo=evento:${state.guidedContext.eventTitle}`
-        : "";
-  const approvalSummary = state.approvalTaskId ? `, aprovacao=${state.approvalTaskId}` : "";
-
-  return `status=${state.status}, motivo=${state.reason}, pergunta=${state.sourceReply || "n/a"}, acoes=${actionSummary || "nenhuma"}${guidedSummary}${attachmentSummary}${approvalSummary}`;
-}
-
-export function requiresTelegramApproval(plan: TelegramExecutivePlan) {
-  return plan.actions.some(action => getTelegramActionGovernance(action.kind).approvalRequired);
-}
-
-function buildTelegramApprovalQuestion(plan: TelegramExecutivePlan, operatorMode: TelegramOperatorMode) {
-  const summary = buildTelegramExecutionSummary(plan, [], operatorMode);
-  if (operatorMode === "direct") {
-    return summary?.trim()
-      ? `✅ Aprovacao pendente.\n${summary}\n\nToque em Aprovar para executar agora ou Rejeitar para cancelar.`
-      : "✅ Aprovacao pendente.\n\nToque em Aprovar para executar agora ou Rejeitar para cancelar.";
-  }
-
-  return summary?.trim()
-    ? `✅ Solicitação sensível separada para aprovação final.\n\n${summary}\n\nToque em Aprovar para executar agora ou Rejeitar para cancelar com segurança.`
-    : "✅ Solicitação sensível separada para aprovação final.\n\nToque em Aprovar para executar agora ou Rejeitar para cancelar com segurança.";
-}
-
-export function shouldAutoPublishTelegramPlan(plan: TelegramExecutivePlan) {
-  return plan.actions.some(action => getTelegramActionGovernance(action.kind).autoPublish);
-}
-
-function extractTelegramUpdatedName(messageText: string) {
-  const match = messageText.match(/\bnome\s*[:\-]\s*(.+)$/i);
-  return match?.[1]?.trim() || null;
-}
-
-function extractTelegramUpdatedDescription(messageText: string) {
-  const match = messageText.match(/\bdescri(?:cao|ção)\s*[:\-]\s*(.+)$/i);
-  return match?.[1]?.trim() || null;
-}
-
-function isTelegramPhotoOnlyEdit(messageText: string) {
-  const folded = foldTelegramText(messageText);
-  return [
-    "so a foto",
-    "só a foto",
-    "somente a foto",
-    "apenas a foto",
-    "trocar a foto",
-    "mudar a foto",
-    "alterar a foto",
-  ].some(variant => folded.includes(foldTelegramText(variant)));
-}
-
-export function applyTelegramGuidedContextToPlan(input: {
-  plan: TelegramExecutivePlan;
-  guidedContext: TelegramGuidedContext | null;
-  currentState: SiteContentState;
-  attachmentPublicUrl: string | null;
-  messageText: string;
-}) {
-  if (!input.guidedContext) return input.plan;
-  const guidedContext = input.guidedContext;
-
-  if (guidedContext.kind === "menu_add") {
-    const nextActions = input.plan.actions.map(action => {
-      if (action.kind !== "menu_upsert") return action;
-      return {
-        ...action,
-        data: {
-          ...action.data,
-          menu: asMaybeString(action.data.menu) || "house",
-          categoryId: asMaybeString(action.data.categoryId) || guidedContext.categoryId,
-          categoryLabel: asMaybeString(action.data.categoryLabel) || guidedContext.categoryLabel,
-          imageUrl: asMaybeString(action.data.imageUrl) || input.attachmentPublicUrl,
-          sourceImageUrl: asMaybeString(action.data.sourceImageUrl) || input.attachmentPublicUrl,
-        },
-      };
-    });
-    const nextPlan = {
-      ...input.plan,
-      actions: nextActions,
-    };
-    const menuClarification = buildTelegramMenuClarificationQuestion({
-      plan: nextPlan,
-      attachmentPublicUrl: input.attachmentPublicUrl,
-    });
-    if (!menuClarification) {
-      return {
-        ...nextPlan,
-        needsClarification: false,
-        clarificationQuestion: null,
-      };
-    }
-    return nextPlan;
-  }
-
-  if (guidedContext.kind === "event_add") {
-    const nextActions = input.plan.actions.map(action => {
-      if (action.kind !== "event_upsert") return action;
-      return {
-        ...action,
-        data: {
-          ...action.data,
-        },
-      };
-    });
-
-    return {
-      ...input.plan,
-      actions: nextActions,
-    };
-  }
-
-  if (guidedContext.kind === "event_edit") {
-    const nextActions = input.plan.actions.map(action => {
-      if (action.kind !== "event_upsert") return action;
-      return {
-        ...action,
-        data: {
-          ...action.data,
-          id: asMaybeString(action.data.id) || guidedContext.eventId,
-          title: asMaybeString(action.data.title) || guidedContext.eventTitle,
-        },
-      };
-    });
-
-    return {
-      ...input.plan,
-      actions: nextActions,
-    };
-  }
-
-  if (guidedContext.kind === "event_remove") {
-    const nextActions = input.plan.actions.map(action => {
-      if (action.kind !== "event_remove") return action;
-      return {
-        ...action,
-        data: {
-          ...action.data,
-          id: asMaybeString(action.data.id) || guidedContext.eventId,
-          title: asMaybeString(action.data.title) || guidedContext.eventTitle,
-        },
-      };
-    });
-
-    return {
-      ...input.plan,
-      needsClarification: false,
-      clarificationQuestion: null,
-      actions: nextActions,
-    };
-  }
-
-  const currentItem = findItemByName(input.currentState, guidedContext.categoryId, guidedContext.itemName);
-  if (!currentItem) return input.plan;
-
-  const existingAction = input.plan.actions.find(action => action.kind === "menu_upsert") ?? null;
-  const updatedName = extractTelegramUpdatedName(input.messageText);
-  const updatedDescription = extractTelegramUpdatedDescription(input.messageText);
-  const wantsPhotoOnly = isTelegramPhotoOnlyEdit(input.messageText);
-  const hasAttachmentUpdate = Boolean(input.attachmentPublicUrl);
-  const hasSignals = Boolean(existingAction || updatedName || updatedDescription || wantsPhotoOnly || hasAttachmentUpdate);
-  if (!hasSignals) return input.plan;
-
-  const baseData = existingAction?.data ?? {};
-  const nextAction: TelegramAssistantAction = {
-    kind: "menu_upsert",
-    data: {
-      ...baseData,
-      menu: "house",
-      categoryId: guidedContext.categoryId,
-      categoryLabel: guidedContext.categoryLabel,
-      itemName: updatedName || asMaybeString(baseData.itemName || baseData.title || baseData.name) || currentItem.name,
-      description: updatedDescription || asMaybeString(baseData.description) || currentItem.desc,
-      imageUrl: input.attachmentPublicUrl || asMaybeString(baseData.imageUrl) || currentItem.image || currentItem.sourceImage,
-      sourceImageUrl: input.attachmentPublicUrl || asMaybeString(baseData.sourceImageUrl) || currentItem.sourceImage || currentItem.image,
-      matchBy: asMaybeString(baseData.matchBy) || currentItem.id || currentItem.name,
-      itemId: asMaybeString(baseData.itemId) || currentItem.id || null,
-    },
-  };
-
-  const remainingActions = input.plan.actions.filter(action => action.kind !== "menu_upsert");
-  return {
-    ...input.plan,
-    needsClarification: false,
-    clarificationQuestion: null,
-    actions: [nextAction, ...remainingActions],
-  };
-}
-
-export function applyTelegramPendingClarificationToPlan(input: {
-  plan: TelegramExecutivePlan;
-  pendingState: TelegramPendingState | null;
-  messageText: string;
-}) {
-  const pendingState = input.pendingState;
-  if (!pendingState || pendingState.reason !== "clarification") return input.plan;
-
-  const pendingPublicMessage = pendingState.plan.actions.find(action => action.kind === "public_message");
-  if (!pendingPublicMessage) return input.plan;
-
-  const currentPublicMessage = input.plan.actions.find(action => action.kind === "public_message") ?? null;
-  const currentData = isRecord(currentPublicMessage?.data) ? currentPublicMessage.data : {};
-  const pendingData = isRecord(pendingPublicMessage.data) ? pendingPublicMessage.data : {};
-  const channelCode =
-    asMaybeString(currentData.channelCode) ||
-    asMaybeString(currentData.channel) ||
-    asMaybeString(pendingData.channelCode) ||
-    asMaybeString(pendingData.channel) ||
-    null;
-  const freeTextContent =
-    !isTelegramConfirmationReply(input.messageText) && !isTelegramDeclineReply(input.messageText)
-      ? asMaybeString(input.messageText)
-      : null;
-  const content =
-    asMaybeString(currentData.content) ||
-    asMaybeString(currentData.message) ||
-    freeTextContent ||
-    asMaybeString(pendingData.content) ||
-    asMaybeString(pendingData.message) ||
-    null;
-
-  if (!channelCode || !content) return input.plan;
-
-  const mergedAction: TelegramAssistantAction = {
-    kind: "public_message",
-    data: {
-      ...pendingData,
-      ...currentData,
-      channelCode,
-      channel: asMaybeString(currentData.channel) || asMaybeString(pendingData.channel) || channelCode,
-      content,
-      message: content,
-      displayName:
-        asMaybeString(currentData.displayName) ||
-        asMaybeString(currentData.name) ||
-        asMaybeString(pendingData.displayName) ||
-        asMaybeString(pendingData.name),
-      name:
-        asMaybeString(currentData.name) ||
-        asMaybeString(currentData.displayName) ||
-        asMaybeString(pendingData.name) ||
-        asMaybeString(pendingData.displayName),
-      phone: asMaybeString(currentData.phone) || asMaybeString(pendingData.phone),
-      email: asMaybeString(currentData.email) || asMaybeString(pendingData.email),
-      externalId: asMaybeString(currentData.externalId) || asMaybeString(pendingData.externalId),
-      conversationId: asMaybeString(currentData.conversationId) || asMaybeString(pendingData.conversationId),
-      externalMessageId: asMaybeString(currentData.externalMessageId) || asMaybeString(pendingData.externalMessageId),
-      intent: asMaybeString(currentData.intent) || asMaybeString(pendingData.intent),
-    },
-  };
-
-  const remainingActions = input.plan.actions.filter(action => action.kind !== "public_message");
-  return {
-    ...input.plan,
-    needsClarification: false,
-    clarificationQuestion: null,
-    actions: [mergedAction, ...remainingActions],
-  };
-}
-
-function hasTelegramPlanResolution(plan: TelegramExecutivePlan) {
-  return Boolean(plan.actions.length || plan.publishRequested || plan.discardRequested);
-}
-
-function buildTelegramExecutionSummary(plan: TelegramExecutivePlan, actions: string[], operatorMode: TelegramOperatorMode) {
-  const described = plan.actions
-    .map(describeTelegramPlanAction)
-    .filter((value): value is string => Boolean(value))
-    .slice(0, 4);
-
-  if (!described.length) {
-    if (actions.length) {
-      return operatorMode === "direct"
-        ? actions.slice(0, 3).join(" | ")
-        : `Acoes concluídas: ${actions.slice(0, 3).join(", ")}.`;
-    }
-    return null;
-  }
-
-  if (operatorMode === "direct") {
-    return described.map(item => `• ${item}`).join("\n");
-  }
-
-  return described.length === 1
-    ? described[0]
-    : described.map(item => `• ${item}`).join("\n");
 }
 
 async function planTelegramExecutiveMessage(
@@ -2777,7 +2087,7 @@ async function loadRecentEvents(limit = 5, houseKey?: string | null) {
   return filtered.slice(0, limit);
 }
 
-async function buildDailyReport(chatId: string, reportDate?: string | null) {
+async function buildDailyReportLegacy(chatId: string, reportDate?: string | null) {
   const today = reportDate?.trim() || getSaoPauloDateString();
 
   const [reservations, waitlist, events, alerts, siteContent] = await Promise.all([
@@ -2821,12 +2131,7 @@ async function buildDailyReport(chatId: string, reportDate?: string | null) {
       : "• Nenhum horario especial ativo",
     "",
     `<b>🚨 Alertas abertos</b>`,
-    alerts.length
-      ? alerts
-          .slice(0, 6)
-          .map(alert => `• ${alert.title} | ${alert.severity}`)
-          .join("\n")
-      : "• Nenhum alerta aberto",
+    buildTelegramExecutiveAlertList(alerts.slice(0, 6)),
     "",
     `<b>🪑 Fila de espera</b>`,
     waitlist.length
@@ -3915,42 +3220,14 @@ export async function handleTelegramExecutiveMessage(input: {
   let attachmentPublicUrl: string | null = input.attachment?.publicUrl ?? null;
   const navigationState = await loadTelegramNavigationState(input.chatId);
 
-  if ((!attachmentPublicUrl || !input.attachment?.publicUrl) && input.attachment && input.attachment.fileId && input.attachment.kind !== "none") {
-    if (input.attachment.kind === "voice" || input.attachment.kind === "audio") {
-      const transcript = await transcribeTelegramAudio({
-        botToken: input.telegramConfig.botToken,
-        fileId: input.attachment.fileId,
-        prompt: effectiveText || input.attachment.caption || undefined,
-      });
-      if (transcript) {
-        effectiveText = `${effectiveText ? `${effectiveText}\n` : ""}${transcript}`.trim();
-        trace.info("telegram_attachment_transcribed", {
-          attachmentKind: input.attachment.kind,
-          transcriptPreview: previewTelegramText(transcript),
-        });
-      }
-    } else {
-      const downloaded = await getTelegramFile(input.telegramConfig.botToken, input.attachment.fileId);
-      if (downloaded.ok && downloaded.result?.buffer) {
-        const saved = await saveMenuMediaFile({
-          data: downloaded.result.buffer,
-          fileName: input.attachment.fileName || downloaded.result.fileName || null,
-          mimeType: input.attachment.mimeType || downloaded.result.mimeType || null,
-        });
-        attachmentPublicUrl = saved.publicPath;
-        trace.info("telegram_attachment_saved", {
-          attachmentKind: input.attachment.kind,
-          publicUrl: attachmentPublicUrl,
-        });
-      } else {
-        trace.warn("telegram_attachment_download_failed", {
-          attachmentKind: input.attachment.kind,
-          status: downloaded.status,
-          description: downloaded.description,
-        });
-      }
-    }
-  }
+  const attachmentResolution = await resolveTelegramExecutiveAttachment({
+    telegramConfig: input.telegramConfig,
+    attachment: input.attachment,
+    messageText: effectiveText,
+    trace,
+  });
+  effectiveText = attachmentResolution.effectiveText;
+  attachmentPublicUrl = attachmentResolution.attachmentPublicUrl;
 
   let pendingState = await loadTelegramPendingState(input.chatId);
   const isTelegramMenuOverrideIntent =
@@ -4716,11 +3993,12 @@ export async function handleTelegramExecutiveMessage(input: {
         actions.push(`brewery:${itemName}`);
         if (imageUrl) {
           replyMessages.push({
-            kind: "photo",
-            photo: buildMenuMediaAbsoluteUrl(imageUrl),
-            caption: `<b>${escapeHtml(itemName)}</b>\n${escapeHtml(description)}`,
-            parseMode: "HTML",
-            replyToMessageId: input.messageId,
+            ...buildTelegramMenuMediaReply({
+              imageUrl,
+              title: itemName,
+              description,
+              replyToMessageId: input.messageId,
+            }),
           });
         }
       } else {
@@ -4740,11 +4018,12 @@ export async function handleTelegramExecutiveMessage(input: {
         actions.push(`house:${categoryId}:${itemName}`);
         if (imageUrl) {
           replyMessages.push({
-            kind: "photo",
-            photo: buildMenuMediaAbsoluteUrl(imageUrl),
-            caption: `<b>${escapeHtml(itemName)}</b>\n${escapeHtml(description)}`,
-            parseMode: "HTML",
-            replyToMessageId: input.messageId,
+            ...buildTelegramMenuMediaReply({
+              imageUrl,
+              title: itemName,
+              description,
+              replyToMessageId: input.messageId,
+            }),
           });
         }
       }

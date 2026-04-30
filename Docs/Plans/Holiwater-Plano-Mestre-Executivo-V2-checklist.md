@@ -79,7 +79,51 @@
 - [x] `server/messaging/service.ts` now imports the public-chat and replies facades
 - [x] Phase 3.6 validations executed
 
+## Fase 4 - Reducao controlada de `telegramAssistant.ts`
+
+### Phase 4.1 - Formatting and safe boundaries
+
+- [x] Branch `refactor/telegram-manager-decomposition` criada
+- [x] `server/modules/channels/telegram-manager/` scaffold criado
+- [x] `server/modules/channels/telegram-manager/formatting/` extraido com helpers puras
+- [x] `server/messaging/telegramAssistant.ts` agora importa formatting do novo modulo
+- [x] Phase 4.1 validations executed
+- [x] Phase 4.1 left alerts pending for the next slice
+
+### Phase 4.2 - Alerts and manager notifications
+
+- [x] `server/modules/channels/telegram-manager/alerts/` scaffold criado
+- [x] Alert relay and inbox formatting moved to `server/modules/channels/telegram-manager/alerts/`
+- [x] `server/messaging/telegramAssistant.ts` now imports alert helpers from the new module
+- [x] Phase 4.2 validations executed
+
+### Phase 4.3 - Approvals and clarifications
+
+- [x] `server/modules/channels/telegram-manager/approvals/` scaffold criado
+- [x] Approval, confirmation and clarification logic moved to `server/modules/channels/telegram-manager/approvals/`
+- [x] `server/messaging/telegramAssistant.ts` now imports approvals helpers from the new module
+- [x] Phase 4.3 validations executed
+
+### Phase 4.4 - Tasks, documents and contacts
+
+- [x] `server/modules/channels/telegram-manager/tasks/` scaffold created
+- [x] `server/modules/channels/telegram-manager/documents/` scaffold created
+- [x] `server/modules/channels/telegram-manager/contacts/` scaffold created
+- [x] Manager task, document and contact logic moved into dedicated modules
+- [x] `server/messaging/managerRecords.ts` now imports the new facades
+- [x] Phase 4.4 validations executed
+
+### Phase 4.5 - Assistant, media, reports and webhook
+
+- [x] `server/modules/channels/telegram-manager/assistant/` scaffold created
+- [x] `server/modules/channels/telegram-manager/media/` scaffold created
+- [x] `server/modules/channels/telegram-manager/reports/` scaffold created
+- [x] `server/modules/channels/telegram-manager/webhook/` scaffold created
+- [x] Assistant, media, reports and webhook boundaries moved to dedicated modules where safe
+- [x] `server/messaging/telegramAssistant.ts` now keeps only justified facade residue
+- [x] Phase 4.5 validations executed
+
 ## Stop point
 
-- [x] Stop after Phase 3
-- [x] Do not start Phase 4 without Architect authorization
+- [x] Stop after Phase 4
+- [x] Do not advance to Phase 5 without Architect approval

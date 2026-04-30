@@ -1,6 +1,6 @@
 {
   "objetivo_final": "Keep the Holy Water Jundiai app organized in this hub, with the official code in Source and memory/documentation separated from the app.",
-  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan` and has now completed Phase 3.1, Phase 3.2, Phase 3.3, Phase 3.4, Phase 3.5 and Phase 3.6 on `refactor/messaging-service-decomposition` with core types/contracts, contacts/identities, conversations, messages, handoff, preferences, public-chat metadata/session normalization and reply helpers extracted; the remaining public-chat orchestration stays as intentional facade residue and Phase 4 remains blocked without Architect approval.",
+  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan` and has now completed Phase 3.1, Phase 3.2, Phase 3.3, Phase 3.4, Phase 3.5 and Phase 3.6 on `refactor/messaging-service-decomposition` with core types/contracts, contacts/identities, conversations, messages, handoff, preferences, public-chat metadata/session normalization and reply helpers extracted; Phase 4 has started on `refactor/telegram-manager-decomposition` with pure formatting helpers extracted, alerts moved into `server/modules/channels/telegram-manager/alerts/`, approval and clarification helpers extracted into `server/modules/channels/telegram-manager/approvals/`, and Telegram manager task/document/contact records extracted into dedicated modules while the remaining assistant/media/reports/webhook slices still pending Architect approval.",
   "operational_source_of_truth": {
     "current_state": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\CURRENT-STATE.md",
     "deploy_runbook": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\DEPLOY-RUNBOOK.md",
@@ -45,8 +45,7 @@
     "If a stage requires a real product choice or a safe migration decision, stop and ask the user before implementing",
     "When a plan ends, close docs and memory before starting a new one",
     "Save approved visual references in Docs/References before implementing future pages",
-    "Keep the site professionalization thread continuous with save points, checklist updates, and memory sync after each stage"
-    ,
+    "Keep the site professionalization thread continuous with save points, checklist updates, and memory sync after each stage",
     "Keep audit/review passes read-only unless the user explicitly approves an implementation step",
     "Publish the local public-site login/realtime fix and restored menu-image assets to GitHub and the VPS when the interrupted session resumes"
   ],
@@ -79,7 +78,7 @@
     "Validate changes from the official path in Source\\\\\\\\\\\\\\\\holywater-reservas",
     "Continue from the next approved plan without losing the thread",
     "Execute the read-only remediation plan for public chat handoff, active-thread history binding, site session enrichment timing, inbound dedupe hygiene, support truth alignment, and Azure residue without inventing new routes",
-    "Continue the controlled architecture flow on refactor/messaging-service-decomposition with Phase 3.1 core types/contracts, Phase 3.2 contacts/identities, Phase 3.3 conversations, Phase 3.4 messages, Phase 3.5 handoff/preferences and Phase 3.6 public-chat/replies while keeping later messaging slices pending until approved",
+    "Continue the controlled architecture flow on refactor/telegram-manager-decomposition with Phase 4 complete, keep the Telegram manager facade residues documented, and wait for Architect approval before Phase 5",
     "Normalize the Agenda tab labels and related operational copy to Portuguese without changing routes or behavior",
     "Keep message identity separate from contact/session identity during inbound dedupe work",
     "Keep the site relay as a bridge and not a second chat stack",
@@ -159,6 +158,11 @@
     "2026-04-30: Phase 3.4 completed on refactor/messaging-service-decomposition with messages extracted into server/modules/messaging/messages and the draft PR updated with the bundle.",
     "2026-04-30: Phase 3.5 completed on refactor/messaging-service-decomposition with handoff extracted into server/modules/messaging/handoff and preferences extracted into server/modules/messaging/preferences and the draft PR updated with the bundle.",
     "2026-04-30: Phase 3.6 completed on refactor/messaging-service-decomposition with public-chat helpers extracted into server/modules/messaging/public-chat and reply helpers extracted into server/modules/messaging/replies, while the remaining public-chat orchestration stayed as intentional facade residue in server/messaging/service.ts.",
+    "2026-04-30: Phase 4 started on refactor/telegram-manager-decomposition with formatting helpers extracted into server/modules/channels/telegram-manager/formatting and the remaining Telegram manager slices still pending.",
+    "2026-04-30: Phase 4.2 completed on refactor/telegram-manager-decomposition with alert relay, inbox reports and executive alert summaries extracted into server/modules/channels/telegram-manager/alerts/ and manager notifications shared from the same boundary.",
+    "2026-04-30: Phase 4.3 completed on refactor/telegram-manager-decomposition with approvals and clarifications extracted into server/modules/channels/telegram-manager/approvals/ and telegramAssistant.ts trimmed further.",
+    "2026-04-30: Phase 4.4 completed on refactor/telegram-manager-decomposition with tasks, documents and contacts extracted into server/modules/channels/telegram-manager/tasks, server/modules/channels/telegram-manager/documents and server/modules/channels/telegram-manager/contacts while managerRecords stayed as the compatibility facade.",
+    "2026-04-30: Phase 4.5 completed on refactor/telegram-manager-decomposition with assistant, media, reports and webhook extracted into server/modules/channels/telegram-manager/assistant, server/modules/channels/telegram-manager/media, server/modules/channels/telegram-manager/reports and server/modules/channels/telegram-manager/webhook while telegramAssistant stayed as a justified facade.",
     "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
     "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
     "Hub initialized in D:\\\\\\\\HolywaterJundiai",
@@ -559,9 +563,9 @@
   },
   "shopping_jundiai_location_2026_04_08": {
     "status": "completed",
-    "scope": "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiaí",
-    "notes": "The live snapshot and the live location reply were both updated to use the Shopping Jundiaí",
-    "result": "A live location query returned the explicit Shopping Jundiaí"
+     "scope": "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiai",
+     "notes": "The live snapshot and the live location reply were both updated to use the Shopping Jundiai",
+     "result": "A live location query returned the explicit Shopping Jundiai"
   },
   "conversation_persistence_2026_04_08": {
     "status": "completed",
@@ -741,4 +745,3 @@
     "result": "Docs and Memory are now published in the GitHub repo and the local source memory is aligned with that state."
   }
 }
-

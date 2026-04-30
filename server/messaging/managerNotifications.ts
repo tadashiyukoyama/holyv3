@@ -1,10 +1,12 @@
-import { buildTelegramNotificationText, sendTelegramMessage, resolveTelegramRuntimeConfig } from "./telegram";
+import { sendTelegramMessage, resolveTelegramRuntimeConfig } from "./telegram";
 import { getSettingsMap } from "./settings";
 import {
   drainMessagingActionOutbox,
   enqueueMessagingActionOutbox,
   type MessagingActionOutboxRow,
 } from "./actionOutbox";
+
+export { buildTelegramManagerAlertText } from "../modules/channels/telegram-manager/alerts";
 
 const TELEGRAM_MANAGER_NOTIFICATION_TYPE = "telegram_manager_notification";
 
@@ -65,8 +67,4 @@ export async function notifyTelegramManager(message: string) {
 
   await flushTelegramManagerNotificationOutbox(5);
   return queued;
-}
-
-export function buildTelegramManagerAlertText(heading: string, rows: Array<[label: string, value: string | number | null | undefined]>) {
-  return buildTelegramNotificationText(heading, rows);
 }
