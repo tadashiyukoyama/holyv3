@@ -1,6 +1,6 @@
 {
   "objetivo_final": "Keep the Holy Water Jundiai app organized in this hub, with the official code in Source and memory/documentation separated from the app.",
-  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active.",
+  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The next controlled run on branch docs/architecture-master-plan covers Phase 1, Phase 2 and Phase 2.5 only, then stops before Phase 3 unless the Architect approves otherwise.",
   "operational_source_of_truth": {
     "current_state": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\CURRENT-STATE.md",
     "deploy_runbook": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\DEPLOY-RUNBOOK.md",
@@ -111,7 +111,8 @@
     "Remove customer-facing links to the old site from the menu family",
     "Finish the image-quality audit for the three public menus",
     "Continue the premium menu plan from Stage 3 after the image-quality pass is saved.",
-    "Execute the saved site professionalization plan on holywaterbeer.com with checkpoints and no email DNS changes"
+    "Execute the saved site professionalization plan on holywaterbeer.com with checkpoints and no email DNS changes",
+    "Execute the controlled architecture flow on docs/architecture-master-plan through Phase 1, Phase 2 and Phase 2.5, then stop before Phase 3 unless the Architect authorizes continuation"
   ],
   "estado_do_projeto": "active",
   "bloqueios": [],
@@ -147,6 +148,8 @@
   ],
   "historico_curto": [
     "Operational hardening completed: canonical deploy flow, docs, secrets structure, and runtime URL source of truth published.",
+    "2026-04-30: PR #19 merged and the controlled architecture flow started on docs/architecture-master-plan for Phases 1, 2 and 2.5 only.",
+    "2026-04-30: Phase 1 docs, Phase 2 smoke, and Phase 2.5 schema/data snapshot were saved; the checklist now reflects the stop-before-Phase-3 rule.",
     "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
     "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
     "Hub initialized in D:\\\\\\\\HolywaterJundiai",

@@ -218,6 +218,16 @@ The public-site login/realtime bridge was corrected in the workspace so browser-
 - The next focus is still the reduction and isolation of deterministic fallback surfaces in the public orchestration layer.
 - Keep saving between stages and continue in one flow unless a real product decision or missing information blocks the work.
 - The manager notification path now uses a persistent outbox table (`messaging_action_outbox`) so Telegram side effects are queued, processed and retried instead of being sent directly from the write path.
+
+## Session checkpoint 2026-04-30
+- PR #19 was merged.
+- The current branch for the controlled architecture flow is `docs/architecture-master-plan`.
+- Phase 1, Phase 2 and Phase 2.5 are the only authorized phases in this continuous run.
+- Stop after Phase 2.5.
+- Do not start Phase 3 without Architect authorization.
+- No product code, deploy or VPS work is part of this flow.
+- Phase 1 architecture docs, Phase 2 LAB smoke, and Phase 2.5 schema/data snapshot were saved for the controlled flow.
+- The checklist and memory now reflect the stop-before-Phase-3 rule for the controlled architecture run.
 - Settings loading for messaging was extracted into `server/messaging/settings.ts` and manager notifications now live in `server/messaging/managerNotifications.ts`.
 - The messaging startup path now flushes the manager-notification outbox after channel sync so queued items also retry on boot.
 - Shared conversation helpers, manager records, manager alerts, service context and service case handling were extracted into dedicated modules to keep `service.ts` thinner.
