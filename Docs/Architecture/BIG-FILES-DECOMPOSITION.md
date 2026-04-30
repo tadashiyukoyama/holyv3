@@ -1,18 +1,20 @@
 # Big Files Decomposition
 
-The files below are the current high-risk legacy surfaces for the architecture plan.
-Do not add new product behavior to them. Move logic out in small slices only.
-
 ## Current phase
 
-- Phase 3.2 is complete on branch `refactor/messaging-service-decomposition`.
+- Phase 3.1 is complete on branch `refactor/messaging-service-decomposition`.
+- Phase 3.2 is complete on the same branch with `server/modules/messaging/contacts/` extracted.
 - Phase 3.3 is complete on the same branch with `server/modules/messaging/conversations/` extracted.
 - Phase 3.4 is complete on the same branch with `server/modules/messaging/messages/` extracted.
+- Phase 3.5 is complete on the same branch with `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` extracted.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
-- Shared conversation list/detail/status/bundle logic now lives in `server/modules/messaging/conversations/`.
+- Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
 - Shared message persistence, dedupe and delivery-status logic now live in `server/modules/messaging/messages/`.
-- `server/messaging/service.ts` currently acts as a thinner facade for the extracted symbols.
+- Shared handoff/status rules now live in `server/modules/messaging/handoff/`.
+- Shared preference memory and draft cleanup now live in `server/modules/messaging/preferences/`.
+- `server/messaging/service.ts` now acts as a thinner facade over core, contacts, conversations, messages, handoff and preferences.
+- Remaining slices on the approved branch are public chat and replies, only if safe.
 
 ## Priority list
 
@@ -24,12 +26,30 @@ Do not add new product behavior to them. Move logic out in small slices only.
 | `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
 | `client/src/pages/Mesas.tsx` | Tables shell, room selection, map, drag/drop and day reservations | `client/src/features/tables/*` | 1) page shell 2) room selector 3) table map 4) table cards 5) details panel 6) drag/drop helpers | Repo check/test/build plus tables smoke | Medium | Page is mostly composition and routing |
 | `server/routes/tables.ts` | Tables API, occupancy, merge/split, vacate and motion routes | `server/modules/tables/*` | 1) schemas 2) service 3) repository 4) occupancy 5) movement 6) merge/split/vacate 7) policies | Repo check/test/build plus tables API regression | High | Route file shrinks to routing only |
-| `server/routes/reservations.ts` | Reservation API, rules, capacity, reminders and check-in flow | `server/modules/reservations/*` | 1) schemas 2) service 3) repository 4) rules 5) capacity 6) reminders 7) check-in 8) return-to-queue 9) policies | Repo check/test/build plus reservation regression | High | Route file shrinks to routing only |
 
-## Reduced criteria
+## Annex legend
 
-- Behavior stays identical unless the Architect approves a documented change.
-- Existing tests keep passing.
-- Routes keep the same public contract.
-- Any extracted module gets its own focused README and parity note.
-- The legacy file is reduced only after the target module is stable.
+- `A` routes/API
+- `B` data schemas and migrations
+- `C` state and lifecycle
+- `D` policies and routing decisions
+- `E` realtime and events
+- `F` UI and page shells
+- `G` persistence and repository behavior
+- `H` public site and content
+- `I` tooling and validation
+- `J` external integrations and side effects
+
+| Inventory area | Module target | Main files | Annexes | Parity note |
+| --- | --- | --- | --- | --- |
+| Central de atendimento | `messaging-core + contacts + conversations + messages + handoff + preferences` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/`, `server/modules/messaging/messages/`, `server/modules/messaging/handoff/`, `server/modules/messaging/preferences/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing, message persistence, handoff status transitions and preference memory while the facade keeps compatibility |
+| Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
+| WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
+| Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |
+| Telegram gerencial | `telegram-manager` | `server/messaging/telegramAssistant.ts`, `/menu-real/telegram/*` | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve manager approvals, alerts and media |
+| Site chat | `site-chat` | public chat bridge and site flow | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `J` | Preserve public chat and routing |
+| IA publica / concierge | `ai-concierge` | reply composer and AI routing | `A`, `B`, `D`, `E`, `F`, `G`, `J` | Preserve governed AI and handoff |
+| Suporte interno | `support-agent` | `/api/support/*` and support UI | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve tools, scan and approvals |
+| Site publico / snapshot | `public-site-api` | public site routes and snapshot APIs | `A`, `C`, `F`, `G`, `H` | Preserve public entrypoints |
+| Conteudo publico | `content` | menus, media and public copy | `A`, `C`, `F`, `G`, `H` | Preserve content and media surfaces |
+| Manutencao | `maintenance` | cleanup and maintenance routes | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve dry-run and protected cleanup |

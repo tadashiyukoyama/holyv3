@@ -1,4 +1,4 @@
 # Messaging Handoff
 
-Planned boundary for human handoff, retry and state release behavior.
+Boundary for human handoff decisions, automatic release, and bot-vs-human status transitions.
 

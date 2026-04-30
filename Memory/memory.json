@@ -1,6 +1,6 @@
 {
   "objetivo_final": "Keep the Holy Water Jundiai app organized in this hub, with the official code in Source and memory/documentation separated from the app.",
-  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan` and has now completed Phase 3.1, Phase 3.2, Phase 3.3 and Phase 3.4 on `refactor/messaging-service-decomposition` with core types/contracts, contacts/identities, conversations and messages extracted; later messaging slices stay pending and Phase 4 remains blocked without Architect approval.",
+  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan` and has now completed Phase 3.1, Phase 3.2, Phase 3.3, Phase 3.4 and Phase 3.5 on `refactor/messaging-service-decomposition` with core types/contracts, contacts/identities, conversations, messages, handoff and preferences extracted; later messaging slices stay pending and Phase 4 remains blocked without Architect approval.",
   "operational_source_of_truth": {
     "current_state": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\CURRENT-STATE.md",
     "deploy_runbook": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\DEPLOY-RUNBOOK.md",
@@ -79,7 +79,7 @@
     "Validate changes from the official path in Source\\\\\\\\\\\\\\\\holywater-reservas",
     "Continue from the next approved plan without losing the thread",
     "Execute the read-only remediation plan for public chat handoff, active-thread history binding, site session enrichment timing, inbound dedupe hygiene, support truth alignment, and Azure residue without inventing new routes",
-    "Continue the controlled architecture flow on refactor/messaging-service-decomposition with Phase 3.1 core types/contracts, Phase 3.2 contacts/identities and Phase 3.3 conversations while keeping later messaging slices pending until approved",
+    "Continue the controlled architecture flow on refactor/messaging-service-decomposition with Phase 3.1 core types/contracts, Phase 3.2 contacts/identities, Phase 3.3 conversations, Phase 3.4 messages and Phase 3.5 handoff/preferences while keeping later messaging slices pending until approved",
     "Normalize the Agenda tab labels and related operational copy to Portuguese without changing routes or behavior",
     "Keep message identity separate from contact/session identity during inbound dedupe work",
     "Keep the site relay as a bridge and not a second chat stack",
@@ -157,6 +157,7 @@
     "2026-04-30: Phase 3.2 completed on refactor/messaging-service-decomposition with contacts and identities extracted into server/modules/messaging/contacts and the draft PR updated with the bundle.",
     "2026-04-30: Phase 3.3 completed on refactor/messaging-service-decomposition with conversations extracted into server/modules/messaging/conversations and the draft PR updated with the bundle.",
     "2026-04-30: Phase 3.4 completed on refactor/messaging-service-decomposition with messages extracted into server/modules/messaging/messages and the draft PR updated with the bundle.",
+    "2026-04-30: Phase 3.5 completed on refactor/messaging-service-decomposition with handoff extracted into server/modules/messaging/handoff and preferences extracted into server/modules/messaging/preferences and the draft PR updated with the bundle.",
     "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
     "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
     "Hub initialized in D:\\\\\\\\HolywaterJundiai",

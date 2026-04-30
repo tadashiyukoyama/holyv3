@@ -13,15 +13,12 @@ import { extractReservationBridgeContext, parseReservationBridgeContext } from "
 import {
   appendHistoryEntry,
   buildCustomerHistoryEntry,
-  buildLatestPreferenceMap,
-  clearPreferences,
   extractReservationPhoneDigits,
   detectPreferredReplyLanguage,
   isGenericDisplayName,
   isTruthlike,
   normalizeFlowText,
   normalizePhone,
-  savePreferences,
 } from "./conversationHelpers";
 import { createTelegramAlert, createTelegramAlertSafe } from "./managerAlerts";
 import { createManagerContact, createManagerDocument, createManagerTask, hasTelegramSource } from "./managerRecords";
@@ -41,7 +38,6 @@ import {
   isServiceSectorUrgent,
   serviceSectorLabel,
   serviceSectorRequiresCompany,
-  serviceSectorRequiresHuman,
   type PublicServiceSector,
 } from "./serviceTaxonomy";
 import {
@@ -79,7 +75,6 @@ import {
 } from "./telegram";
 import {
   DEFAULT_CHANNELS,
-  HUMAN_HANDOFF_AUTO_RELEASE_MS,
   RESERVATION_DRAFT_KEY,
   RESERVATION_DRAFT_TTL_MS,
   SERVICE_CAPTURE_DRAFT_KEY,
@@ -110,6 +105,17 @@ import {
   retryPublicOutboundMessage as persistRetryPublicOutboundMessage,
   stripDeliveryMetadata,
 } from "../modules/messaging/messages";
+import {
+  buildLatestPreferenceMap,
+  clearPreferences,
+  clearPublicConversationDrafts,
+  savePreferences,
+} from "../modules/messaging/preferences";
+import {
+  isConversationCloseIntent,
+  shouldAutoReleaseHumanHandoff,
+  shouldBypassHumanHandoffForMessage,
+} from "../modules/messaging/handoff";
 import type { MessageDeliveryContext } from "../modules/messaging/messages";
 import type {
   ContactPreferences,
@@ -149,6 +155,10 @@ export {
   loadMessageByExternalId,
   loadMessageById,
 } from "../modules/messaging/messages";
+export {
+  shouldAutoReleaseHumanHandoff,
+  shouldBypassHumanHandoffForMessage,
+} from "../modules/messaging/handoff";
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -356,26 +366,6 @@ export function isReservationDraftExpired(draft: Pick<ReservationDraftState, "up
   const updatedAt = new Date(draft.updatedAt);
   if (Number.isNaN(updatedAt.getTime())) return true;
   return now.getTime() - updatedAt.getTime() > RESERVATION_DRAFT_TTL_MS;
-}
-
-function isConversationCloseIntent(message: string) {
-  const normalized = normalizeFlowText(message);
-  if (!normalized) return false;
-  return [
-    "encerrar",
-    "encerrar conversa",
-    "finalizar",
-    "finalizar conversa",
-    "fechar conversa",
-    "fim",
-    "era isso",
-    "so isso",
-    "só isso",
-  ].includes(normalized);
-}
-
-async function clearPublicConversationDrafts(contactId: string) {
-  await clearPreferences(contactId, [RESERVATION_DRAFT_KEY, SERVICE_CAPTURE_DRAFT_KEY, "career_application_draft"]);
 }
 
 function buildPublicQuickReplies(input: {
@@ -955,84 +945,6 @@ function formatReservationReplyTime(timeValue: string) {
   return timeValue.slice(0, 5).replace(":", "h");
 }
 
-type HumanHandoffAutoReleaseInput = {
-  status?: string | null;
-  metadata?: Record<string, unknown> | null;
-  updatedAt?: Date | string | null;
-  lastIncomingAt?: Date | string | null;
-};
-
-type HumanHandoffAutoReleaseResult =
-  | {
-      shouldRelease: true;
-      requestedAt: string;
-      elapsedMs: number;
-      remainingMs: 0;
-    }
-  | {
-      shouldRelease: false;
-      requestedAt: string | null;
-      elapsedMs: number | null;
-      remainingMs: number | null;
-      reason: "not_needs_human" | "missing_timestamp" | "still_active";
-    };
-
-function toValidDate(value: unknown) {
-  if (!value) return null;
-  const date = value instanceof Date ? value : new Date(String(value));
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-export function shouldAutoReleaseHumanHandoff(input: HumanHandoffAutoReleaseInput, now = new Date()): HumanHandoffAutoReleaseResult {
-  if (input.status?.trim() !== "needs_human") {
-    return {
-      shouldRelease: false,
-      requestedAt: null,
-      elapsedMs: null,
-      remainingMs: null,
-      reason: "not_needs_human",
-    };
-  }
-
-  const metadata = input.metadata ?? {};
-  const requestedAt = [
-    metadata.handoffRequestedAt,
-    metadata.statusUpdatedAt,
-    input.updatedAt,
-    input.lastIncomingAt,
-  ]
-    .map(toValidDate)
-    .find((date): date is Date => Boolean(date));
-
-  if (!requestedAt) {
-    return {
-      shouldRelease: false,
-      requestedAt: null,
-      elapsedMs: null,
-      remainingMs: null,
-      reason: "missing_timestamp",
-    };
-  }
-
-  const elapsedMs = now.getTime() - requestedAt.getTime();
-  if (elapsedMs >= HUMAN_HANDOFF_AUTO_RELEASE_MS) {
-    return {
-      shouldRelease: true,
-      requestedAt: requestedAt.toISOString(),
-      elapsedMs,
-      remainingMs: 0,
-    };
-  }
-
-  return {
-    shouldRelease: false,
-    requestedAt: requestedAt.toISOString(),
-    elapsedMs,
-    remainingMs: HUMAN_HANDOFF_AUTO_RELEASE_MS - elapsedMs,
-    reason: "still_active",
-  };
-}
-
 function normalizeChannelCode(raw: string): MessagingChannelCode {
   const code = raw.trim().toLowerCase().replace(/-/g, "_");
   if (code === "whatsapp" || code === "instagram" || code === "site_chat" || code === "telegram") return code;
@@ -1263,11 +1175,6 @@ export function shouldPauseReservationDraftForMessage(message: string, intent?: 
   if (isTruthlike(message)) return false;
   if (hasReservationDetailSignal(message)) return false;
   return true;
-}
-
-export function shouldBypassHumanHandoffForMessage(message: string, intent?: PublicMessageInput["intent"] | null) {
-  const sector = detectServiceSectorFromMessage(message, intent ?? null);
-  return sector === "general" || !serviceSectorRequiresHuman(sector);
 }
 
 function getRequiredOutboundConfigKeys(channelCode: PublicChannelCode, config?: Record<string, unknown> | null) {

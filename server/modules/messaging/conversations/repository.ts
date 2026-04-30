@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import { db, schema } from "../../../db";
 import { findContactById } from "../contacts/repository";
+import { listPreferencesByContactId } from "../preferences/repository";
 import type { PublicChannelCode } from "../core";
 import type {
   ConversationBundle,
@@ -178,7 +179,7 @@ export async function loadConversationBundle(conversationId: string): Promise<Co
 
   const contact = await findContactById(conversation.contactId);
   const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, conversation.contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, conversation.contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
+  const preferences = await listPreferencesByContactId(conversation.contactId);
   const messages = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.conversationId, conversation.id)).orderBy(schema.messagingMessages.createdAt);
   const alerts = await db.select().from(schema.messagingAlerts).where(eq(schema.messagingAlerts.conversationId, conversation.id)).orderBy(desc(schema.messagingAlerts.createdAt));
 

@@ -1,6 +1,7 @@
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { db, schema } from "../../../db";
 import type { PublicChannelCode } from "../core";
+import { listPreferencesByContactId } from "../preferences/repository";
 import type {
   ContactContext,
   ContactIdentityLookup,
@@ -169,7 +170,7 @@ export async function loadContactContext(contactId: string): Promise<ContactCont
   const customer = customerRows[0] ?? null;
 
   const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
+  const preferences = await listPreferencesByContactId(contactId);
   const conversations = await db
     .select()
     .from(schema.messagingConversations)

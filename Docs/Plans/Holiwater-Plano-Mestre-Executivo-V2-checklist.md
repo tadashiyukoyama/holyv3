@@ -1,65 +1,54 @@
-# Checklist - Holiwater Plano Mestre Executivo V2
+# Holiwater Plano Mestre Executivo V2 - Checklist
 
-## Phase 1 - Docs de arquitetura e decomposicao
+## Fase 0 - Fechamento documental atual
 
-- [x] `Docs/Architecture/README.md` created
-- [x] `Docs/Architecture/MODULES.md` created
-- [x] `Docs/Architecture/MODULE-BOUNDARIES.md` created
-- [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md` created
-- [x] `Docs/Architecture/PARITY-MATRIX.md` created
-- [x] `Docs/Architecture/CODEX-EXECUTION-RULES.md` created
-- [x] Annex citation rule is explicit for future module PRs
-- [x] `Docs/Plans/README.md` updated to point at the new checklist bundle
-- [x] Memory updated for the controlled-flow start
-- [x] Phase 1 validations executed
+- [x] Inventario Mestre alinhado com o Patch 1
+- [x] Docs de deploy alinhados com a estrategia segura
+- [x] Telegram classificado sem ambiguidade
+- [x] Risco de `rsync --delete` documentado e bloqueado para runtime sensivel
 
-## Phase 2 - Smoke LAB contra inventario
+## Fase 1 - Plano arquitetural dentro do repo
 
-- [x] `Docs/Operations/LAB-SMOKE-INVENTORY-PARITY.md` created
-- [x] Inventory-aligned flows listed with expected/obtained/status
-- [x] Risks and bugs logged as backlog only
-- [x] No product behavior changed
-- [x] Phase 2 validations executed
+- [x] `Docs/Architecture/README.md` criado
+- [x] `Docs/Architecture/MODULES.md` criado
+- [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md` criado
+- [x] `Docs/Architecture/MODULE-BOUNDARIES.md` criado
+- [x] `Docs/Architecture/PARITY-MATRIX.md` criado
+- [x] `Docs/Architecture/CODEX-EXECUTION-RULES.md` criado
 
-## Phase 2.5 - Snapshot de schema e dados criticos
+## Fase 2 - Smoke LAB contra inventario
 
-- [x] `Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md` created
-- [x] Schema baseline recorded
-- [x] Critical data baseline recorded
-- [x] Migration baseline recorded
-- [x] Guardian veto point recorded before Phase 3
-- [x] Phase 2.5 validations executed
+- [x] `Docs/Operations/LAB-SMOKE-INVENTORY-PARITY.md` criado
+- [x] Fluxos principais validados com dados fake
+- [x] Bugs convertidos em backlog
 
-## Save protocol
+## Fase 2.5 - Snapshot de schema e dados criticos
 
-- [x] Checklist saved
-- [x] Docs saved
-- [x] Memory saved
-- [x] Memory JSON saved
-- [x] PR opened or updated
+- [x] `Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md` criado
+- [x] Baseline de schema e dados criticos registrado
+- [x] Snapshot sem dados reais sensiveis
 
-## Phase 3 - Reducao controlada de `server/messaging/service.ts`
+## Fase 3 - Reducao controlada de `server/messaging/service.ts`
 
 ### Phase 3.1 - Core types and contracts
 
-- [x] Branch `refactor/messaging-service-decomposition` created
-- [x] `server/modules/messaging/README.md` scaffold created
-- [x] `server/modules/messaging/core/` scaffold created
+- [x] Branch `refactor/messaging-service-decomposition` criada
+- [x] `server/modules/messaging/README.md` scaffold criada
+- [x] `server/modules/messaging/core/` scaffold criado
 - [x] Shared messaging types and contracts moved to `server/modules/messaging/core/`
 - [x] `server/messaging/service.ts` now imports the shared core facade
-- [x] Compatibility exports for existing public messaging types preserved
 - [x] Phase 3.1 validations executed
 
 ### Phase 3.2 - Contacts and identities
 
-- [x] `server/modules/messaging/contacts/` scaffold created
+- [x] `server/modules/messaging/contacts/` scaffold criado
 - [x] Contact and identity logic moved out of `server/messaging/service.ts`
 - [x] `server/messaging/service.ts` now imports the contacts facade
 - [x] Phase 3.2 validations executed
 
 ### Phase 3.3 - Conversations
 
-- [x] `server/modules/messaging/conversations/` scaffold created
+- [x] `server/modules/messaging/conversations/` scaffold criado
 - [x] Conversation list, detail, bundle and status logic moved out of `server/messaging/service.ts`
 - [x] `server/messaging/service.ts` now imports the conversations facade
 - [x] Phase 3.3 validations executed
@@ -71,9 +60,17 @@
 - [x] `server/messaging/service.ts` now imports the messages facade
 - [x] Phase 3.4 validations executed
 
+### Phase 3.5 - Handoff and preferences
+
+- [x] `server/modules/messaging/handoff/` scaffold created
+- [x] Handoff/status logic moved out of `server/messaging/service.ts`
+- [x] `server/modules/messaging/preferences/` scaffold created
+- [x] Preference/memory logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the handoff and preferences facades
+- [x] Phase 3.5 validations executed
+
 ### Remaining slices
 
-- [ ] handoff and preferences
 - [ ] public chat and replies only if safe
 
 ## Stop point
