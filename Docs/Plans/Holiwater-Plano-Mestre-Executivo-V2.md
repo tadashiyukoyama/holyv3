@@ -1025,6 +1025,48 @@ Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a r
 - retorno para fila preservado
 - `routes/reservations.ts` reduzido
 
+#### Fase 6.1 - backend core/routes/schemas/service/repository
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Iniciar o modulo de reservas com as fronteiras de core, routes, schemas, service e repository, sem mudar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/` passa a concentrar as schemas, o repository, o service e a rota principal, enquanto `server/routes/reservations.ts` e `server/reservations/service.ts` permanecem como fachadas de compatibilidade e as regras/capacity/check-in/return-to-queue/cancel ficam para a proxima fatia.
+
+##### Como testar
+
+Rodar os testes de reservations e os testes de rotas que dependem de `createReservationRecord`, `ReservationRouteError` e dos fluxos de listagem, criacao, edicao, check-in, retorno para fila e cancelamento.
+
+##### Como validar
+
+Confirmar que o comportamento e os payloads continuam iguais, que a rota antiga funciona como fachada e que o modulo novo carrega o contrato de reservas sem exigir deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.1 iniciou, que o modulo de reservas recebeu as fronteiras basicas e que os slices de rules/capacity/check-in/return-to-queue/cancel seguem pendentes.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/routes/reservations.ts` como fachada documentada, modulo `server/modules/reservations/` iniciado e comportamento preservado.
+
+##### Relatorio de Paridade do Inventario
+
+Provar preservacao de criar, editar, cancelar, apagar, check-in, retornar para fila, origem/canal, capacidade, horario, bloqueio por unidade, SCS dias permitidos, alerta de reserva grande, alerta de capacidade, lembretes, lock/concurrency e compatibilidade com mesas, fila, customers e messaging.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se a fachada perder compatibilidade, se os payloads mudarem, se alguma capacidade inventariada sumir ou se a fase tentar avançar para rules/capacity/check-in/cancel sem validar a fronteira basica.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch

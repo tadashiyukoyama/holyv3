@@ -198,6 +198,21 @@
 - [x] Stop after Phase 5.5
 - [x] Do not advance to Phase 6 without Architect approval
 
+### Phase 6.1 - Backend core, routes, schemas, service and repository
+
+- [x] `refactor/reservations-module` branch created from `origin/main`
+- [x] `server/modules/reservations/README.md` created
+- [x] `server/modules/reservations/routes.ts` created as the backend route boundary
+- [x] `server/modules/reservations/schemas.ts` created
+- [x] `server/modules/reservations/repository.ts` created
+- [x] `server/modules/reservations/service.ts` created with the reservations core logic
+- [x] `server/routes/reservations.ts` now re-exports the module router
+- [x] `server/reservations/service.ts` now re-exports the module service and schemas
+- [x] Phase 6.1 validations executed
+
+- [x] Stop after Phase 6.1
+- [x] Do not advance to Phase 6.2 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
