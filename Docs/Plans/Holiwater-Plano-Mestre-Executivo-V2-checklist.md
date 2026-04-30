@@ -57,9 +57,15 @@
 - [x] `server/messaging/service.ts` now imports the contacts facade
 - [x] Phase 3.2 validations executed
 
+### Phase 3.3 - Conversations
+
+- [x] `server/modules/messaging/conversations/` scaffold created
+- [x] Conversation list, detail, bundle and status logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the conversations facade
+- [x] Phase 3.3 validations executed
+
 ### Remaining slices
 
-- [ ] conversations
 - [ ] messages
 - [ ] handoff and preferences
 - [ ] public chat and replies only if safe

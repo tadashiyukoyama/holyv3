@@ -1,4 +1,4 @@
-import { createContact, createCustomer, findContactByCustomerId, findContactById, findContactByPhone, findContactIdentity, findCustomerByPhone, listMessagingContacts as listMessagingContactsRepository, loadContactContext as loadContactContextRepository, loadConversationBundle as loadConversationBundleRepository, updateContact, updateCustomer, upsertContactIdentity } from "./repository";
+import { createContact, createCustomer, findContactByCustomerId, findContactById, findContactByPhone, findContactIdentity, findCustomerByPhone, listMessagingContacts as listMessagingContactsRepository, loadContactContext as loadContactContextRepository, updateContact, updateCustomer, upsertContactIdentity } from "./repository";
 import { isGenericDisplayName, normalizePhone } from "../../../messaging/conversationHelpers";
 import type { PublicMessageInput } from "../core";
 
@@ -129,8 +129,4 @@ export async function loadContactContext(contactId: string) {
 
 export async function listMessagingContacts(limit = 50, q?: string) {
   return listMessagingContactsRepository(limit, q);
-}
-
-export async function getConversationBundle(conversationId: string) {
-  return loadConversationBundleRepository(conversationId);
 }

@@ -86,10 +86,19 @@ import {
 } from "../modules/messaging/core";
 import {
   ensureCustomerAndContact,
-  getConversationBundle,
   listMessagingContacts,
   loadContactContext,
 } from "../modules/messaging/contacts";
+import {
+  findOrCreateConversation,
+  getConversationBundle,
+  listMessagingConversations,
+  loadConversationMessages,
+  mergeConversationMetadata,
+  emitConversationSnapshot,
+  resolveConversationPublicSessionId,
+  updateConversationStatus,
+} from "../modules/messaging/conversations";
 import type {
   ContactPreferences,
   ManagerAlertInput,
@@ -106,7 +115,21 @@ import type {
 } from "../modules/messaging/core";
 
 export type { PublicChannelCode, MessagingChannelCode, PublicMessageInput, ManagerTaskInput, ManagerDocumentInput, ManagerAlertInput } from "../modules/messaging/core";
-export { ensureCustomerAndContact, getConversationBundle, listMessagingContacts, loadContactContext } from "../modules/messaging/contacts";
+export {
+  ensureCustomerAndContact,
+  listMessagingContacts,
+  loadContactContext,
+} from "../modules/messaging/contacts";
+export {
+  emitConversationSnapshot,
+  findOrCreateConversation,
+  getConversationBundle,
+  listMessagingConversations,
+  loadConversationMessages,
+  mergeConversationMetadata,
+  resolveConversationPublicSessionId,
+  updateConversationStatus,
+} from "../modules/messaging/conversations";
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -669,58 +692,10 @@ function extractPublicSessionIdFromValue(value: unknown) {
   return null;
 }
 
-async function resolveConversationPublicSessionId(conversationId: string) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, conversation.contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-
-  if (contact) {
-    const identityRows = await db
-      .select()
-      .from(schema.messagingChannelIdentities)
-      .where(and(eq(schema.messagingChannelIdentities.contactId, contact.id), eq(schema.messagingChannelIdentities.channelCode, conversation.channelCode)))
-      .limit(1);
-    const identity = identityRows[0] ?? null;
-
-    return (
-      getPublicSessionId(conversation.metadata ?? null) ||
-      extractPublicSessionIdFromValue(contact.profile ?? null) ||
-      extractPublicSessionIdFromValue(contact.notes ?? null) ||
-      extractPublicSessionIdFromValue(identity?.metadata ?? null) ||
-      extractPublicSessionIdFromValue(identity?.externalId ?? null)
-    );
-  }
-
-  return getPublicSessionId(conversation.metadata ?? null);
-}
-
 function resolveRealtimeSource(channelCode: PublicChannelCode, fallback: RealtimeSource = "system"): RealtimeSource {
   if (channelCode === "site_chat") return "site";
   if (channelCode === "whatsapp" || channelCode === "instagram") return "provider";
   return fallback;
-}
-
-async function emitConversationSnapshot(conversationId: string, source: RealtimeSource) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-  const publicSessionId = await resolveConversationPublicSessionId(conversation.id);
-
-  emitRealtimeEvent(REALTIME_EVENTS.conversationUpdated, {
-    ...createRealtimeEnvelope(source),
-    conversationId: conversation.id,
-    contactId: conversation.contactId,
-    channelCode: conversation.channelCode,
-    status: conversation.status,
-    summary: conversation.summary,
-    reservationId: conversation.reservationId ?? null,
-    publicSessionId,
-  });
-
-  return conversation;
 }
 
 async function emitHandoffRequestedEvent(params: {
@@ -1292,96 +1267,6 @@ export function shouldBypassHumanHandoffForMessage(message: string, intent?: Pub
   return sector === "general" || !serviceSectorRequiresHuman(sector);
 }
 
-async function findOrCreateConversation(
-  contactId: string,
-  channelCode: PublicChannelCode,
-  options?: { freshSessionOnStale?: boolean }
-) {
-  const conversationRows = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(and(eq(schema.messagingConversations.contactId, contactId), eq(schema.messagingConversations.channelCode, channelCode)))
-    .orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.createdAt))
-    .limit(1);
-
-  const existing = conversationRows[0] ?? null;
-  if (existing) {
-    const staleReservationRows = existing.reservationId
-      ? await db
-          .select({
-            status: schema.reservations.status,
-            reservationDate: schema.reservations.reservationDate,
-            reservationTime: schema.reservations.reservationTime,
-          })
-          .from(schema.reservations)
-          .where(eq(schema.reservations.id, existing.reservationId))
-          .limit(1)
-      : [];
-    const shouldRotate = options?.freshSessionOnStale !== false && shouldRotateConversationSession({
-      conversation: {
-        id: existing.id,
-        status: existing.status,
-        metadata: existing.metadata ?? null,
-        reservationId: existing.reservationId ?? null,
-      },
-      reservation: staleReservationRows[0] ?? null,
-      now: new Date(),
-    });
-
-    if (!shouldRotate) return existing;
-
-    const closedAt = new Date().toISOString();
-    const rotatedMetadata = buildClosedConversationMetadata(existing.metadata ?? null, closedAt, "session_rotated");
-    await db
-      .update(schema.messagingConversations)
-      .set({
-        status: "resolved",
-        metadata: rotatedMetadata,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.messagingConversations.id, existing.id));
-  }
-
-  const inserted = await db
-    .insert(schema.messagingConversations)
-    .values({
-      contactId,
-      channelCode,
-      status: "open",
-      summary: "",
-      metadata: null,
-    })
-    .$returningId();
-
-  const conversationId = inserted[0]?.id;
-  if (!conversationId) throw new Error("conversation_insert_failed");
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) throw new Error("conversation_not_found");
-  return conversation;
-}
-
-export async function mergeConversationMetadata(conversationId: string, metadataPatch: Record<string, unknown>) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-
-  const nextMetadata = {
-    ...(conversation.metadata ?? {}),
-    ...metadataPatch,
-  };
-
-  await db
-    .update(schema.messagingConversations)
-    .set({
-      metadata: nextMetadata,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.messagingConversations.id, conversationId));
-
-  return nextMetadata;
-}
-
 async function loadMessageByExternalId(externalMessageId: string) {
   const normalizedExternalId = externalMessageId.trim();
   if (!normalizedExternalId) return null;
@@ -1798,16 +1683,6 @@ async function resolveOutboundDeliveryState(conversationId: string) {
   } as const;
 }
 
-async function loadConversationMessages(conversationId: string, limit = 8) {
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.conversationId, conversationId))
-    .orderBy(desc(schema.messagingMessages.createdAt))
-    .limit(limit);
-  return rows.reverse();
-}
-
 export async function syncTelegramWebhookFromSettings(settingsInput?: Record<string, string | undefined>) {
   try {
     const settings = settingsInput ?? (await getSettingsMap());
@@ -2083,60 +1958,6 @@ function normalizeServiceSectorFromMetadata(metadata?: Record<string, unknown> |
     return candidate;
   }
   return null;
-}
-
-export async function updateConversationStatus(input: {
-  conversationId: string;
-  status: string;
-  summary?: string | null;
-  clearReservationDraft?: boolean;
-  source?: RealtimeSource;
-}) {
-  const conversationRows = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(eq(schema.messagingConversations.id, input.conversationId))
-    .limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (!conversation) throw new Error("conversation_not_found");
-
-  const shouldClearDraft = input.clearReservationDraft ? input.status !== "needs_human" : false;
-  if (shouldClearDraft) {
-    await clearPreferences(conversation.contactId, [RESERVATION_DRAFT_KEY]);
-    await clearPreferences(conversation.contactId, [SERVICE_CAPTURE_DRAFT_KEY]);
-  }
-
-  const nextMetadata = {
-    ...(conversation.metadata ?? {}),
-    statusUpdatedAt: new Date().toISOString(),
-    statusUpdatedSource: input.source ?? "central",
-    ...(input.status === "needs_human"
-      ? {
-          handoffRequestedAt: new Date().toISOString(),
-        }
-      : shouldClearDraft
-        ? {
-            handbackAt: new Date().toISOString(),
-          }
-        : {}),
-  };
-
-  await db
-    .update(schema.messagingConversations)
-    .set({
-      status: input.status,
-      summary: input.summary ?? conversation.summary,
-      metadata: nextMetadata,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.messagingConversations.id, conversation.id));
-
-  await emitConversationSnapshot(conversation.id, input.source ?? "central");
-
-  return {
-    conversationId: conversation.id,
-    status: input.status,
-  };
 }
 
 async function buildReplyForPublicMessage(
@@ -2925,93 +2746,6 @@ export async function upsertInstagramChannelConfig(input: { config: Record<strin
     .where(eq(schema.messagingChannels.code, "instagram"))
     .limit(1);
   return rows[0] ?? null;
-}
-
-export async function listMessagingConversations(limit = 50, filters?: { channelCode?: MessagingChannelCode; status?: string; q?: string }) {
-  const query = filters?.q?.trim();
-  const channelCode = filters?.channelCode;
-  const status = filters?.status;
-  const operationalStatus = status === "unread" || status === "delivery_failed" || status === "delivery_queued" ? status : null;
-  const conversationStatus = operationalStatus ? null : status;
-
-  const clauses = [] as any[];
-  if (channelCode) clauses.push(eq(schema.messagingConversations.channelCode, channelCode));
-  if (conversationStatus) clauses.push(eq(schema.messagingConversations.status, conversationStatus));
-  if (query) {
-    clauses.push(
-      or(
-        like(schema.messagingConversations.summary, `%${query}%`),
-        like(schema.messagingConversations.channelCode, `%${query}%`),
-        like(schema.messagingContacts.displayName, `%${query}%`)
-      )
-    );
-  }
-
-  const selection = {
-    id: schema.messagingConversations.id,
-    contactId: schema.messagingConversations.contactId,
-    channelCode: schema.messagingConversations.channelCode,
-    status: schema.messagingConversations.status,
-    summary: schema.messagingConversations.summary,
-    lastMessageAt: schema.messagingConversations.lastMessageAt,
-    lastIncomingAt: schema.messagingConversations.lastIncomingAt,
-    lastOutgoingAt: schema.messagingConversations.lastOutgoingAt,
-    updatedAt: schema.messagingConversations.updatedAt,
-    reservationId: schema.messagingConversations.reservationId,
-    contactDisplayName: schema.messagingContacts.displayName,
-    contactPhone: schema.messagingContacts.phone,
-    contactEmail: schema.messagingContacts.email,
-  };
-
-  const queryBuilder = db
-    .select(selection)
-    .from(schema.messagingConversations)
-    .leftJoin(schema.messagingContacts, eq(schema.messagingConversations.contactId, schema.messagingContacts.id));
-
-  const fetchLimit = operationalStatus ? Math.max(limit * 4, 100) : limit;
-  const rows = clauses.length
-    ? await queryBuilder.where(and(...clauses)).orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt)).limit(fetchLimit)
-    : await queryBuilder.orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt)).limit(fetchLimit);
-
-  const conversationIds = rows.map(row => row.id).filter(Boolean);
-  const deliveryRows = conversationIds.length
-    ? await db
-        .select({
-          conversationId: schema.messagingMessages.conversationId,
-          status: schema.messagingMessages.status,
-        })
-        .from(schema.messagingMessages)
-        .where(
-          and(
-            inArray(schema.messagingMessages.conversationId, conversationIds),
-            eq(schema.messagingMessages.direction, "outbound"),
-            inArray(schema.messagingMessages.status, ["failed", "queued"])
-          )
-        )
-    : [];
-  const failedConversationIds = new Set(deliveryRows.filter(row => row.status === "failed").map(row => row.conversationId));
-  const queuedConversationIds = new Set(deliveryRows.filter(row => row.status === "queued").map(row => row.conversationId));
-
-  const enrichedRows = rows.map(row => {
-    const lastIncomingAt = toIsoTimestamp(row.lastIncomingAt);
-    const lastOutgoingAt = toIsoTimestamp(row.lastOutgoingAt);
-    return {
-      ...row,
-      hasUnreadInbound: Boolean(lastIncomingAt && (!lastOutgoingAt || lastIncomingAt > lastOutgoingAt)),
-      hasFailedOutbound: failedConversationIds.has(row.id),
-      hasQueuedOutbound: queuedConversationIds.has(row.id),
-    };
-  });
-
-  const filteredRows = operationalStatus === "unread"
-    ? enrichedRows.filter(row => row.hasUnreadInbound)
-    : operationalStatus === "delivery_failed"
-      ? enrichedRows.filter(row => row.hasFailedOutbound)
-      : operationalStatus === "delivery_queued"
-        ? enrichedRows.filter(row => row.hasQueuedOutbound)
-        : enrichedRows;
-
-  return filteredRows.slice(0, limit);
 }
 
 export async function listMessagingAlerts(limit = 20) {

@@ -6,8 +6,10 @@ Do not add new product behavior to them. Move logic out in small slices only.
 ## Current phase
 
 - Phase 3.2 is complete on branch `refactor/messaging-service-decomposition`.
+- Phase 3.3 is complete on the same branch with `server/modules/messaging/conversations/` extracted.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
+- Shared conversation list/detail/status/bundle logic now lives in `server/modules/messaging/conversations/`.
 - `server/messaging/service.ts` currently acts as a thinner facade for the extracted symbols.
 
 ## Priority list

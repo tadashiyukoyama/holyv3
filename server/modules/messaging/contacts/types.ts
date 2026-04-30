@@ -5,8 +5,6 @@ export type MessagingChannelIdentityRow = typeof schema.messagingChannelIdentiti
 export type MessagingCustomerRow = typeof schema.customers.$inferSelect;
 export type MessagingConversationRow = typeof schema.messagingConversations.$inferSelect;
 export type MessagingPreferenceRow = typeof schema.messagingPreferences.$inferSelect;
-export type MessagingMessageRow = typeof schema.messagingMessages.$inferSelect;
-export type MessagingAlertRow = typeof schema.messagingAlerts.$inferSelect;
 
 export type ContactIdentityLookup = {
   identityId: string;
@@ -20,13 +18,4 @@ export type ContactContext = {
   identities: MessagingChannelIdentityRow[];
   preferences: MessagingPreferenceRow[];
   conversations: MessagingConversationRow[];
-};
-
-export type ConversationBundle = {
-  conversation: MessagingConversationRow;
-  contact: MessagingContactRow | null;
-  identities: MessagingChannelIdentityRow[];
-  preferences: MessagingPreferenceRow[];
-  messages: MessagingMessageRow[];
-  alerts: MessagingAlertRow[];
 };

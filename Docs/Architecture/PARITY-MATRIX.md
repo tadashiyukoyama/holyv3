@@ -9,6 +9,11 @@ It is the annex citation map that future PRs must use.
 - Shared contact and identity ownership now live in `server/modules/messaging/contacts/`.
 - Existing callers still resolve the public messaging symbols through `server/messaging/service.ts` while the split stays incremental.
 
+## Phase 3.3 status
+
+- Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
+- `server/messaging/service.ts` now keeps only a compatibility facade over core, contacts and conversations while the split remains incremental.
+
 ## Annex legend
 
 - `A` routes/API
@@ -35,7 +40,7 @@ It is the annex citation map that future PRs must use.
 | Clientes / CRM | `customers` | CRM and reservation linkage | `A`, `B`, `C`, `D`, `F`, `G` | Preserve search and customer capture |
 | Eventos | `events` | event routes and panels | `A`, `C`, `E`, `F`, `G` | Preserve event CRUD and public relation |
 | Cupons | `coupons` | coupon routes and policy | `A`, `C`, `E`, `F`, `G` | Preserve birthday and promo rules |
-| Central de atendimento | `messaging-core + contacts` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution and the new facade split |
+| Central de atendimento | `messaging-core + contacts + conversations` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing and status updates while the facade keeps compatibility |
 | Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
 | WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
 | Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |

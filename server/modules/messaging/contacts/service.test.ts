@@ -10,7 +10,6 @@ const {
   findCustomerByPhoneMock,
   listMessagingContactsMock,
   loadContactContextMock,
-  loadConversationBundleMock,
   updateContactMock,
   updateCustomerMock,
   upsertContactIdentityMock,
@@ -25,7 +24,6 @@ const {
     findCustomerByPhoneMock: vi.fn(),
     listMessagingContactsMock: vi.fn(),
     loadContactContextMock: vi.fn(),
-    loadConversationBundleMock: vi.fn(),
     updateContactMock: vi.fn(),
     updateCustomerMock: vi.fn(),
     upsertContactIdentityMock: vi.fn(),
@@ -52,13 +50,12 @@ vi.mock("./repository", () => ({
   findCustomerByPhone: findCustomerByPhoneMock,
   listMessagingContacts: listMessagingContactsMock,
   loadContactContext: loadContactContextMock,
-  loadConversationBundle: loadConversationBundleMock,
   updateContact: updateContactMock,
   updateCustomer: updateCustomerMock,
   upsertContactIdentity: upsertContactIdentityMock,
 }));
 
-const { ensureCustomerAndContact, getConversationBundle, listMessagingContacts, loadContactContext } = await import("./service");
+const { ensureCustomerAndContact, listMessagingContacts, loadContactContext } = await import("./service");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -180,10 +177,7 @@ describe("contacts service", () => {
   it("keeps the read helpers on the contacts boundary", async () => {
     listMessagingContactsMock.mockResolvedValueOnce([{ id: "contact-1" }]);
     loadContactContextMock.mockResolvedValueOnce({ contact: { id: "contact-1" }, customer: null, identities: [], preferences: [], conversations: [] });
-    loadConversationBundleMock.mockResolvedValueOnce({ conversation: { id: "conversation-1" }, contact: null, identities: [], preferences: [], messages: [], alerts: [] });
-
     await expect(listMessagingContacts(25, "ana")).resolves.toEqual([{ id: "contact-1" }]);
     await expect(loadContactContext("contact-1")).resolves.toEqual({ contact: { id: "contact-1" }, customer: null, identities: [], preferences: [], conversations: [] });
-    await expect(getConversationBundle("conversation-1")).resolves.toEqual({ conversation: { id: "conversation-1" }, contact: null, identities: [], preferences: [], messages: [], alerts: [] });
   });
 });

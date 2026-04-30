@@ -4,7 +4,6 @@ import type { PublicChannelCode } from "../core";
 import type {
   ContactContext,
   ContactIdentityLookup,
-  ConversationBundle,
   MessagingContactRow,
   MessagingCustomerRow,
 } from "./types";
@@ -179,19 +178,4 @@ export async function loadContactContext(contactId: string): Promise<ContactCont
     .limit(3);
 
   return { contact, customer, identities, preferences, conversations };
-}
-
-export async function loadConversationBundle(conversationId: string): Promise<ConversationBundle | null> {
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (!conversation) return null;
-
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, conversation.contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-  const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, conversation.contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, conversation.contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
-  const messages = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.conversationId, conversation.id)).orderBy(schema.messagingMessages.createdAt);
-  const alerts = await db.select().from(schema.messagingAlerts).where(eq(schema.messagingAlerts.conversationId, conversation.id)).orderBy(desc(schema.messagingAlerts.createdAt));
-
-  return { conversation, contact, identities, preferences, messages, alerts };
 }
