@@ -1239,6 +1239,48 @@ Preservar criar/editar/cancelar/apagar/check-in/retornar para fila, filtros, met
 
 Bloqueia se a pagina perder compatibilidade, se o dialog/lista/metrics mudarem de comportamento ou se a UX inventariada quebrar sem necessidade.
 
+### Fase 6.6 - fechamento da fachada final da Fase 6
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+
+Fechar a Fase 6 garantindo que o modulo de reservations esta modularizado, que as fachadas estao justificadas e que o Relatorio final de Paridade do Inventario esta completo, sem alterar comportamento funcional.
+
+#### O que muda
+
+Nenhuma capacidade de produto muda; esta etapa apenas documenta o estado final das fachadas de compatibilidade e consolida o encerramento da Fase 6.
+
+#### Como testar
+
+Revalidar os fluxos de criar, editar, cancelar, apagar, check-in e retornar para fila com os mesmos testes e a mesma chamada de API ja usados nas fatias anteriores.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json`, revisar `git status --short` e confirmar que o PR continua em `CLEAN`.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento formal da Fase 6, as fachadas finais e o resumo do estado modularizado de reservations.
+
+#### Criterio de conclusao
+
+Fase 6 marcada como concluida, fachadas justificadas e paridade final publicada no PR.
+
+#### Relatorio de Paridade do Inventario
+
+Consolidar a preservacao de criar, editar, cancelar, apagar, check-in, retornar para fila, origem/canal, capacidade, horario, bloqueio por unidade, SCS dias permitidos, alerta de reserva grande, alerta de capacidade, lembretes, lock/concurrency e compatibilidade com mesas, fila, customers e messaging.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se alguma fachada ainda esconder comportamento nao documentado ou se o resumo final deixar de refletir uma capacidade inventariada.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch

@@ -263,6 +263,19 @@
 - [x] Stop after Phase 6.5
 - [x] Do not advance to Phase 7 without Architect approval
 
+### Phase 6.6 - Final facade closure
+
+- [x] `server/routes/reservations.ts` remains a compatibility facade
+- [x] `server/reservations/service.ts` remains a compatibility bridge
+- [x] `server/reservations/rules.ts` remains a compatibility facade where legacy imports still exist
+- [x] `client/src/pages/Reservas.tsx` remains a thin facade
+- [x] Final reservation module boundaries documented as complete
+- [x] Final inventory parity report published
+- [x] Phase 6 validations executed and preserved
+
+- [x] Stop after Phase 6.6
+- [x] Do not advance to Phase 7 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
