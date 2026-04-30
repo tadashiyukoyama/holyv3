@@ -79,7 +79,18 @@
 - [x] `server/messaging/service.ts` now imports the public-chat and replies facades
 - [x] Phase 3.6 validations executed
 
+## Fase 4 - Reducao controlada de `telegramAssistant.ts`
+
+### Phase 4.1 - Formatting and safe boundaries
+
+- [x] Branch `refactor/telegram-manager-decomposition` criada
+- [x] `server/modules/channels/telegram-manager/` scaffold criado
+- [x] `server/modules/channels/telegram-manager/formatting/` extraido com helpers puras
+- [x] `server/messaging/telegramAssistant.ts` agora importa formatting do novo modulo
+- [x] Phase 4.1 validations executed
+- [ ] Assistant, approvals, alerts, tasks, documents, media, reports and webhook remain pending
+
 ## Stop point
 
 - [x] Stop after Phase 3
-- [x] Do not start Phase 4 without Architect authorization
+- [x] Do not advance to the next Telegram-manager slice without Architect approval

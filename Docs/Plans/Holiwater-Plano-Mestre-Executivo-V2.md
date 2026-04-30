@@ -536,6 +536,12 @@ O arquivo antigo deve virar fachada temporaria ou ser removido.
 
 `refactor/telegram-manager-decomposition`
 
+#### Status
+
+- Fase 4 iniciada no branch `refactor/telegram-manager-decomposition`
+- Fatia 4.1 concluida: helpers puras de formatting extraidas para `server/modules/channels/telegram-manager/formatting/`
+- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador para as proximas fatias seguras
+
 #### Objetivo
 
 Separar Telegram como modulo gerencial, nao canal comum.

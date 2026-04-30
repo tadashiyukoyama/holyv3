@@ -8,6 +8,8 @@
 - Phase 3.4 is complete on the same branch with `server/modules/messaging/messages/` extracted.
 - Phase 3.5 is complete on the same branch with `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` extracted.
 - Phase 3.6 is complete on the same branch with `server/modules/messaging/public-chat/` and `server/modules/messaging/replies/` extracted.
+- Phase 4 has started on branch `refactor/telegram-manager-decomposition`.
+- The first safe slice for Phase 4 extracted pure formatting helpers into `server/modules/channels/telegram-manager/formatting/`.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
 - Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
@@ -17,14 +19,16 @@
 - Shared public-chat metadata/session normalization now lives in `server/modules/messaging/public-chat/`.
 - Shared quick replies, compound public leads and public intent mapping now live in `server/modules/messaging/replies/`.
 - `server/messaging/service.ts` now acts as a thinner facade over core, contacts, conversations, messages, handoff, preferences, public-chat and replies.
+- `server/messaging/telegramAssistant.ts` now imports formatting helpers from `server/modules/channels/telegram-manager/formatting/`.
 - The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
+- The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because later slices still need assistant, approvals, alerts, tasks, documents, media, reports and webhook.
 
 ## Priority list
 
 | File | Current responsibility | Target home | Extraction order | Validation | Risk | Reduced when |
 | --- | --- | --- | --- | --- | --- | --- |
 | `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts/identities 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade with only justified orchestration residue |
-| `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) assistant 2) approvals 3) alerts 4) tasks 5) documents 6) media 7) reports 8) webhook 9) formatting | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
+| `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) formatting 2) assistant 3) approvals 4) alerts 5) tasks 6) documents 7) media 8) reports 9) webhook | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
 | `client/src/pages/Configuracoes.tsx` | All settings UI, channel diagnostics and secret masking | `client/src/features/settings/*` | 1) shell 2) cards 3) diagnostics 4) channel sections 5) secret redaction | Repo check/test/build plus settings UI smoke | Medium | Page becomes a thin composition layer |
 | `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
 | `client/src/pages/Mesas.tsx` | Tables shell, room selection, map, drag/drop and day reservations | `client/src/features/tables/*` | 1) page shell 2) room selector 3) table map 4) table cards 5) details panel 6) drag/drop helpers | Repo check/test/build plus tables smoke | Medium | Page is mostly composition and routing |
