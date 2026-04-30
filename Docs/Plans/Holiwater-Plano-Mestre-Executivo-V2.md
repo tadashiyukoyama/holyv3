@@ -1316,6 +1316,48 @@ Bloqueia se alguma fachada ainda esconder comportamento nao documentado ou se o 
 - drag/drop continua
 - testes verdes
 
+### Fase 7.1 - Backend waitlist core/routes/schemas/service/repository
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Separar a fila de espera em um modulo backend claro, deixando assign para a proxima fatia segura.
+
+#### O que muda
+
+Extrai waitlist backend core/routes/schemas/service/repository, cria a fronteira `server/modules/waitlist/` e deixa `server/routes/waitlist.ts` e `server/waitlist/service.ts` como facades de compatibilidade.
+
+#### Como testar
+
+Executar os testes de waitlist e validar que criar, listar, atualizar e cancelar continuam respondendo com os mesmos payloads.
+
+#### Como validar
+
+Confirmar que `waitlist` continua com os mesmos estados e que `assign` nao foi mexido nesta subfase.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira nova de waitlist e a regra de que `assign` fica para a subfase seguinte.
+
+#### Criterio de conclusao
+
+O backend de waitlist fica modularizado, as facades continuam justificadas e os testes seguem verdes sem alterar o contrato.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de waiting, contacted, seated, cancelled, criacao manual, atualizacao, cancelamento e recuperacao por referencia de reserva.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a nova fronteira de waitlist alterar payloads, perder estados, esconder o caminho de compatibilidade ou tocar em assign antes da autorizacao.
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch

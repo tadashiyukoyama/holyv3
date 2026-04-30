@@ -276,6 +276,25 @@
 - [x] Stop after Phase 6.6
 - [x] Do not advance to Phase 7 without Architect approval
 
+## Fase 7 - Modularizar waitlist e assign
+
+### Phase 7.1 - Backend waitlist core/routes/schemas/service/repository
+
+- [x] `refactor/waitlist-assign-module` branch created from `origin/main`
+- [x] `server/modules/waitlist/README.md` created
+- [x] `server/modules/waitlist/routes.ts` created as the backend waitlist boundary
+- [x] `server/modules/waitlist/schemas.ts` created
+- [x] `server/modules/waitlist/status.ts` created
+- [x] `server/modules/waitlist/policies.ts` created
+- [x] `server/modules/waitlist/repository.ts` created
+- [x] `server/modules/waitlist/service.ts` created with the existing waitlist logic
+- [x] `server/routes/waitlist.ts` now re-exports the module router
+- [x] `server/waitlist/service.ts` now re-exports the module service and repository facade
+- [x] Phase 7.1 validations executed
+
+- [x] Stop after Phase 7.1
+- [x] Do not advance to Phase 7.2 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
