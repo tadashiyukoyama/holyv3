@@ -17,3 +17,4 @@ Arquivos principais:
 - `tableTimers.ts` e `tableDragDrop.ts` - helpers puros
 
 O comportamento visivel e os payloads continuam os mesmos; a extração foi apenas estrutural.
+Phase 5.5 fechou a pagina fina com itens para alocar, reservas do dia e a composicao final concentrados aqui.

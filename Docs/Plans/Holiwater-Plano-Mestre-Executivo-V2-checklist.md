@@ -187,6 +187,17 @@
 - [x] Stop after Phase 5.4
 - [x] Do not advance to Phase 5.5 without Architect approval
 
+### Phase 5.5 - assignable items / daily reservations / page closeout
+
+- [x] `client/src/features/tables/AssignableItemsPanel.tsx` created
+- [x] `client/src/features/tables/DailyReservationsPanel.tsx` created
+- [x] `client/src/features/tables/TablesPage.tsx` keeps the final composition inside the feature folder
+- [x] `client/src/pages/Mesas.tsx` remains a thin compatibility facade
+- [x] Phase 5.5 validations executed
+
+- [x] Stop after Phase 5.5
+- [x] Do not advance to Phase 6 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

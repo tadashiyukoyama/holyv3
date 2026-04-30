@@ -2158,6 +2158,48 @@ Demonstrar preservacao de mapa visual, mesa redonda/quadrada, posicao X/Y, statu
 
 Bloqueia se a pagina perder qualquer capacidade inventariada, mudar UX sem necessidade ou quebrar os payloads e chamadas existentes.
 
+### Fase 5.5 - assignable items / daily reservations / fechamento da pagina fina
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Fechar a Fase 5 garantindo que os itens para alocar, as reservas do dia e a composicao final da pagina de Mesas fiquem dentro de `client/src/features/tables/`, com `Mesas.tsx` apenas como fachada fina.
+
+#### O que muda
+
+`AssignableItemsPanel.tsx`, `DailyReservationsPanel.tsx` e a composicao final de `TablesPage.tsx` ficam explicitamente consolidadas na feature de tables, enquanto `Mesas.tsx` permanece apenas como wrapper de compatibilidade.
+
+#### Como testar
+
+Validar o mapa, a selecao de salao, o drag-and-drop, os itens para alocar, as reservas do dia e a selecao/detalhe de mesa sem alterar payloads, chamadas API ou UX.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento da Fase 5, a permanencia de `Mesas.tsx` como fachada e a consolidacao final da composicao em `client/src/features/tables/`.
+
+#### Criterio de conclusao
+
+Fase 5 fechada, fachada fina preservada, assignable items e reservas do dia dentro da feature e docs/memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de itens para alocar, reservas do dia, drag-and-drop, selecao de mesa, mapa visual, status visual, cronometro, tempo medio, selecao de salao e chamadas API existentes.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a fachada de Mesas perder compatibilidade, se itens/reservas do dia sairem da feature ou se a UX/payloads mudarem sem necessidade.
+
 ### Fase 6 - Modularizar reservations
 
 #### Objetivo
