@@ -78,7 +78,7 @@
     "Validate changes from the official path in Source\\\\\\\\\\\\\\\\holywater-reservas",
     "Continue from the next approved plan without losing the thread",
     "Execute the read-only remediation plan for public chat handoff, active-thread history binding, site session enrichment timing, inbound dedupe hygiene, support truth alignment, and Azure residue without inventing new routes",
-    "Continue the controlled architecture flow on refactor/telegram-manager-decomposition with Phase 4.4 tasks/documents/contacts while keeping assistant/media/reports/webhook pending until approved",
+    "Continue the controlled architecture flow on refactor/telegram-manager-decomposition with Phase 4 complete, keep the Telegram manager facade residues documented, and wait for Architect approval before Phase 5",
     "Normalize the Agenda tab labels and related operational copy to Portuguese without changing routes or behavior",
     "Keep message identity separate from contact/session identity during inbound dedupe work",
     "Keep the site relay as a bridge and not a second chat stack",
@@ -162,6 +162,7 @@
     "2026-04-30: Phase 4.2 completed on refactor/telegram-manager-decomposition with alert relay, inbox reports and executive alert summaries extracted into server/modules/channels/telegram-manager/alerts/ and manager notifications shared from the same boundary.",
     "2026-04-30: Phase 4.3 completed on refactor/telegram-manager-decomposition with approvals and clarifications extracted into server/modules/channels/telegram-manager/approvals/ and telegramAssistant.ts trimmed further.",
     "2026-04-30: Phase 4.4 completed on refactor/telegram-manager-decomposition with tasks, documents and contacts extracted into server/modules/channels/telegram-manager/tasks, server/modules/channels/telegram-manager/documents and server/modules/channels/telegram-manager/contacts while managerRecords stayed as the compatibility facade.",
+    "2026-04-30: Phase 4.5 completed on refactor/telegram-manager-decomposition with assistant, media, reports and webhook extracted into server/modules/channels/telegram-manager/assistant, server/modules/channels/telegram-manager/media, server/modules/channels/telegram-manager/reports and server/modules/channels/telegram-manager/webhook while telegramAssistant stayed as a justified facade.",
     "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
     "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
     "Hub initialized in D:\\\\\\\\HolywaterJundiai",
@@ -562,9 +563,9 @@
   },
   "shopping_jundiai_location_2026_04_08": {
     "status": "completed",
-    "scope": "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiaí",
-    "notes": "The live snapshot and the live location reply were both updated to use the Shopping Jundiaí",
-    "result": "A live location query returned the explicit Shopping Jundiaí"
+     "scope": "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiai",
+     "notes": "The live snapshot and the live location reply were both updated to use the Shopping Jundiai",
+     "result": "A live location query returned the explicit Shopping Jundiai"
   },
   "conversation_persistence_2026_04_08": {
     "status": "completed",

@@ -6,7 +6,8 @@ Fase 4.1 inicia a decomposicao com helpers puras de formatting extraidas para `f
 Fase 4.2 extrai alertas gerenciais e notificacoes para `alerts/`.
 Fase 4.3 extrai aprovacoes, confirmacoes e clarificacoes pendentes para `approvals/`.
 Fase 4.4 extrai tarefas, documentos e contatos gerenciais para `tasks/`, `documents/` e `contacts/`.
-O orquestrador principal continua em `server/messaging/telegramAssistant.ts` ate as proximas fatias seguras.
+Fase 4.5 extrai assistant, media, reports e webhook para fechar a fase com fachada fina.
+O orquestrador principal continua em `server/messaging/telegramAssistant.ts` apenas com residuos justificados.
 
 Estrutura prevista:
 

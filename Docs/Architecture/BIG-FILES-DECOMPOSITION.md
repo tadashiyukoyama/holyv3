@@ -13,6 +13,7 @@
 - Phase 4.2 extracted alert formatting and manager notification boundaries into `server/modules/channels/telegram-manager/alerts/`.
 - Phase 4.3 extracted approval and clarification boundaries into `server/modules/channels/telegram-manager/approvals/`.
 - Phase 4.4 extracted manager task, document and contact boundaries into `server/modules/channels/telegram-manager/tasks/`, `server/modules/channels/telegram-manager/documents/` and `server/modules/channels/telegram-manager/contacts/`.
+- Phase 4.5 extracted the remaining assistant, media, reports and webhook boundaries into `server/modules/channels/telegram-manager/assistant/`, `server/modules/channels/telegram-manager/media/`, `server/modules/channels/telegram-manager/reports/` and `server/modules/channels/telegram-manager/webhook/`.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
 - Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
@@ -25,9 +26,10 @@
 - `server/messaging/telegramAssistant.ts` now imports formatting helpers from `server/modules/channels/telegram-manager/formatting/`.
 - `server/messaging/telegramAssistant.ts` now imports alert helpers from `server/modules/channels/telegram-manager/alerts/`.
 - `server/messaging/telegramAssistant.ts` now imports approval and clarification helpers from `server/modules/channels/telegram-manager/approvals/`.
+- `server/messaging/telegramAssistant.ts` now imports assistant, media, reports and webhook helpers from the dedicated Telegram manager submodules, while the remaining facade residue is explicitly justified.
 - `server/messaging/managerRecords.ts` now acts as a compatibility facade over the Telegram manager record modules.
 - The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
-- The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because later slices still need assistant, media, reports and webhook.
+- The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because it now only keeps the justified hooks that still depend on the executive state machine and legacy compatibility.
 - Telegram alert relay, inbox reports and executive alert summaries are now handled through the extracted alerts boundary, while approval and clarification flow now lives in the extracted approvals boundary.
 - Telegram manager records now keep their own task, document and contact modules, while the legacy managerRecords facade preserves compatibility for older imports.
 

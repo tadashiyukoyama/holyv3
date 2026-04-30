@@ -26,20 +26,21 @@ import {
   upsertSiteHoursOverride,
   upsertSiteNotice,
 } from "../content/siteContent";
-import { buildMenuMediaAbsoluteUrl, saveMenuMediaFile } from "../content/menuMedia";
 import type { PublishedSiteContent, SiteContentState, SiteHoursOverride } from "../../shared/siteContent";
 import { listReservationRooms } from "../reservations/rooms";
 import {
   getTelegramFile,
   type TelegramReplyMarkup,
   type TelegramRuntimeConfig,
-  type TelegramWebhookMessage,
   sendTelegramMessage,
   sendTelegramPhoto,
 } from "./telegram";
 import { createTelegramTask, createTelegramAlertSafe, sendPublicOutboundMessage } from "./service";
 import { createTelegramTrace, type TelegramTrace } from "./telegramTrace";
 import { buildCurrentDateTimeLine, buildSharedPlannerContractGuidance } from "./chatContract";
+import { buildContentSummary, buildTelegramAssistantSystemPrompt, buildTelegramFallbackReply } from "../modules/channels/telegram-manager/assistant";
+import { buildDailyReport, buildTelegramReportPlan, buildTelegramReservationRangeReport } from "../modules/channels/telegram-manager/reports";
+import { buildTelegramMenuMediaReply, resolveTelegramExecutiveAttachment } from "../modules/channels/telegram-manager/media";
 import {
   buildReplyKeyboard,
   buildTelegramApprovalReplyMarkup,
@@ -77,6 +78,8 @@ import {
 import { getTelegramActionGovernance, redactSensitiveText, redactSensitiveValue } from "@shared/aiGovernance";
 
 export { telegramLabelsMatch };
+export { buildTelegramFallbackReply } from "../modules/channels/telegram-manager/assistant";
+export { buildTelegramReportPlan } from "../modules/channels/telegram-manager/reports";
 export {
   applyTelegramGuidedContextToPlan,
   applyTelegramPendingClarificationToPlan,
@@ -238,7 +241,7 @@ const TelegramAssistantPlanSchema = z.object({
   ),
 });
 
-export function buildTelegramFallbackReply(messageText: string) {
+function buildTelegramFallbackReplyLegacy(messageText: string) {
   const normalized = normalizeTelegramText(messageText);
   if (normalized.includes("relatorio") || normalized.includes("resumo")) {
     return "Perfeito. Vou gerar o relatório agora.";
@@ -271,7 +274,7 @@ function buildFallbackTelegramPlan(messageText: string): TelegramExecutivePlan {
   };
 }
 
-export function buildTelegramReportPlan(
+function buildTelegramReportPlanLegacy(
   messageText: string,
   _currentState: unknown = null,
   baseDate = new Date()
@@ -937,7 +940,7 @@ function endOfMonth(dateIso: string) {
   return new Date(base.getFullYear(), base.getMonth() + 1, 0).toISOString().slice(0, 10);
 }
 
-async function buildTelegramReservationRangeReport(input: {
+async function buildTelegramReservationRangeReportLegacy(input: {
   roomId: string;
   unitLabel: string;
   fromDate: string;
@@ -1579,7 +1582,7 @@ async function transcribeTelegramAudio(input: {
   return data?.text?.trim() || null;
 }
 
-function buildContentSummary(state: SiteContentState) {
+function buildContentSummaryLegacy(state: SiteContentState) {
   const published = buildSiteContentSummary(state.published);
   const draft = state.draft ? buildSiteContentSummary(state.draft) : null;
   return {
@@ -1589,7 +1592,7 @@ function buildContentSummary(state: SiteContentState) {
   };
 }
 
-function buildTelegramAssistantSystemPrompt(input: {
+function buildTelegramAssistantSystemPromptLegacy(input: {
   senderName: string;
   hasAttachment: boolean;
   isConfirmationReply: boolean;
@@ -2084,7 +2087,7 @@ async function loadRecentEvents(limit = 5, houseKey?: string | null) {
   return filtered.slice(0, limit);
 }
 
-async function buildDailyReport(chatId: string, reportDate?: string | null) {
+async function buildDailyReportLegacy(chatId: string, reportDate?: string | null) {
   const today = reportDate?.trim() || getSaoPauloDateString();
 
   const [reservations, waitlist, events, alerts, siteContent] = await Promise.all([
@@ -3217,42 +3220,14 @@ export async function handleTelegramExecutiveMessage(input: {
   let attachmentPublicUrl: string | null = input.attachment?.publicUrl ?? null;
   const navigationState = await loadTelegramNavigationState(input.chatId);
 
-  if ((!attachmentPublicUrl || !input.attachment?.publicUrl) && input.attachment && input.attachment.fileId && input.attachment.kind !== "none") {
-    if (input.attachment.kind === "voice" || input.attachment.kind === "audio") {
-      const transcript = await transcribeTelegramAudio({
-        botToken: input.telegramConfig.botToken,
-        fileId: input.attachment.fileId,
-        prompt: effectiveText || input.attachment.caption || undefined,
-      });
-      if (transcript) {
-        effectiveText = `${effectiveText ? `${effectiveText}\n` : ""}${transcript}`.trim();
-        trace.info("telegram_attachment_transcribed", {
-          attachmentKind: input.attachment.kind,
-          transcriptPreview: previewTelegramText(transcript),
-        });
-      }
-    } else {
-      const downloaded = await getTelegramFile(input.telegramConfig.botToken, input.attachment.fileId);
-      if (downloaded.ok && downloaded.result?.buffer) {
-        const saved = await saveMenuMediaFile({
-          data: downloaded.result.buffer,
-          fileName: input.attachment.fileName || downloaded.result.fileName || null,
-          mimeType: input.attachment.mimeType || downloaded.result.mimeType || null,
-        });
-        attachmentPublicUrl = saved.publicPath;
-        trace.info("telegram_attachment_saved", {
-          attachmentKind: input.attachment.kind,
-          publicUrl: attachmentPublicUrl,
-        });
-      } else {
-        trace.warn("telegram_attachment_download_failed", {
-          attachmentKind: input.attachment.kind,
-          status: downloaded.status,
-          description: downloaded.description,
-        });
-      }
-    }
-  }
+  const attachmentResolution = await resolveTelegramExecutiveAttachment({
+    telegramConfig: input.telegramConfig,
+    attachment: input.attachment,
+    messageText: effectiveText,
+    trace,
+  });
+  effectiveText = attachmentResolution.effectiveText;
+  attachmentPublicUrl = attachmentResolution.attachmentPublicUrl;
 
   let pendingState = await loadTelegramPendingState(input.chatId);
   const isTelegramMenuOverrideIntent =
@@ -4018,11 +3993,12 @@ export async function handleTelegramExecutiveMessage(input: {
         actions.push(`brewery:${itemName}`);
         if (imageUrl) {
           replyMessages.push({
-            kind: "photo",
-            photo: buildMenuMediaAbsoluteUrl(imageUrl),
-            caption: `<b>${escapeHtml(itemName)}</b>\n${escapeHtml(description)}`,
-            parseMode: "HTML",
-            replyToMessageId: input.messageId,
+            ...buildTelegramMenuMediaReply({
+              imageUrl,
+              title: itemName,
+              description,
+              replyToMessageId: input.messageId,
+            }),
           });
         }
       } else {
@@ -4042,11 +4018,12 @@ export async function handleTelegramExecutiveMessage(input: {
         actions.push(`house:${categoryId}:${itemName}`);
         if (imageUrl) {
           replyMessages.push({
-            kind: "photo",
-            photo: buildMenuMediaAbsoluteUrl(imageUrl),
-            caption: `<b>${escapeHtml(itemName)}</b>\n${escapeHtml(description)}`,
-            parseMode: "HTML",
-            replyToMessageId: input.messageId,
+            ...buildTelegramMenuMediaReply({
+              imageUrl,
+              title: itemName,
+              description,
+              replyToMessageId: input.messageId,
+            }),
           });
         }
       }

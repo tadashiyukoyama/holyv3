@@ -542,7 +542,8 @@ O arquivo antigo deve virar fachada temporaria ou ser removido.
 - Fatia 4.1 concluida: helpers puras de formatting extraidas para `server/modules/channels/telegram-manager/formatting/`
 - Fatia 4.2 concluida: alertas gerenciais e notificacoes extraidos para `server/modules/channels/telegram-manager/alerts/`
 - Fatia 4.3 concluida: aprovacoes e clarificacoes extraidas para `server/modules/channels/telegram-manager/approvals/`
-- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador apenas para assistant, media, reports e webhook
+- Fase 4.5 concluida: assistant, media, reports e webhook extraidos para modulos dedicados
+- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador apenas com residuos justificados
 - `server/messaging/managerRecords.ts` permanece como facade de compatibilidade para tasks, documents e contacts
 
 #### Objetivo
@@ -713,6 +714,44 @@ Demonstrar preservacao de tasks, documents e contacts, dos links com sourceAlert
 ##### Ponto de veto do Guardiao
 
 Bloqueia se uma tarefa, documento ou contato inventariado perder persistencia, auditoria, vinculo ou compatibilidade de chamada.
+
+#### 4.5 - Assistant, media, reports and webhook
+
+##### Objetivo
+
+Extrair assistant, media, reports e webhook para fechar a Fase 4 com fachada fina e residuos justificados, sem mudar comportamento funcional, payloads ou contratos existentes.
+
+##### O que muda
+
+Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e parsing do webhook passam para `server/modules/channels/telegram-manager/assistant/`, `media/`, `reports/` e `webhook/`, enquanto `telegramAssistant.ts` fica apenas com a orquestracao e os pontos de resolucao que ainda dependem de estado pendente.
+
+##### Como testar
+
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+
+##### Como validar
+
+Confirmar que o comportamento de assistente, midia, relatorios e webhook continua igual, que o arquivo gigante ficou menor ou passou a ter residuos justificados e que o Telegram gerencial segue obrigatorio.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a fronteira final de assistant/media/reports/webhook e o estado residual justificado de `telegramAssistant.ts`.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, fachada final reduzida e capacidades inventariadas preservadas.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao do assistente executivo, menu/keyboard, recebimento e uso de midia, relatorios gerenciais, parsing do webhook e compatibilidade de contratos.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidade, se a midia nao continuar roteavel ou se um contrato/texto inventariado mudar sem prova.
 
 ### Fase 5 - Modularizar tables
 
@@ -1668,6 +1707,44 @@ Demonstrar preservacao de tasks, documents e contacts, dos links com sourceAlert
 ##### Ponto de veto do Guardiao
 
 Bloqueia se uma tarefa, documento ou contato inventariado perder persistencia, auditoria, vinculo ou compatibilidade de chamada.
+
+#### 4.5 - Assistant, media, reports and webhook
+
+##### Objetivo
+
+Extrair assistant, media, reports e webhook para fechar a Fase 4 com fachada fina e residuos justificados, sem mudar comportamento funcional, payloads ou contratos existentes.
+
+##### O que muda
+
+Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e parsing do webhook passam para `server/modules/channels/telegram-manager/assistant/`, `media/`, `reports/` e `webhook/`, enquanto `telegramAssistant.ts` fica apenas com a orquestracao e os pontos de resolucao que ainda dependem de estado pendente.
+
+##### Como testar
+
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+
+##### Como validar
+
+Confirmar que o comportamento de assistente, midia, relatorios e webhook continua igual, que o arquivo gigante ficou menor ou passou a ter residuos justificados e que o Telegram gerencial segue obrigatorio.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a fronteira final de assistant/media/reports/webhook e o estado residual justificado de `telegramAssistant.ts`.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, fachada final reduzida e capacidades inventariadas preservadas.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao do assistente executivo, menu/keyboard, recebimento e uso de midia, relatorios gerenciais, parsing do webhook e compatibilidade de contratos.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidade, se a midia nao continuar roteavel ou se um contrato/texto inventariado mudar sem prova.
 
 ### Fase 5 - Modularizar tables
 

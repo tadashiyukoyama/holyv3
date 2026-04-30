@@ -112,9 +112,18 @@
 - [x] Manager task, document and contact logic moved into dedicated modules
 - [x] `server/messaging/managerRecords.ts` now imports the new facades
 - [x] Phase 4.4 validations executed
-- [ ] Assistant, media, reports and webhook remain pending
+
+### Phase 4.5 - Assistant, media, reports and webhook
+
+- [x] `server/modules/channels/telegram-manager/assistant/` scaffold created
+- [x] `server/modules/channels/telegram-manager/media/` scaffold created
+- [x] `server/modules/channels/telegram-manager/reports/` scaffold created
+- [x] `server/modules/channels/telegram-manager/webhook/` scaffold created
+- [x] Assistant, media, reports and webhook boundaries moved to dedicated modules where safe
+- [x] `server/messaging/telegramAssistant.ts` now keeps only justified facade residue
+- [x] Phase 4.5 validations executed
 
 ## Stop point
 
-- [x] Stop after Phase 3
-- [x] Do not advance to the next Telegram-manager slice without Architect approval
+- [x] Stop after Phase 4
+- [x] Do not advance to Phase 5 without Architect approval
