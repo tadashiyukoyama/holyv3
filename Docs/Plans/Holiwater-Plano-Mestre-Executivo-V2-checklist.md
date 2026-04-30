@@ -156,3 +156,27 @@
 
 - [x] Stop after Phase 5.2
 - [x] Do not advance to Phase 5.3 without Architect approval
+
+### Phase 5.3 - merge / split / vacate
+
+- [x] `server/modules/tables/merge.ts` created
+- [x] `server/modules/tables/split.ts` created
+- [x] `server/modules/tables/vacate.ts` created
+- [x] `server/modules/tables/service.ts` delegates merge, split and vacate routes
+- [x] `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- [x] Phase 5.3 validations executed
+
+- [x] Stop after Phase 5.3
+- [x] Do not advance to Phase 5.4 without Architect approval
+
+### Phase 5.3 - merge / split / vacate
+
+- [x] `server/modules/tables/merge.ts` created
+- [x] `server/modules/tables/split.ts` created
+- [x] `server/modules/tables/vacate.ts` created
+- [x] `server/modules/tables/service.ts` delegates merge, split and vacate routes
+- [x] `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- [x] Phase 5.3 validations executed
+
+- [x] Stop after Phase 5.3
+- [x] Do not advance to Phase 5.4 without Architect approval

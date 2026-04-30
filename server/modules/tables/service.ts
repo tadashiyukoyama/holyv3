@@ -4,6 +4,7 @@ import { requirePermission } from "../../auth/permissions";
 import { db, schema } from "../../db";
 import { TABLES_DANGEROUS_PERMISSION, TABLES_READ_PERMISSION, TABLES_WRITE_PERMISSION } from "./policies";
 import { moveTableById } from "./movement";
+import { mergeTablesById } from "./merge";
 import {
   MergeBody,
   MoveBody,
@@ -14,7 +15,8 @@ import {
 } from "./schemas";
 import { getRoomById, getTableById } from "./repository";
 import { isVisibleTable } from "../../tables/utils";
-import { mergeTablesById, splitTableById, vacateTableById } from "./occupancy";
+import { splitTableById } from "./split";
+import { vacateTableById } from "./vacate";
 
 const requireTablesRead = requirePermission(TABLES_READ_PERMISSION);
 const requireTablesWrite = requirePermission(TABLES_WRITE_PERMISSION);

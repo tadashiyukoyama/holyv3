@@ -2067,6 +2067,55 @@ Testes verdes, build verde, occupancy/movement com fronteira clara, contrato pre
 
 Bloqueia se ocupacao, status, cronometro, posicao, payloads ou compatibilidade com reservas/fila/assign mudarem sem prova.
 
+#### Fase 5.3 - merge / split / vacate
+
+- `server/modules/tables/merge.ts` created
+- `server/modules/tables/split.ts` created
+- `server/modules/tables/vacate.ts` created
+- `server/modules/tables/service.ts` now delegates merge, split and vacate routes
+- `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- Phase 5.3 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de unir mesas, separar grupos e desocupar mesa para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/merge`, `/:id/split` e `/:id/vacate` passam a viver em `server/modules/tables/merge.ts`, `server/modules/tables/split.ts` e `server/modules/tables/vacate.ts`, enquanto o facade preserva os contratos existentes.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente merge, split, vacate e ocupacao relacionada, e confirmar que mesas ocupadas continuam protegidas.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valido e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira de merge/split/vacate, a permanencia do facade em `server/routes/tables.ts` e o estado residual das operacoes de mesa.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, merge/split/vacate com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de unir mesas, separar mesas, desocupar mesa, capacidade, status visual e compatibilidade com reservas ativas e fila/assign.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se merge, split ou vacate perderem capacidade, status, protecao de ocupacao ou compatibilidade inventariada.
+
 ### Fase 6 - Modularizar reservations
 
 #### Objetivo
