@@ -127,3 +127,21 @@
 
 - [x] Stop after Phase 4
 - [x] Do not advance to Phase 5 without Architect approval
+
+## Fase 5 - Modularizar tables
+
+### Phase 5.1 - Backend core, routes, schemas, service and repository
+
+- [x] `refactor/tables-module` branch created from `origin/main`
+- [x] `server/modules/tables/README.md` created
+- [x] `server/modules/tables/routes.ts` created as a thin facade
+- [x] `server/modules/tables/schemas.ts` created
+- [x] `server/modules/tables/repository.ts` created
+- [x] `server/modules/tables/policies.ts` created
+- [x] `server/modules/tables/service.ts` created with the existing tables router logic
+- [x] `server/routes/tables.ts` now re-exports the module router
+- [x] `client/src/features/tables/README.md` created as the frontend scaffold
+- [x] Phase 5.1 validations executed
+
+- [x] Stop after Phase 5.1
+- [x] Do not advance to Phase 5.2 without Architect approval

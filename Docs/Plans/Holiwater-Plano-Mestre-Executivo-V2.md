@@ -605,7 +605,7 @@ Telegram e:
 
 ##### Objetivo
 
-Extrair alertas gerenciais e notificacoes Telegram para um modulo dedicado sem alterar payloads, contratos ou formatação publica.
+Extrair alertas gerenciais e notificacoes Telegram para um modulo dedicado sem alterar payloads, contratos ou formatacao publica.
 
 ##### O que muda
 
@@ -663,7 +663,7 @@ Confirmar que comandos ambiguos continuam pedindo clarificacao, que a aprovacao 
 
 ##### Memoria a atualizar
 
-Registrar a nova fronteira de aprovacoes/clarificacoes, a manutençao da auditoria e o estado residual da fachada Telegram.
+Registrar a nova fronteira de aprovacoes/clarificacoes, a manutencao da auditoria e o estado residual da fachada Telegram.
 
 ##### Criterio de conclusao
 
@@ -727,7 +727,7 @@ Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e p
 
 ##### Como testar
 
-Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compativel.
 
 ##### Como validar
 
@@ -754,6 +754,108 @@ Demonstrar preservacao do assistente executivo, menu/keyboard, recebimento e uso
 Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidade, se a midia nao continuar roteavel ou se um contrato/texto inventariado mudar sem prova.
 
 ### Fase 5 - Modularizar tables
+
+#### Fase 5.1 - Backend core, routes, schemas, service and repository
+
+- `refactor/tables-module` branch created from `origin/main`
+- `server/modules/tables/README.md` scaffold created
+- `server/modules/tables/routes.ts` created as a thin facade
+- `server/modules/tables/schemas.ts` created
+- `server/modules/tables/repository.ts` created
+- `server/modules/tables/policies.ts` created
+- `server/modules/tables/service.ts` created with the existing tables router logic
+- `server/routes/tables.ts` now re-exports the module router
+- Phase 5.1 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Arquivos alvo
+
+- `server/routes/tables.ts`
+- `server/tables/*`
+- `client/src/pages/Mesas.tsx`
+
+#### Backend destino
+
+- `server/modules/tables/routes.ts`
+- `server/modules/tables/schemas.ts`
+- `server/modules/tables/service.ts`
+- `server/modules/tables/repository.ts`
+- `server/modules/tables/occupancy.ts`
+- `server/modules/tables/movement.ts`
+- `server/modules/tables/merge.ts`
+- `server/modules/tables/split.ts`
+- `server/modules/tables/vacate.ts`
+- `server/modules/tables/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/tables/TablesPage.tsx`
+- `client/src/features/tables/RoomSelector.tsx`
+- `client/src/features/tables/TableMap.tsx`
+- `client/src/features/tables/TableCard.tsx`
+- `client/src/features/tables/TableDetailsPanel.tsx`
+- `client/src/features/tables/AssignableItemsPanel.tsx`
+- `client/src/features/tables/DailyReservationsPanel.tsx`
+- `client/src/features/tables/tableTimers.ts`
+- `client/src/features/tables/tableDragDrop.ts`
+
+#### Preservar
+
+- saloes/unidades
+- mapa visual
+- mesa redonda/quadrada
+- posicao X/Y
+- status visual
+- cronometro
+- tempo medio
+- drag-and-drop
+- unir mesas
+- separar mesas
+- desocupar mesa
+- ocupacao automatica
+- reservas do dia
+- itens para alocar
+
+#### Criterio de aceite
+
+- criar mesa
+- mover mesa
+- unir/separar
+- desocupar
+- drag/drop reserva/fila
+- cronometro visivel
+- testes verdes
+- `Mesas.tsx` reduzido para pagina fina
+
+#### Objetivo
+Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
+
+#### O que muda
+Extrai routes, schemas, service, repository, occupancy, movement, merge, split, vacate e policies; a pagina `Mesas` vira apenas composicao de features.
+
+#### Como testar
+Rodar os testes de tables e validar criar, mover, unir, separar, desocupar e drag-and-drop com reservas ou fila.
+
+#### Como validar
+Confirmar que saloes, posicao X/Y, status visual, cronometro e itens para alocar continuam corretos e que a pagina ficou fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `client/src/features/tables/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a extracao das regras de mesa e qualquer ajuste de mapeamento visual preservado.
+
+#### Criterio de conclusao
+Testes verdes e fluxo de mesa sem regressao funcional ou visual.
+
+#### Relatorio de Paridade do Inventario
+Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocupar, ocupacao automatica e reservas do dia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
 
 #### Branch
 
@@ -1720,7 +1822,7 @@ Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e p
 
 ##### Como testar
 
-Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compativel.
 
 ##### Como validar
 
@@ -1747,6 +1849,108 @@ Demonstrar preservacao do assistente executivo, menu/keyboard, recebimento e uso
 Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidade, se a midia nao continuar roteavel ou se um contrato/texto inventariado mudar sem prova.
 
 ### Fase 5 - Modularizar tables
+
+#### Fase 5.1 - Backend core, routes, schemas, service and repository
+
+- `refactor/tables-module` branch created from `origin/main`
+- `server/modules/tables/README.md` scaffold created
+- `server/modules/tables/routes.ts` created as a thin facade
+- `server/modules/tables/schemas.ts` created
+- `server/modules/tables/repository.ts` created
+- `server/modules/tables/policies.ts` created
+- `server/modules/tables/service.ts` created with the existing tables router logic
+- `server/routes/tables.ts` now re-exports the module router
+- Phase 5.1 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Arquivos alvo
+
+- `server/routes/tables.ts`
+- `server/tables/*`
+- `client/src/pages/Mesas.tsx`
+
+#### Backend destino
+
+- `server/modules/tables/routes.ts`
+- `server/modules/tables/schemas.ts`
+- `server/modules/tables/service.ts`
+- `server/modules/tables/repository.ts`
+- `server/modules/tables/occupancy.ts`
+- `server/modules/tables/movement.ts`
+- `server/modules/tables/merge.ts`
+- `server/modules/tables/split.ts`
+- `server/modules/tables/vacate.ts`
+- `server/modules/tables/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/tables/TablesPage.tsx`
+- `client/src/features/tables/RoomSelector.tsx`
+- `client/src/features/tables/TableMap.tsx`
+- `client/src/features/tables/TableCard.tsx`
+- `client/src/features/tables/TableDetailsPanel.tsx`
+- `client/src/features/tables/AssignableItemsPanel.tsx`
+- `client/src/features/tables/DailyReservationsPanel.tsx`
+- `client/src/features/tables/tableTimers.ts`
+- `client/src/features/tables/tableDragDrop.ts`
+
+#### Preservar
+
+- saloes/unidades
+- mapa visual
+- mesa redonda/quadrada
+- posicao X/Y
+- status visual
+- cronometro
+- tempo medio
+- drag-and-drop
+- unir mesas
+- separar mesas
+- desocupar mesa
+- ocupacao automatica
+- reservas do dia
+- itens para alocar
+
+#### Criterio de aceite
+
+- criar mesa
+- mover mesa
+- unir/separar
+- desocupar
+- drag/drop reserva/fila
+- cronometro visivel
+- testes verdes
+- `Mesas.tsx` reduzido para pagina fina
+
+#### Objetivo
+Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
+
+#### O que muda
+Extrai routes, schemas, service, repository, occupancy, movement, merge, split, vacate e policies; a pagina `Mesas` vira apenas composicao de features.
+
+#### Como testar
+Rodar os testes de tables e validar criar, mover, unir, separar, desocupar e drag-and-drop com reservas ou fila.
+
+#### Como validar
+Confirmar que saloes, posicao X/Y, status visual, cronometro e itens para alocar continuam corretos e que a pagina ficou fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `client/src/features/tables/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a extracao das regras de mesa e qualquer ajuste de mapeamento visual preservado.
+
+#### Criterio de conclusao
+Testes verdes e fluxo de mesa sem regressao funcional ou visual.
+
+#### Relatorio de Paridade do Inventario
+Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocupar, ocupacao automatica e reservas do dia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
 
 #### Objetivo
 Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
@@ -1900,7 +2104,7 @@ Separar Instagram como modulo multi-instancia com webhook assinado, diagnostico 
 Extrai instances, webhook, delivery, diagnostics e settings de Instagram para modulo proprio.
 
 #### Como testar
-Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expõe token.
+Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
 Confirmar que a instancia legado continua preservada e que a configuracao multi-instancia continua deterministica.
@@ -2045,7 +2249,7 @@ Tornar o LAB seguro para operacao sem tocar em VPS Klaus e sem expor runtime a d
 Formaliza reverse proxy, TLS, backup, restore, rollback, healthcheck e branch protection com exclusoes de runtime.
 
 #### Como testar
-Simular backup, restore e rollback no LAB, validando que os diretórios protegidos continuam intactos.
+Simular backup, restore e rollback no LAB, validando que os diretorios protegidos continuam intactos.
 
 #### Como validar
 Confirmar que o runbook, o workflow e o script remoto descrevem o mesmo fluxo seguro e que o healthcheck e real.

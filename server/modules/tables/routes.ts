@@ -1,0 +1,1 @@
+export { tablesRouter } from "./service";
