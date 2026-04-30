@@ -229,9 +229,12 @@ The public-site login/realtime bridge was corrected in the workspace so browser-
 - Phase 1 architecture docs, Phase 2 LAB smoke, and Phase 2.5 schema/data snapshot were saved for the controlled flow.
 - The checklist and memory now reflect the stop-before-Phase-3 rule for the controlled architecture run.
 - Phase 3.1 has now started on `refactor/messaging-service-decomposition` with the `server/modules/messaging/core/` scaffold and a thinner `server/messaging/service.ts` facade.
-- Later messaging slices stay pending until the controlled PR sequence advances them.
 - Phase 3.1 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
 - PR #21 is open as the draft bundle for the Phase 3.1 core types/contracts extraction.
+- Phase 3.2 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/contacts/` boundary extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.2 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the contacts and identities extraction bundle.
+- Later messaging slices stay pending until the controlled PR sequence advances them.
 - Settings loading for messaging was extracted into `server/messaging/settings.ts` and manager notifications now live in `server/messaging/managerNotifications.ts`.
 - The messaging startup path now flushes the manager-notification outbox after channel sync so queued items also retry on boot.
 - Shared conversation helpers, manager records, manager alerts, service context and service case handling were extracted into dedicated modules to keep `service.ts` thinner.

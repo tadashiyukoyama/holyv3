@@ -50,9 +50,15 @@
 - [x] Compatibility exports for existing public messaging types preserved
 - [x] Phase 3.1 validations executed
 
+### Phase 3.2 - Contacts and identities
+
+- [x] `server/modules/messaging/contacts/` scaffold created
+- [x] Contact and identity logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the contacts facade
+- [x] Phase 3.2 validations executed
+
 ### Remaining slices
 
-- [ ] contacts and identities
 - [ ] conversations
 - [ ] messages
 - [ ] handoff and preferences

@@ -84,6 +84,12 @@ import {
   RESERVATION_DRAFT_TTL_MS,
   SERVICE_CAPTURE_DRAFT_KEY,
 } from "../modules/messaging/core";
+import {
+  ensureCustomerAndContact,
+  getConversationBundle,
+  listMessagingContacts,
+  loadContactContext,
+} from "../modules/messaging/contacts";
 import type {
   ContactPreferences,
   ManagerAlertInput,
@@ -100,6 +106,7 @@ import type {
 } from "../modules/messaging/core";
 
 export type { PublicChannelCode, MessagingChannelCode, PublicMessageInput, ManagerTaskInput, ManagerDocumentInput, ManagerAlertInput } from "../modules/messaging/core";
+export { ensureCustomerAndContact, getConversationBundle, listMessagingContacts, loadContactContext } from "../modules/messaging/contacts";
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -1285,176 +1292,6 @@ export function shouldBypassHumanHandoffForMessage(message: string, intent?: Pub
   return sector === "general" || !serviceSectorRequiresHuman(sector);
 }
 
-async function ensureCustomerAndContact(input: PublicMessageInput) {
-  const phone = normalizePhone(input.phone);
-  const externalId = input.externalId.trim();
-  const channelCode = input.channelCode;
-
-  const identity = await db
-    .select({
-      identityId: schema.messagingChannelIdentities.id,
-      contactId: schema.messagingChannelIdentities.contactId,
-      externalId: schema.messagingChannelIdentities.externalId,
-    })
-    .from(schema.messagingChannelIdentities)
-    .where(and(eq(schema.messagingChannelIdentities.channelCode, channelCode), eq(schema.messagingChannelIdentities.externalId, externalId)))
-    .limit(1);
-
-  if (identity.length) {
-    const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, identity[0].contactId)).limit(1);
-    const contact = contactRows[0];
-    if (!contact) throw new Error("contact_not_found");
-
-    const nextDisplayName = isGenericDisplayName(input.displayName) ? contact.displayName : input.displayName;
-    await db
-      .update(schema.messagingContacts)
-      .set({
-        displayName: nextDisplayName,
-        phone: phone ?? contact.phone,
-        email: input.email ?? contact.email,
-        sourceChannel: channelCode,
-        lastSeenAt: new Date(),
-        updatedAt: new Date(),
-        notes: contact.notes,
-        profile: input.metadata ?? contact.profile,
-      })
-      .where(eq(schema.messagingContacts.id, contact.id));
-
-    if (contact.customerId) {
-      await db
-        .update(schema.customers)
-        .set({
-          name: nextDisplayName,
-          phone: phone ?? null,
-          lastContactAt: new Date(),
-          lastChannel: channelCode,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.customers.id, contact.customerId));
-    }
-
-    return contact;
-  }
-
-  const existingByPhone = phone
-    ? await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.phone, phone)).limit(1)
-    : [];
-  let contact = existingByPhone[0] ?? null;
-
-  let customerId: string | null = contact?.customerId ?? null;
-  if (!customerId && phone) {
-    const customerRows = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-    const customer = customerRows[0] ?? null;
-    if (customer) {
-      customerId = customer.id;
-      await db
-        .update(schema.customers)
-        .set({
-          name: input.displayName || customer.name,
-          phone,
-          lastContactAt: new Date(),
-          lastChannel: channelCode,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.customers.id, customer.id));
-    }
-  }
-
-  if (!customerId) {
-    const customerInsert = await db
-      .insert(schema.customers)
-      .values({
-        name: isGenericDisplayName(input.displayName) ? "Visitante do site" : input.displayName,
-        company: null,
-        phone,
-        notes: `Contato criado via ${channelCode}`,
-        historySummary: `Contato criado via ${channelCode}`,
-        lastContactAt: new Date(),
-        lastChannel: channelCode,
-      })
-      .$returningId();
-    customerId = customerInsert[0]?.id ?? null;
-  }
-
-  const existingByCustomer = customerId
-    ? await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.customerId, customerId)).limit(1)
-    : [];
-  const customerContact = existingByCustomer[0] ?? null;
-  if (customerContact && (!contact || customerContact.id !== contact.id)) {
-    contact = customerContact;
-  }
-
-  if (!contact) {
-    const contactInsert = await db
-      .insert(schema.messagingContacts)
-      .values({
-        customerId,
-        contactType: "customer",
-        displayName: isGenericDisplayName(input.displayName) ? "Visitante do site" : input.displayName,
-        phone,
-        email: input.email ?? null,
-        notes: input.metadata ? JSON.stringify(input.metadata) : null,
-        profile: input.metadata ? { ...input.metadata, sourceChannel: channelCode } : null,
-        lastSeenAt: new Date(),
-        sourceChannel: channelCode,
-      })
-      .$returningId();
-    const contactId = contactInsert[0]?.id;
-    if (!contactId) throw new Error("contact_insert_failed");
-    const rows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, contactId)).limit(1);
-    contact = rows[0] ?? null;
-  } else {
-    await db
-      .update(schema.messagingContacts)
-      .set({
-        customerId,
-        displayName: isGenericDisplayName(input.displayName) ? contact.displayName : input.displayName,
-        phone,
-        email: input.email ?? contact.email,
-        notes: input.metadata ? JSON.stringify(input.metadata) : contact.notes,
-        profile: input.metadata
-          ? {
-              ...(contact.profile ?? {}),
-              ...input.metadata,
-              sourceChannel: channelCode,
-            }
-          : contact.profile,
-        lastSeenAt: new Date(),
-        sourceChannel: channelCode,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.messagingContacts.id, contact.id));
-  }
-
-  if (!contact) throw new Error("contact_not_found");
-
-  await db
-    .insert(schema.messagingChannelIdentities)
-    .values({
-      contactId: contact.id,
-      channelCode,
-      externalId,
-      externalHandle: input.displayName,
-      externalPhone: phone,
-      isPrimary: true,
-      metadata: input.metadata ?? null,
-      lastSeenAt: new Date(),
-    })
-    .onDuplicateKeyUpdate({
-      set: {
-        contactId: contact.id,
-        externalHandle: input.displayName,
-        externalPhone: phone,
-        isPrimary: true,
-        metadata: input.metadata ?? null,
-        lastSeenAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-
-  return contact;
-}
-
 async function findOrCreateConversation(
   contactId: string,
   channelCode: PublicChannelCode,
@@ -1959,27 +1796,6 @@ async function resolveOutboundDeliveryState(conversationId: string) {
     deliveryState: ready ? "sent" : "queued",
     deliveryReason: ready ? null : "channel_not_ready",
   } as const;
-}
-
-async function loadContactContext(contactId: string) {
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-  if (!contact) throw new Error("contact_not_found");
-  const customerRows = contact.customerId
-    ? await db.select().from(schema.customers).where(eq(schema.customers.id, contact.customerId)).limit(1)
-    : [];
-  const customer = customerRows[0] ?? null;
-
-  const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
-  const conversations = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(eq(schema.messagingConversations.contactId, contactId))
-    .orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt))
-    .limit(3);
-
-  return { contact, customer, identities, preferences, conversations };
 }
 
 async function loadConversationMessages(conversationId: string, limit = 8) {
@@ -3111,27 +2927,6 @@ export async function upsertInstagramChannelConfig(input: { config: Record<strin
   return rows[0] ?? null;
 }
 
-export async function listMessagingContacts(limit = 50, q?: string) {
-  const query = q?.trim();
-  if (query) {
-    return db
-      .select()
-      .from(schema.messagingContacts)
-      .where(
-        or(
-          like(schema.messagingContacts.displayName, `%${query}%`),
-          like(schema.messagingContacts.phone, `%${query}%`),
-          like(schema.messagingContacts.email, `%${query}%`),
-          like(schema.messagingContacts.notes, `%${query}%`)
-        )
-      )
-      .orderBy(desc(schema.messagingContacts.updatedAt))
-      .limit(limit);
-  }
-
-  return db.select().from(schema.messagingContacts).orderBy(desc(schema.messagingContacts.updatedAt)).limit(limit);
-}
-
 export async function listMessagingConversations(limit = 50, filters?: { channelCode?: MessagingChannelCode; status?: string; q?: string }) {
   const query = filters?.q?.trim();
   const channelCode = filters?.channelCode;
@@ -3233,21 +3028,6 @@ export async function listManagerDocuments(limit = 20) {
 
 export async function listManagerContacts(limit = 20) {
   return db.select().from(schema.managerContacts).orderBy(desc(schema.managerContacts.updatedAt)).limit(limit);
-}
-
-export async function getConversationBundle(conversationId: string) {
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (!conversation) return null;
-
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, conversation.contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-  const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, conversation.contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, conversation.contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
-  const messages = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.conversationId, conversation.id)).orderBy(schema.messagingMessages.createdAt);
-  const alerts = await db.select().from(schema.messagingAlerts).where(eq(schema.messagingAlerts.conversationId, conversation.id)).orderBy(desc(schema.messagingAlerts.createdAt));
-
-  return { conversation, contact, identities, preferences, messages, alerts };
 }
 
 export async function ingestPublicMessage(input: PublicMessageInput) {

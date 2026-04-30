@@ -3,9 +3,10 @@
 This matrix links the Inventory Master to the target module plan.
 It is the annex citation map that future PRs must use.
 
-## Phase 3.1 status
+## Phase 3.2 status
 
 - Shared messaging types and contracts now live in `server/modules/messaging/core/`.
+- Shared contact and identity ownership now live in `server/modules/messaging/contacts/`.
 - Existing callers still resolve the public messaging symbols through `server/messaging/service.ts` while the split stays incremental.
 
 ## Annex legend
@@ -34,7 +35,7 @@ It is the annex citation map that future PRs must use.
 | Clientes / CRM | `customers` | CRM and reservation linkage | `A`, `B`, `C`, `D`, `F`, `G` | Preserve search and customer capture |
 | Eventos | `events` | event routes and panels | `A`, `C`, `E`, `F`, `G` | Preserve event CRUD and public relation |
 | Cupons | `coupons` | coupon routes and policy | `A`, `C`, `E`, `F`, `G` | Preserve birthday and promo rules |
-| Central de atendimento | `messaging-core` | `server/messaging/service.ts`, `server/modules/messaging/core/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime and the new core types/contracts facade |
+| Central de atendimento | `messaging-core + contacts` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution and the new facade split |
 | Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
 | WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
 | Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |
