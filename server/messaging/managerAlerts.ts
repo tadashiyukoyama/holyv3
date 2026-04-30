@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "../db";
 import { notifyTelegramManager } from "./managerNotifications";
 import { hasTelegramSource } from "./managerRecords";
-import { buildTelegramExecutiveText, formatExecutiveChannelLabel, formatExecutiveSeverityLabel } from "./telegramExecutiveFormat";
 import type { ManagerAlertInput } from "./service";
+import { buildAlertRelayTelegramMessage } from "../modules/channels/telegram-manager/alerts";
 
 async function resolveMessagingContactId(contactId?: string | null) {
   if (!contactId) return null;
@@ -37,42 +37,9 @@ export async function createTelegramAlert(input: ManagerAlertInput) {
   if (!id) throw new Error("alert_insert_failed");
   const rows = await db.select().from(schema.messagingAlerts).where(eq(schema.messagingAlerts.id, id)).limit(1);
   if ((input.deliveryChannel ?? "telegram") === "telegram" && !hasTelegramSource(input.payload)) {
-    await notifyTelegramManager(buildAlertRelayTelegramMessage(input));
+    await notifyTelegramManager(buildAlertRelayTelegramMessage({ ...input, payload: input.payload ?? null }));
   }
   return rows[0] ?? null;
-}
-
-function isStructuredExecutiveMessage(message: string) {
-  return /\n[A-Za-zÀ-ÿ][^:\n]{1,24}\s*:\s+/.test(message);
-}
-
-function formatAlertTypeLabel(alertType: string) {
-  return alertType
-    .trim()
-    .replace(/_/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/\b\w/g, char => char.toUpperCase());
-}
-
-function readPayloadText(payload: Record<string, unknown> | null | undefined, key: string) {
-  const value = payload?.[key];
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-export function buildAlertRelayTelegramMessage(input: Pick<ManagerAlertInput, "alertType" | "severity" | "title" | "message" | "deliveryChannel" | "payload">) {
-  const message = input.message.trim();
-  if (isStructuredExecutiveMessage(message)) return message;
-
-  return buildTelegramExecutiveText(input.title, [
-    ["Categoria", formatAlertTypeLabel(input.alertType)],
-    ["Severidade", formatExecutiveSeverityLabel(input.severity ?? "info")],
-    ["Nome", readPayloadText(input.payload, "contactName")],
-    ["Telefone", readPayloadText(input.payload, "phone") ?? readPayloadText(input.payload, "customerPhone")],
-    ["Empresa", readPayloadText(input.payload, "company")],
-    ["Canal", formatExecutiveChannelLabel(readPayloadText(input.payload, "channelCode") ?? input.deliveryChannel ?? "telegram")],
-    ["Setor", readPayloadText(input.payload, "sector")],
-    ["Resumo", message],
-  ]);
 }
 
 export async function createTelegramAlertSafe(input: ManagerAlertInput) {
@@ -84,3 +51,5 @@ export async function createTelegramAlertSafe(input: ManagerAlertInput) {
     return null;
   }
 }
+
+export { buildAlertRelayTelegramMessage } from "../modules/channels/telegram-manager/alerts";

@@ -21,7 +21,7 @@
 | Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
 | WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
 | Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |
-| Telegram gerencial | `telegram-manager` | `server/messaging/telegramAssistant.ts`, `server/modules/channels/telegram-manager/formatting/`, `/menu-real/telegram/*` | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve manager approvals, alerts, media and the first safe formatting extraction while the facade keeps orchestration compatibility |
+| Telegram gerencial | `telegram-manager` | `server/messaging/telegramAssistant.ts`, `server/modules/channels/telegram-manager/formatting/`, `server/modules/channels/telegram-manager/alerts/`, `/menu-real/telegram/*` | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve manager approvals, alerts, media and the extracted alert/notification boundary while the facade keeps orchestration compatibility |
 | Site chat | `site-chat` | public chat bridge and site flow | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `J` | Preserve public chat and routing |
 | IA publica / concierge | `ai-concierge` | reply composer and AI routing | `A`, `B`, `D`, `E`, `F`, `G`, `J` | Preserve governed AI and handoff |
 | Suporte interno | `support-agent` | `/api/support/*` and support UI | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve tools, scan and approvals |

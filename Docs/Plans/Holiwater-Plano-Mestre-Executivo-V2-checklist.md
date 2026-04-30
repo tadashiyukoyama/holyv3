@@ -88,7 +88,15 @@
 - [x] `server/modules/channels/telegram-manager/formatting/` extraido com helpers puras
 - [x] `server/messaging/telegramAssistant.ts` agora importa formatting do novo modulo
 - [x] Phase 4.1 validations executed
-- [ ] Assistant, approvals, alerts, tasks, documents, media, reports and webhook remain pending
+- [x] Phase 4.1 left alerts pending for the next slice
+
+### Phase 4.2 - Alerts and manager notifications
+
+- [x] `server/modules/channels/telegram-manager/alerts/` scaffold criado
+- [x] Alert relay and inbox formatting moved to `server/modules/channels/telegram-manager/alerts/`
+- [x] `server/messaging/telegramAssistant.ts` now imports alert helpers from the new module
+- [x] Phase 4.2 validations executed
+- [ ] Assistant, approvals, tasks, documents, media, reports and webhook remain pending
 
 ## Stop point
 

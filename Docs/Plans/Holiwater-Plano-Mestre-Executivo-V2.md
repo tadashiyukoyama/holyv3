@@ -540,6 +540,7 @@ O arquivo antigo deve virar fachada temporaria ou ser removido.
 
 - Fase 4 iniciada no branch `refactor/telegram-manager-decomposition`
 - Fatia 4.1 concluida: helpers puras de formatting extraidas para `server/modules/channels/telegram-manager/formatting/`
+- Fatia 4.2 concluida: alertas gerenciais e notificacoes extraidos para `server/modules/channels/telegram-manager/alerts/`
 - `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador para as proximas fatias seguras
 
 #### Objetivo
@@ -595,6 +596,44 @@ Telegram e:
 - midia continua roteavel
 - arquivo gigante reduzido
 - nenhuma expansao de feature
+
+#### 4.2 - Alerts and manager notifications
+
+##### Objetivo
+
+Extrair alertas gerenciais e notificacoes Telegram para um modulo dedicado sem alterar payloads, contratos ou formatação publica.
+
+##### O que muda
+
+Relay de alertas, texto executivo de notificacao e resumos de alerta do inbox passam para `server/modules/channels/telegram-manager/alerts/`.
+
+##### Como testar
+
+Rodar os testes de Telegram, manager alerts e manager notifications, incluindo os novos testes de formatacao de alertas.
+
+##### Como validar
+
+Confirmar que os alertas grandes, de capacidade, de conhecimento incerto, de reclamacao urgente e comerciais continuam aparecendo com a mesma forma executiva e que `telegramAssistant.ts` ficou menor.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a nova fronteira de alertas Telegram e a manutencao da compatibilidade via facade.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, alertas extraidos e compatibilidade preservada.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao dos alertas gerenciais, da severidade/prioridade, do relay para Telegram, dos resumos executivos e da auditoriabilidade existente.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se algum alerta inventariado perder severidade, prioridade, relay, auditoria ou aparencia executiva.
 
 ### Fase 5 - Modularizar tables
 

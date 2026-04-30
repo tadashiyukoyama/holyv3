@@ -51,6 +51,7 @@ import {
   previewTelegramText,
   telegramLabelsMatch,
 } from "../modules/channels/telegram-manager/formatting";
+import { buildTelegramAlertsInboxReport, buildTelegramExecutiveAlertList } from "../modules/channels/telegram-manager/alerts";
 import { getTelegramActionGovernance, redactSensitiveText, redactSensitiveValue } from "@shared/aiGovernance";
 
 export { telegramLabelsMatch };
@@ -854,28 +855,7 @@ async function buildTelegramExecutiveInboxReport(chatId: string) {
       : "• Nenhuma tarefa aberta",
     "",
     "<b>Alertas abertos</b>",
-    alerts.length
-      ? alerts.map(alert => `• ${escapeHtml(alert.title)}${alert.severity ? ` | ${escapeHtml(alert.severity)}` : ""}`).join("\n")
-      : "• Nenhum alerta aberto",
-  ];
-
-  return lines.join("\n");
-}
-
-async function buildTelegramAlertsInboxReport() {
-  const alerts = await db
-    .select()
-    .from(schema.messagingAlerts)
-    .where(eq(schema.messagingAlerts.status, "open"))
-    .orderBy(desc(schema.messagingAlerts.createdAt))
-    .limit(8);
-
-  const lines = [
-    "<b>🔔 Alertas operacionais</b>",
-    "",
-    alerts.length
-      ? alerts.map(alert => `• ${escapeHtml(alert.title)}\n  ${escapeHtml(alert.message)}${alert.severity ? `\n  Severidade: ${escapeHtml(alert.severity)}` : ""}`).join("\n\n")
-      : "• Nenhum alerta aberto no momento",
+    buildTelegramExecutiveAlertList(alerts),
   ];
 
   return lines.join("\n");
@@ -2740,12 +2720,7 @@ async function buildDailyReport(chatId: string, reportDate?: string | null) {
       : "• Nenhum horario especial ativo",
     "",
     `<b>🚨 Alertas abertos</b>`,
-    alerts.length
-      ? alerts
-          .slice(0, 6)
-          .map(alert => `• ${alert.title} | ${alert.severity}`)
-          .join("\n")
-      : "• Nenhum alerta aberto",
+    buildTelegramExecutiveAlertList(alerts.slice(0, 6)),
     "",
     `<b>🪑 Fila de espera</b>`,
     waitlist.length
