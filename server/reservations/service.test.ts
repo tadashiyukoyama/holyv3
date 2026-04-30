@@ -57,7 +57,12 @@ vi.mock("../db", () => ({
   schema,
 }));
 
-vi.mock("./rules", () => rulesMock);
+vi.mock("../modules/reservations/rules", () => rulesMock);
+vi.mock("../modules/reservations/capacity", () => ({
+  getRoomCapacityAvailability: rulesMock.getRoomCapacityAvailability,
+  getTableAvailability: vi.fn(),
+  pickBestTable: rulesMock.pickBestTable,
+}));
 
 vi.mock("../messaging/service", () => ({
   createTelegramAlertSafe: alertMock,

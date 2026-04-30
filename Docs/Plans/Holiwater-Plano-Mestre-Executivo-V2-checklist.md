@@ -213,6 +213,18 @@
 - [x] Stop after Phase 6.1
 - [x] Do not advance to Phase 6.2 without Architect approval
 
+### Phase 6.2 - Rules and capacity
+
+- [x] `server/modules/reservations/rules.ts` created for operating-hours and reservation rules
+- [x] `server/modules/reservations/capacity.ts` created for availability and capacity
+- [x] `server/modules/reservations/service.ts` now consumes the new rules/capacity boundaries
+- [x] `server/modules/reservations/routes.ts` now consumes the new rules/capacity boundaries
+- [x] `server/reservations/rules.ts` now re-exports the module rules and capacity boundaries
+- [x] Phase 6.2 validations executed
+
+- [x] Stop after Phase 6.2
+- [x] Do not advance to Phase 6.3 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

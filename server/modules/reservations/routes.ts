@@ -4,8 +4,8 @@ import { z } from "zod";
 import { requirePermission } from "../../auth/permissions";
 import { db, schema } from "../../db";
 import { createTelegramAlertSafe } from "../../messaging/service";
+import { getTableAvailability } from "./capacity";
 import {
-  getTableAvailability,
   isReservationEndingWithinOperatingHours,
   isWithinOperatingHours,
   loadReservationEffectiveMinutes,
@@ -13,7 +13,7 @@ import {
   ReservationSlotBusyError,
   upsertReservationCustomer,
   withReservationDayLock,
-} from "../../reservations/rules";
+} from "./rules";
 import { createWaitlistRecord, loadWaitlistById, loadWaitlistByReservationReference } from "../../waitlist/service";
 import {
   ReservationCreateInputSchema,

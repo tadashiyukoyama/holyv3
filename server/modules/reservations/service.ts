@@ -5,8 +5,8 @@ import { db, schema } from "../../db";
 import { createTelegramAlertSafe } from "../../messaging/service";
 import { getHouseByKey } from "../../messaging/houseDirectory";
 import { enqueueReservationRemindersForReservation } from "../../messaging/reservationReminders";
+import { getRoomCapacityAvailability } from "./capacity";
 import {
-  getRoomCapacityAvailability,
   isReservationEndingWithinOperatingHours,
   isSCSReservationDateAllowed,
   isWithinOperatingHours,
@@ -15,7 +15,7 @@ import {
   ReservationSlotBusyError,
   upsertReservationCustomer,
   withReservationDayLock,
-} from "../../reservations/rules";
+} from "./rules";
 import { isReservableHouseKey, resolveReservationRoomId } from "../../reservations/rooms";
 import { ReservationSource, type ReservationCreateInput } from "./schemas";
 import { getDiningRoomById, getReservationById, joinNotes, loadBooleanSetting } from "./repository";

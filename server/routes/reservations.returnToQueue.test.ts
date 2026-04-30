@@ -35,7 +35,12 @@ vi.mock("../messaging/service", () => ({
   createTelegramAlertSafe: alertMock,
 }));
 
-vi.mock("../reservations/rules", () => rulesMock);
+vi.mock("../modules/reservations/rules", () => rulesMock);
+vi.mock("../modules/reservations/capacity", () => ({
+  getTableAvailability: rulesMock.getTableAvailability,
+  getRoomCapacityAvailability: vi.fn(),
+  pickBestTable: vi.fn(),
+}));
 
 vi.mock("../reservations/service", () => ({
   ReservationCreateInputSchema: z.object({}).passthrough(),

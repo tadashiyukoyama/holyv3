@@ -9,7 +9,12 @@ Phase 6.1:
 - service
 - routes
 
-Legacy rules/capacity/check-in/return-to-queue/cancel flow remains in `server/reservations/*` for later slices.
+Phase 6.2:
+
+- rules
+- capacity
+
+Legacy check-in/return-to-queue/cancel flow remains in `server/reservations/*` for later slices.
 
 Annexes covered:
 

@@ -1067,6 +1067,48 @@ Provar preservacao de criar, editar, cancelar, apagar, check-in, retornar para f
 
 Bloqueia se a fachada perder compatibilidade, se os payloads mudarem, se alguma capacidade inventariada sumir ou se a fase tentar avançar para rules/capacity/check-in/cancel sem validar a fronteira basica.
 
+#### Fase 6.2 - rules/capacity
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Extrair as regras de reserva e o calculo de capacidade para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/rules.ts` passa a concentrar horario, bloqueio por unidade, SCS dias permitidos, lock/concurrency e upsert de cliente, enquanto `server/modules/reservations/capacity.ts` passa a concentrar disponibilidade, seats e escolha de mesa. As fachadas legadas continuam por compatibilidade.
+
+##### Como testar
+
+Rodar os testes de regras, capacidade, reservations e as rotas que dependem de horario, capacidade, bloqueio por unidade e conflitos.
+
+##### Como validar
+
+Confirmar que horario, bloqueio, capacidade, conflitos e contratos de tables, waitlist, customers e settings continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.2 extraiu as regras e a capacidade para `server/modules/reservations/rules.ts` e `server/modules/reservations/capacity.ts`, mantendo as fachadas legadas por compatibilidade.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` consumindo as novas fronteiras, regras e capacidade preservadas e rotas/payloads iguais.
+
+##### Relatorio de Paridade do Inventario
+
+Provar que regras de horario, abertura/fechamento, duracao, bloqueio por unidade, SCS dias permitidos, disponibilidade, conflito, capacidade e compatibilidade com mesas, fila, customers e settings seguem preservados.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se o calculo de horario/capacidade mudar comportamento, se alguma regra inventariada sumir, se as fachadas perderem compatibilidade ou se a fase tentar avancar para check-in/cancel sem validar a fronteira de rules/capacity.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch
