@@ -336,6 +336,16 @@
 - [x] Stop after Phase 7
 - [x] Do not advance to Phase 8 without Architect approval
 
+## Fase 8.0 - Functional Flow Parity Matrix + proposta objetiva da Fase 8
+
+- [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` criado
+- [x] Proposta objetiva da Fase 8 registrada no plano mestre
+- [x] 40 fluxos obrigatorios mapeados com capacidade, modulos, rotas, tabelas, UI, testes, smoke, status, fase, risco e criterio do Guardiao
+- [x] Fase 8 continua bloqueada ate aprovacao do Arquiteto/Guardiao
+
+- [x] Stop after Phase 8.0
+- [x] Do not advance to Phase 8 without Architect/Guardiao approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

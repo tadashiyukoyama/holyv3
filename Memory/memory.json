@@ -765,5 +765,11 @@
                                                 "scope":  "waitlist/assign final closure, rollback consistency proof, facade closure and parity report",
                                                 "notes":  "Assign now carries rollback and consistency guards in the service layer, the transaction boundary is covered by a dedicated unit test, and the waitlist/assign facades remain explicit for compatibility.",
                                                 "result":  "Phase 7 closed with transactional assign proof, parity report published and no change to routes, payloads, deploy, VPS, banco or migrations."
+                                            },
+    "functional_flow_parity_pre_gate_2026_04_30":  {
+                                                       "status":  "completed",
+                                                       "scope":  "docs-only pre-gate before settings modularization, covering the required functional-flow parity matrix and the Phase 8 proposal",
+                                                       "notes":  "PR #25 was merged and Phase 7 was formally closed; the new matrix documents the 40 mandatory flows, and Phase 8 remains blocked until Architect/Guardiao approval.",
+                                                       "result":  "Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md was created, the Phase 8 proposal was recorded, and no product code, bank, migration, deploy or VPS work was started."
                                             }
 }
