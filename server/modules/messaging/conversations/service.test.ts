@@ -7,7 +7,6 @@ const {
   findConversationByIdMock,
   listMessagingConversationsRepositoryMock,
   loadConversationBundleMock,
-  loadConversationMessagesRepositoryMock,
   loadConversationRotationReservationMock,
   mergeConversationMetadataRepositoryMock,
   updateConversationRepositoryMock,
@@ -20,7 +19,6 @@ const {
     findConversationByIdMock: vi.fn(),
     listMessagingConversationsRepositoryMock: vi.fn(),
     loadConversationBundleMock: vi.fn(),
-    loadConversationMessagesRepositoryMock: vi.fn(),
     loadConversationRotationReservationMock: vi.fn(),
     mergeConversationMetadataRepositoryMock: vi.fn(),
     updateConversationRepositoryMock: vi.fn(),
@@ -57,13 +55,12 @@ vi.mock("./repository", () => ({
   findConversationById: findConversationByIdMock,
   listMessagingConversations: listMessagingConversationsRepositoryMock,
   loadConversationBundle: loadConversationBundleMock,
-  loadConversationMessages: loadConversationMessagesRepositoryMock,
   loadConversationRotationReservation: loadConversationRotationReservationMock,
   mergeConversationMetadata: mergeConversationMetadataRepositoryMock,
   updateConversation: updateConversationRepositoryMock,
 }));
 
-const { findOrCreateConversation, listMessagingConversations, updateConversationStatus, mergeConversationMetadata, loadConversationMessages, getConversationBundle } = await import("./service");
+const { findOrCreateConversation, listMessagingConversations, updateConversationStatus, mergeConversationMetadata, getConversationBundle } = await import("./service");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -155,12 +152,10 @@ describe("conversation service", () => {
 
   it("keeps the conversation read helpers as thin facades", async () => {
     listMessagingConversationsRepositoryMock.mockResolvedValueOnce([{ id: "conversation-1" }]);
-    loadConversationMessagesRepositoryMock.mockResolvedValueOnce([{ id: "message-1" }]);
     mergeConversationMetadataRepositoryMock.mockResolvedValueOnce({ foo: "bar" });
     loadConversationBundleMock.mockResolvedValueOnce({ conversation: { id: "conversation-1" }, contact: null, identities: [], preferences: [], messages: [], alerts: [] });
 
     await expect(listMessagingConversations(50, { q: "mesa" })).resolves.toEqual([{ id: "conversation-1" }]);
-    await expect(loadConversationMessages("conversation-1", 8)).resolves.toEqual([{ id: "message-1" }]);
     await expect(mergeConversationMetadata("conversation-1", { foo: "bar" })).resolves.toEqual({ foo: "bar" });
     await expect(getConversationBundle("conversation-1")).resolves.toEqual({ conversation: { id: "conversation-1" }, contact: null, identities: [], preferences: [], messages: [], alerts: [] });
   });

@@ -93,12 +93,24 @@ import {
   findOrCreateConversation,
   getConversationBundle,
   listMessagingConversations,
-  loadConversationMessages,
   mergeConversationMetadata,
   emitConversationSnapshot,
   resolveConversationPublicSessionId,
   updateConversationStatus,
 } from "../modules/messaging/conversations";
+import {
+  appendMessage,
+  isDuplicateMessageError,
+  isSyntheticTestOutboundPayload,
+  getOutboundMessageRetryState,
+  loadConversationMessages,
+  loadMessageByExternalId,
+  loadMessageById,
+  recordPublicOutboundMessage as persistPublicOutboundMessage,
+  retryPublicOutboundMessage as persistRetryPublicOutboundMessage,
+  stripDeliveryMetadata,
+} from "../modules/messaging/messages";
+import type { MessageDeliveryContext } from "../modules/messaging/messages";
 import type {
   ContactPreferences,
   ManagerAlertInput,
@@ -125,11 +137,18 @@ export {
   findOrCreateConversation,
   getConversationBundle,
   listMessagingConversations,
-  loadConversationMessages,
   mergeConversationMetadata,
   resolveConversationPublicSessionId,
   updateConversationStatus,
 } from "../modules/messaging/conversations";
+export {
+  appendMessage,
+  isDuplicateMessageError,
+  isSyntheticTestOutboundPayload,
+  loadConversationMessages,
+  loadMessageByExternalId,
+  loadMessageById,
+} from "../modules/messaging/messages";
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -717,22 +736,6 @@ async function emitHandoffRequestedEvent(params: {
   });
 }
 
-async function emitDeliveryChangedEvent(params: {
-  conversationId: string;
-  contactId: string;
-  channelCode: PublicChannelCode;
-  messageId: string;
-  deliveryState: string;
-  deliveryProvider: string | null;
-  deliveryReason: string | null;
-  publicSessionId: string | null;
-}) {
-  emitRealtimeEvent(REALTIME_EVENTS.deliveryChanged, {
-    ...createRealtimeEnvelope("central"),
-    ...params,
-  });
-}
-
 function buildNameFirstPrompt(contactName: string, language: "pt" | "en" = "pt") {
   if (isGenericDisplayName(contactName)) {
     return language === "en"
@@ -1267,114 +1270,6 @@ export function shouldBypassHumanHandoffForMessage(message: string, intent?: Pub
   return sector === "general" || !serviceSectorRequiresHuman(sector);
 }
 
-async function loadMessageByExternalId(externalMessageId: string) {
-  const normalizedExternalId = externalMessageId.trim();
-  if (!normalizedExternalId) return null;
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.externalMessageId, normalizedExternalId))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export function isDuplicateMessageError(error: unknown, depth = 0): boolean {
-  if (!error || depth > 4) return false;
-  if (typeof error !== "object") return false;
-  const candidate = error as {
-    code?: unknown;
-    errno?: unknown;
-    cause?: unknown;
-    message?: unknown;
-    sqlMessage?: unknown;
-  };
-  if (candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062) return true;
-  const message = `${typeof candidate.message === "string" ? candidate.message : ""} ${typeof candidate.sqlMessage === "string" ? candidate.sqlMessage : ""}`;
-  if (message.includes("Duplicate entry") || message.includes("ER_DUP_ENTRY")) return true;
-  return isDuplicateMessageError(candidate.cause, depth + 1);
-}
-
-async function appendMessage(params: {
-  conversationId: string;
-  direction: "inbound" | "outbound" | "internal";
-  role: string;
-  content: string;
-  payload?: Record<string, unknown> | null;
-  externalMessageId?: string | null;
-  status?: string;
-  realtimeSource?: RealtimeSource;
-  publicSessionId?: string | null;
-}) {
-  const externalMessageId = params.externalMessageId?.trim() ?? null;
-
-  try {
-    const inserted = await db
-      .insert(schema.messagingMessages)
-      .values({
-        conversationId: params.conversationId,
-        direction: params.direction,
-        role: params.role,
-        externalMessageId,
-        content: params.content,
-        payload: params.payload ?? null,
-        status: params.status ?? (params.direction === "outbound" ? "sent" : "received"),
-      })
-      .$returningId();
-
-    const messageId = inserted[0]?.id;
-    if (!messageId) throw new Error("message_insert_failed");
-    const rows = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.id, messageId)).limit(1);
-    const message = rows[0] ?? null;
-    if (!message) throw new Error("message_not_found");
-
-    const now = new Date();
-    const updatePayload: Record<string, unknown> = { lastMessageAt: now, updatedAt: now };
-    if (params.direction === "inbound") updatePayload.lastIncomingAt = now;
-    if (params.direction === "outbound") updatePayload.lastOutgoingAt = now;
-    await db.update(schema.messagingConversations).set(updatePayload).where(eq(schema.messagingConversations.id, params.conversationId));
-
-    const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, params.conversationId)).limit(1);
-    const conversation = conversationRows[0] ?? null;
-    const publicSessionId = params.publicSessionId ? getPublicSessionId(conversation?.metadata ?? null) : null;
-    const source = params.realtimeSource ?? "system";
-
-    if (conversation) {
-      emitRealtimeEvent(REALTIME_EVENTS.messageCreated, {
-        ...createRealtimeEnvelope(source),
-        conversationId: conversation.id,
-        contactId: conversation.contactId,
-        channelCode: conversation.channelCode,
-        messageId: message.id,
-        direction: message.direction as "inbound" | "outbound" | "internal",
-        role: message.role,
-        content: message.content,
-        status: message.status,
-        externalMessageId: message.externalMessageId ?? null,
-        publicSessionId,
-      });
-
-      emitRealtimeEvent(REALTIME_EVENTS.conversationUpdated, {
-        ...createRealtimeEnvelope(source),
-        conversationId: conversation.id,
-        contactId: conversation.contactId,
-        channelCode: conversation.channelCode,
-        status: conversation.status,
-        summary: conversation.summary,
-        reservationId: conversation.reservationId ?? null,
-        publicSessionId,
-      });
-    }
-
-    return message;
-  } catch (error) {
-    if (externalMessageId && isDuplicateMessageError(error)) {
-      const existing = await loadMessageByExternalId(externalMessageId);
-      if (existing) return existing;
-    }
-    throw error;
-  }
-}
-
 function getRequiredOutboundConfigKeys(channelCode: PublicChannelCode, config?: Record<string, unknown> | null) {
   switch (channelCode) {
     case "whatsapp":
@@ -1727,88 +1622,6 @@ export async function syncTelegramWebhookFromSettings(settingsInput?: Record<str
     });
     return { status: "failed" as const, reason: error instanceof Error ? error.message : String(error) };
   }
-}
-
-async function loadMessageById(messageId: string) {
-  const normalizedMessageId = messageId.trim();
-  if (!normalizedMessageId) return null;
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.id, normalizedMessageId))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-function stripDeliveryMetadata(payload?: Record<string, unknown> | null) {
-  if (!payload) return null;
-  const next = { ...payload };
-  delete next.deliveryState;
-  delete next.deliveryProvider;
-  delete next.deliveryReason;
-  delete next.deliveryAck;
-  delete next.deliveryProviderError;
-  delete next.deliveryRetryNextAvailableAt;
-  delete next.deliveryRetryBackoffMs;
-  delete next.deliveryPermanentFailure;
-  delete next.deliveryRetriedAt;
-  delete next.deliveryRetryCount;
-  delete next.retryOfMessageId;
-  return next;
-}
-
-function isSyntheticTestOutboundPayload(payload?: Record<string, unknown> | null) {
-  const source = typeof payload?.source === "string" ? payload.source.trim() : "";
-  return source === "whatsapp_test" || payload?.synthetic === true;
-}
-
-const OUTBOUND_RETRY_BASE_BACKOFF_MS = 60_000;
-const OUTBOUND_RETRY_MAX_BACKOFF_MS = 15 * 60_000;
-const OUTBOUND_RETRY_MAX_ATTEMPTS = 5;
-
-function readDeliveryRetryCount(payload?: Record<string, unknown> | null) {
-  const raw = payload?.deliveryRetryCount;
-  const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : 0;
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-}
-
-function isTransientDeliveryFailure(reason: string | null) {
-  if (!reason) return false;
-  if (reason === "transport_unreachable") return true;
-  const match = reason.match(/^transport_http_(\d{3})$/);
-  if (!match) return false;
-  const status = Number(match[1]);
-  return status === 429 || status >= 500;
-}
-
-function isRetryableOutboundStatus(status: unknown) {
-  const normalized = `${status ?? ""}`.trim().toLowerCase();
-  return normalized === "failed" || normalized === "queued";
-}
-
-function buildRetryBackoffMetadata(params: {
-  deliveryState: string;
-  deliveryReason: string | null;
-  retryCount: number;
-  now: Date;
-}) {
-  if (!isRetryableOutboundStatus(params.deliveryState)) return {};
-  const transient = isTransientDeliveryFailure(params.deliveryReason);
-  if (!transient) {
-    return {
-      deliveryPermanentFailure: true,
-    };
-  }
-
-  const backoffMs = Math.min(
-    OUTBOUND_RETRY_BASE_BACKOFF_MS * 2 ** Math.max(0, params.retryCount - 1),
-    OUTBOUND_RETRY_MAX_BACKOFF_MS
-  );
-  return {
-    deliveryRetryBackoffMs: backoffMs,
-    deliveryRetryNextAvailableAt: new Date(params.now.getTime() + backoffMs).toISOString(),
-    deliveryPermanentFailure: false,
-  };
 }
 
 type WaitlistReplyDecision = "accept" | "decline" | "unknown";
@@ -2984,50 +2797,14 @@ export async function recordPublicOutboundMessage(input: {
         content: input.content,
         payload: input.payload ?? null,
       });
-  const payload = {
-    ...(input.payload ?? {}),
-    channelCode: delivery.conversation.channelCode,
-    deliveryState: transport.deliveryState,
-    deliveryProvider: transport.deliveryProvider,
-    deliveryReason: transport.deliveryReason,
-    deliveryAck: transport.transportAck,
-    deliveryProviderError: transport.providerError,
-    deliveryRetryCount: 0,
-    ...buildRetryBackoffMetadata({
-      deliveryState: transport.deliveryState,
-      deliveryReason: transport.deliveryReason,
-      retryCount: 1,
-      now: new Date(),
-    }),
-  };
-
-  const message = await appendMessage({
+  return persistPublicOutboundMessage({
     conversationId: input.conversationId,
-    direction: "outbound",
-    role: "restaurant",
     content: input.content,
-    payload,
+    payload: input.payload ?? null,
     externalMessageId,
-    status: transport.deliveryState,
-    realtimeSource: "central",
-    publicSessionId: delivery.publicSessionId,
+    delivery: delivery as MessageDeliveryContext,
+    transport,
   });
-
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, input.conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (conversation) {
-    await emitDeliveryChangedEvent({
-      conversationId: conversation.id,
-      contactId: conversation.contactId,
-      channelCode: conversation.channelCode as PublicChannelCode,
-      messageId: message.id,
-      deliveryState: transport.deliveryState,
-      deliveryProvider: transport.deliveryProvider,
-      deliveryReason: transport.deliveryReason,
-      publicSessionId: getPublicSessionId(conversation.metadata ?? null),
-    });
-  }
-  return message;
 }
 
 export async function sendPublicOutboundMessage(input: {
@@ -3142,26 +2919,13 @@ export async function sendPublicOutboundMessage(input: {
 export async function retryPublicOutboundMessage(input: { messageId: string }) {
   const existing = await loadMessageById(input.messageId);
   if (!existing) throw new Error("message_not_found");
-  if (existing.direction !== "outbound" || existing.role !== "restaurant") {
-    throw new Error("message_not_retryable");
-  }
-  if (!isRetryableOutboundStatus(existing.status)) {
-    throw new Error("message_not_retryable");
-  }
-
-  const existingPayload = existing.payload as Record<string, unknown> | null;
-  const retryCount = readDeliveryRetryCount(existingPayload);
-  if (retryCount >= OUTBOUND_RETRY_MAX_ATTEMPTS) {
+  const retryState = getOutboundMessageRetryState(existing);
+  if (retryState.retryCount >= retryState.maxAttempts) {
     throw new Error("message_retry_limit_reached");
   }
 
-  const nextAvailableAtRaw = existingPayload?.deliveryRetryNextAvailableAt;
-  const nextAvailableAt =
-    typeof nextAvailableAtRaw === "string" && nextAvailableAtRaw.trim()
-      ? new Date(nextAvailableAtRaw)
-      : null;
   const now = new Date();
-  if (nextAvailableAt && !Number.isNaN(nextAvailableAt.getTime()) && nextAvailableAt.getTime() > now.getTime()) {
+  if (retryState.nextAvailableAt && !Number.isNaN(retryState.nextAvailableAt.getTime()) && retryState.nextAvailableAt.getTime() > now.getTime()) {
     throw new Error("message_retry_backoff_active");
   }
 
@@ -3178,53 +2942,11 @@ export async function retryPublicOutboundMessage(input: { messageId: string }) {
     content: existing.content,
     payload: stripDeliveryMetadata(existing.payload) ?? null,
   });
-
-  const payload = {
-    ...(stripDeliveryMetadata(existing.payload) ?? {}),
-    channelCode: delivery.conversation.channelCode,
-    deliveryState: transport.deliveryState,
-    deliveryProvider: transport.deliveryProvider,
-    deliveryReason: transport.deliveryReason,
-    deliveryAck: transport.transportAck,
-    deliveryProviderError: transport.providerError,
-    deliveryRetriedAt: now.toISOString(),
-    deliveryRetryCount: retryCount + 1,
-    retryOfMessageId: existing.id,
-    ...buildRetryBackoffMetadata({
-      deliveryState: transport.deliveryState,
-      deliveryReason: transport.deliveryReason,
-      retryCount: retryCount + 1,
-      now,
-    }),
-  };
-
-  await db
-    .update(schema.messagingMessages)
-    .set({
-      status: transport.deliveryState,
-      payload,
-    })
-    .where(eq(schema.messagingMessages.id, existing.id));
-
-  const updated = await loadMessageById(existing.id);
-  if (!updated) throw new Error("message_not_found");
-
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, updated.conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (conversation) {
-    await emitDeliveryChangedEvent({
-      conversationId: conversation.id,
-      contactId: conversation.contactId,
-      channelCode: conversation.channelCode as PublicChannelCode,
-      messageId: updated.id,
-      deliveryState: transport.deliveryState,
-      deliveryProvider: transport.deliveryProvider,
-      deliveryReason: transport.deliveryReason,
-      publicSessionId: getPublicSessionId(conversation.metadata ?? null),
-    });
-  }
-
-  return updated;
+  return persistRetryPublicOutboundMessage({
+    existing,
+    delivery: delivery as MessageDeliveryContext,
+    transport,
+  });
 }
 
 export async function createTelegramTask(input: ManagerTaskInput) {

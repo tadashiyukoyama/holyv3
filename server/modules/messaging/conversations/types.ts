@@ -6,9 +6,9 @@ import type {
   MessagingContactRow,
   MessagingPreferenceRow,
 } from "../contacts/types";
+import type { MessagingMessageRow } from "../messages/types";
 
 export type ConversationRow = typeof schema.messagingConversations.$inferSelect;
-export type MessagingMessageRow = typeof schema.messagingMessages.$inferSelect;
 export type MessagingAlertRow = typeof schema.messagingAlerts.$inferSelect;
 
 export type ConversationRotationReservation = ConversationReservationSnapshot;

@@ -64,9 +64,15 @@
 - [x] `server/messaging/service.ts` now imports the conversations facade
 - [x] Phase 3.3 validations executed
 
+### Phase 3.4 - Messages
+
+- [x] `server/modules/messaging/messages/` scaffold created
+- [x] Message persistence, dedupe and delivery-status logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the messages facade
+- [x] Phase 3.4 validations executed
+
 ### Remaining slices
 
-- [ ] messages
 - [ ] handoff and preferences
 - [ ] public chat and replies only if safe
 

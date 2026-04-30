@@ -237,6 +237,9 @@ The public-site login/realtime bridge was corrected in the workspace so browser-
 - Phase 3.3 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/conversations/` boundary extracted and `server/messaging/service.ts` trimmed further.
 - Phase 3.3 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
 - PR #21 now also carries the conversations extraction bundle.
+- Phase 3.4 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/messages/` boundary extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.4 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the messages extraction bundle.
 - Later messaging slices stay pending until the controlled PR sequence advances them.
 - Settings loading for messaging was extracted into `server/messaging/settings.ts` and manager notifications now live in `server/messaging/managerNotifications.ts`.
 - The messaging startup path now flushes the manager-notification outbox after channel sync so queued items also retry on boot.

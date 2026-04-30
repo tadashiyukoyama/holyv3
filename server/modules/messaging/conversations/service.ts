@@ -7,7 +7,6 @@ import {
   findConversationByContactAndChannel,
   findConversationById,
   loadConversationBundle as loadConversationBundleRepository,
-  loadConversationMessages as loadConversationMessagesRepository,
   loadConversationRotationReservation,
   listMessagingConversations as listMessagingConversationsRepository,
   mergeConversationMetadata as mergeConversationMetadataRepository,
@@ -130,10 +129,6 @@ export async function findOrCreateConversation(
 
 export async function mergeConversationMetadata(conversationId: string, metadataPatch: Record<string, unknown>) {
   return mergeConversationMetadataRepository(conversationId, metadataPatch);
-}
-
-export async function loadConversationMessages(conversationId: string, limit = 8) {
-  return loadConversationMessagesRepository(conversationId, limit);
 }
 
 export async function listMessagingConversations(limit = 50, filters?: ConversationListFilters) {

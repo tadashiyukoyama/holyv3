@@ -82,16 +82,6 @@ export async function mergeConversationMetadata(conversationId: string, metadata
   return nextMetadata;
 }
 
-export async function loadConversationMessages(conversationId: string, limit = 8) {
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.conversationId, conversationId))
-    .orderBy(desc(schema.messagingMessages.createdAt))
-    .limit(limit);
-  return rows.reverse();
-}
-
 export async function listMessagingConversations(limit = 50, filters?: ConversationListFilters): Promise<ConversationListRow[]> {
   const query = filters?.q?.trim();
   const channelCode = filters?.channelCode;
