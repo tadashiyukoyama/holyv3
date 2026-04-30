@@ -324,6 +324,18 @@
 - [x] Stop after Phase 7.3
 - [x] Do not advance to Phase 7.4 without Architect approval
 
+### Phase 7.4 - Facade closure, transaction proof and final parity
+
+- [x] `server/modules/assign/service.ts` now carries rollback and consistency guards for waitlist assignment
+- [x] `server/modules/assign/transaction.ts` explicitly delegates to the reservation-day lock helper
+- [x] `server/routes/waitlist.ts`, `server/routes/assign.ts` and `server/waitlist/service.ts` remain compatibility facades
+- [x] `client/src/pages/Fila.tsx` remains a thin compatibility wrapper
+- [x] Final Phase 7 parity report published
+- [x] Phase 7 validations executed and preserved
+
+- [x] Stop after Phase 7
+- [x] Do not advance to Phase 8 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

@@ -9,6 +9,7 @@ const { dbMock, rulesMock, alertsMock } = vi.hoisted(() => {
       select: vi.fn(),
       insert: vi.fn(),
       update: vi.fn(),
+      delete: vi.fn(),
     },
     rulesMock: {
       getTableAvailability: vi.fn(),
@@ -25,6 +26,7 @@ const { dbMock, rulesMock, alertsMock } = vi.hoisted(() => {
 let currentTableRow: any = null;
 let currentWaitlistRow: any = null;
 let currentReservationRow: any = null;
+let allowReservationLookup = true;
 
 const TABLE_ID = "11111111-1111-4111-8111-111111111111";
 const WAITLIST_ID = "22222222-2222-4222-8222-222222222222";
@@ -70,9 +72,11 @@ beforeEach(() => {
   currentTableRow = null;
   currentWaitlistRow = null;
   currentReservationRow = null;
+  allowReservationLookup = true;
   dbMock.select.mockReset();
   dbMock.insert.mockReset();
   dbMock.update.mockReset();
+  dbMock.delete.mockReset();
   rulesMock.getTableAvailability.mockReset();
   rulesMock.isWithinOperatingHours.mockReset();
   rulesMock.loadOperatingHours.mockReset();
@@ -108,7 +112,7 @@ beforeEach(() => {
         limit: async () => {
           if (table === actualSchema.tables) return currentTableRow ? [currentTableRow] : [];
           if (table === actualSchema.waitlist) return currentWaitlistRow ? [currentWaitlistRow] : [];
-          if (table === actualSchema.reservations) return currentReservationRow ? [currentReservationRow] : [];
+          if (table === actualSchema.reservations) return allowReservationLookup && currentReservationRow ? [currentReservationRow] : [];
           return [];
         },
       }),
@@ -138,6 +142,14 @@ beforeEach(() => {
         }
       },
     }),
+  }));
+
+  dbMock.delete.mockImplementation((table: unknown) => ({
+    where: async () => {
+      if (table === actualSchema.reservations) {
+        currentReservationRow = null;
+      }
+    },
   }));
 });
 
@@ -316,5 +328,85 @@ describe("assign router source validation", () => {
         tableId: TABLE_ID,
       },
     });
+  });
+
+  it("seats a waitlist entry and keeps waitlist and reservation rows consistent", async () => {
+    setTableRow();
+    currentWaitlistRow = {
+      id: WAITLIST_ID,
+      customerName: "Ana",
+      customerPhone: "11999999999",
+      partySize: 2,
+      status: "waiting",
+      roomId: "room-1",
+      notes: "Mesa perto da janela",
+    };
+
+    const result = await request("POST", "/api/assign/table", {
+      source_type: "waitlist",
+      source_id: WAITLIST_ID,
+      table_id: TABLE_ID,
+      reservation_date: "2026-04-16",
+      reservation_time: "20:00",
+    });
+
+    expect(result.response.status).toBe(200);
+    expect(result.body).toMatchObject({
+      ok: true,
+      reservation: {
+        id: "reservation-1",
+        status: "confirmed",
+        tableId: TABLE_ID,
+        customerName: "Ana",
+        customerPhone: "11999999999",
+      },
+    });
+    expect(currentWaitlistRow).toMatchObject({
+      id: WAITLIST_ID,
+      status: "seated",
+      roomId: "room-1",
+    });
+    expect(currentReservationRow).toMatchObject({
+      id: "reservation-1",
+      status: "confirmed",
+      tableId: TABLE_ID,
+      reservationDate: "2026-04-16",
+      reservationTime: "20:00",
+      source: "waitlist",
+    });
+    expect(alertsMock).not.toHaveBeenCalled();
+  });
+
+  it("rolls back waitlist assignment when the inserted reservation cannot be reloaded", async () => {
+    setTableRow();
+    currentWaitlistRow = {
+      id: WAITLIST_ID,
+      customerName: "Ana",
+      customerPhone: "11999999999",
+      partySize: 2,
+      status: "contacted",
+      roomId: "room-1",
+      notes: "Mesa perto da janela",
+    };
+    allowReservationLookup = false;
+
+    const result = await request("POST", "/api/assign/table", {
+      source_type: "waitlist",
+      source_id: WAITLIST_ID,
+      table_id: TABLE_ID,
+      reservation_date: "2026-04-16",
+      reservation_time: "20:00",
+    });
+
+    expect(result.response.status).toBe(500);
+    expect(result.body).toEqual({ error: "insert_failed" });
+    expect(dbMock.delete).toHaveBeenCalledWith(actualSchema.reservations);
+    expect(currentReservationRow).toBeNull();
+    expect(currentWaitlistRow).toMatchObject({
+      id: WAITLIST_ID,
+      status: "contacted",
+      roomId: "room-1",
+    });
+    expect(alertsMock).not.toHaveBeenCalled();
   });
 });
