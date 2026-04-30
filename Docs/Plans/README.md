@@ -8,9 +8,9 @@ Use this folder to store approved plans and plan drafts that must be reviewed be
 - They may contain old domains, old menu-link policies, and intermediate architectural decisions that were correct only at the time.
 - Do not use `Docs/Plans/` as the current operational source of truth.
 - Current operational truth lives in:
-  - [CURRENT-STATE.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\CURRENT-STATE.md)
-  - [DEPLOY-RUNBOOK.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\DEPLOY-RUNBOOK.md)
-  - [RELEASE-LOG.md](C:\HolywaterJundiai\Source\holywater-reservas\Docs\Operations\RELEASE-LOG.md)
+  - [CURRENT-STATE.md](../Operations/CURRENT-STATE.md)
+  - [DEPLOY-RUNBOOK.md](../Operations/DEPLOY-RUNBOOK.md)
+  - [RELEASE-LOG.md](../Operations/RELEASE-LOG.md)
 
 ## Audits
 - `Holywater-Auditoria-Conversa-VPS-2026-04-19.md`: factual comparison of the latest live site chat reservation transcript
@@ -20,6 +20,7 @@ Use this folder to store approved plans and plan drafts that must be reviewed be
 ## Active plans
 - `Holiwater-LAB-V2-Plano-Mestre.md`: master plan for the LAB V2 hardening and execution sequence, based on the latest diagnostic report and current repo state
 - `Holiwater-LAB-V2-Plano-Mestre-checklist.md`: complete execution checklist for the LAB V2 master plan, covering secrets, auth/RBAC, product core, channels, AI, CI/CD and LAB readiness
+- `Holiwater-Plano-Mestre-Executivo-V2.md`: executive master plan for V2 decomposition, inventory parity, modular boundaries and phase-by-phase refactor governance; review version for the Inventory Guardian
 - `Holywater-Profissionalizacao-Chats-Enterprise-2026-04-23.md`: active quality-first plan to professionalize WhatsApp, site chat and Instagram with channel adapters, webhook intake, inbound queue, IA-first orchestrator, isolated state, domain tools, premium composer, reliable outbox, real-time central UI and regression transcripts
 - `Holywater-Profissionalizacao-Chats-Enterprise-2026-04-23-checklist.md`: execution checklist and validation gates for the chat professionalization plan
 - `Holywater-Central-Atendimento-Rebuild-Enterprise.md`: current enterprise rebuild plan for site chat, WhatsApp and Instagram around one central orchestrator, premium AI-first responses, real-time central UI, and outbox-based mutations

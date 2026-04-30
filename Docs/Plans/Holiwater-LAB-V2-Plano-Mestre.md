@@ -105,6 +105,7 @@ Monolito modular.
 - OpenAI
 
 Essas integracoes devem viver atras de adapters.
+- Telegram e obrigatorio por paridade funcional V1/V2: pode ficar fora da primeira fase tecnica do LAB V2, mas nao pode ser removido do produto final.
 
 ## 5. Fases do plano
 
@@ -365,6 +366,7 @@ Regras:
 - LAB exige autenticacao
 - LAB tem healthcheck
 - LAB tem rollback
+- O workflow de apoio em GitHub Actions nao substitui o runbook; o deploy seguro continua sendo por artefato + script remoto.
 
 ## 6. Ordem de execucao
 

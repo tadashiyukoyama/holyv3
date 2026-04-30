@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Remote deploy script for the artifact-based flow.
+# Keep runtime state out of any rsync --delete sync unless the path is excluded explicitly.
+
 DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/holyoficialcelso}"
 APP_DIR="${APP_DIR:-$DEPLOY_ROOT/app}"
 SITE_DIR="${SITE_DIR:-$APP_DIR/site}"
@@ -34,6 +37,16 @@ if [[ -n "$ARCHIVE_PATH" ]]; then
     --exclude 'site/node_modules/' \
     --exclude 'storage/' \
     --exclude 'site/storage/' \
+    --exclude 'uploads/' \
+    --exclude 'site/uploads/' \
+    --exclude 'sessions/' \
+    --exclude 'site/sessions/' \
+    --exclude 'runtime/' \
+    --exclude 'site/runtime/' \
+    --exclude 'logs/' \
+    --exclude 'site/logs/' \
+    --exclude 'backups/' \
+    --exclude 'site/backups/' \
     "$RELEASE_DIR"/ "$APP_DIR"/
 fi
 

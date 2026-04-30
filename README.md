@@ -33,7 +33,7 @@ Login padrao (seed automatico):
 ## Rodar o site publico localmente
 
 ```powershell
-cd D:\HolywaterJundiai\Source\holywater-reservas\site
+cd site
 npm install
 npm run dev
 ```
@@ -49,8 +49,8 @@ npm start
 
 ## Deploy na VPS
 
-- Guia operacional: `../../Docs/DEPLOYMENT.md`
-- Metadata da VPS: `../../Docs/VPS.md`
+- Guia operacional: `Docs/DEPLOYMENT.md`
+- Metadata da VPS: `Docs/VPS.md`
 
 ## Banco de dados
 
@@ -63,4 +63,4 @@ Endpoints existem, mas a integracao esta behind feature flag:
 - `WHATSAPP_ENABLED=false` (default)
 
 Quando Meta liberar e voce quiser integrar, a base ja esta separada em `/api/whatsapp/*`.
-O contrato Meta completo, o mapa de webhook e o checklist de go-live estao em [Docs/Meta/README.md](../../Docs/Meta/README.md).
+O contrato Meta completo, o mapa de webhook e o checklist de go-live estao em [Docs/Meta/README.md](Docs/Meta/README.md).

@@ -1,6 +1,6 @@
 # Deploy Runbook
 
-Ultima revisao operacional: `2026-04-25`
+Ultima revisao operacional: `2026-04-30`
 
 ## Objetivo
 
@@ -9,9 +9,11 @@ Padronizar o deploy da VPS em um unico fluxo reproduzivel, com validacao e histo
 ## Ferramenta oficial local
 
 - Script oficial no Windows/PowerShell:
-  - [scripts/deploy-vps.ps1](C:\HolywaterJundiai\Source\holywater-reservas\scripts\deploy-vps.ps1)
+  - [scripts/deploy-vps.ps1](../../scripts/deploy-vps.ps1)
 - Script oficial remoto na VPS:
-  - [scripts/deploy-vps.sh](C:\HolywaterJundiai\Source\holywater-reservas\scripts\deploy-vps.sh)
+  - [scripts/deploy-vps.sh](../../scripts/deploy-vps.sh)
+
+O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) e apoio de automacao/validacao; este runbook continua sendo a fonte de verdade operacional.
 
 ## Fluxo oficial
 
@@ -21,7 +23,8 @@ Padronizar o deploy da VPS em um unico fluxo reproduzivel, com validacao e histo
    - `site/npm.cmd run check`
    - `site/npm.cmd run build`
 2. Empacotar somente os arquivos oficiais do app e do site.
-   - Nunca incluir `Ops/local-secrets.md` nem qualquer segredo local ignorado pelo Git.
+    - Nunca incluir `Ops/local-secrets.md` nem qualquer segredo local ignorado pelo Git.
+    - Nunca usar `rsync --delete` contra diretorios de runtime sem exclusoes explicitas para `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` e `.env`.
 3. Enviar o artefato para `/opt/holyoficialcelso/releases/<release>.tgz`.
 4. Executar o deploy remoto.
 5. Rodar:
@@ -61,6 +64,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\deploy-vps.ps1 -SkipSmoke
   - `site/.env`
   - `storage/`
   - `site/storage/`
+  - `uploads/`
+  - `site/uploads/`
+  - `sessions/`
+  - `site/sessions/`
+  - `runtime/`
+  - `site/runtime/`
+  - `logs/`
+  - `site/logs/`
+  - `backups/`
+  - `site/backups/`
 - Reinstala dependencias de runtime
 - Aplica migracoes
 - Garante schema de runtime
@@ -74,6 +87,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\deploy-vps.ps1 -SkipSmoke
 - Nao paralelizar upload e extracao
 - Nao usar docs antigos como fonte primaria
 - Nao confiar em memoria de conversa para decidir comandos de deploy
+- Nao considerar seguro qualquer fluxo com `rsync --delete` que possa atingir `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` ou `.env` sem exclusoes e validacao explicitas
 
 ## Validacao minima pos-deploy
 

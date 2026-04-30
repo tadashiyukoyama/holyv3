@@ -1,3 +1,5 @@
+# Support workflow for deploy automation and validation.
+# Runtime state directories must stay excluded from any rsync --delete sync.
 name: deploy-vps
 
 on:
@@ -66,6 +68,18 @@ jobs:
             --exclude 'site/.env' \
             --exclude 'node_modules/' \
             --exclude 'site/node_modules/' \
+            --exclude 'storage/' \
+            --exclude 'site/storage/' \
+            --exclude 'uploads/' \
+            --exclude 'site/uploads/' \
+            --exclude 'sessions/' \
+            --exclude 'site/sessions/' \
+            --exclude 'runtime/' \
+            --exclude 'site/runtime/' \
+            --exclude 'logs/' \
+            --exclude 'site/logs/' \
+            --exclude 'backups/' \
+            --exclude 'site/backups/' \
             --exclude '.tmp/' \
             ./ "${VPS_USER}@${VPS_HOST}:${DEPLOY_ROOT}/"
 

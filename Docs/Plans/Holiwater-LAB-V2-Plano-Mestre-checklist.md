@@ -9,6 +9,16 @@ Baseado em:
 - [Holiwater-LAB-V2-Plano-Mestre.md](Holiwater-LAB-V2-Plano-Mestre.md)
 - [RELATORIO_DIAGNOSTICO_LABV2.md](../Operations/RELATORIO_DIAGNOSTICO_LABV2.md)
 
+## Patch 1 - Fechamento do Inventario + Consistencia Operacional
+
+| Doc | Gap | Risco | Acao | Status |
+| --- | --- | --- | --- | --- |
+| Inventario mestre e checklist | Patch 1 ainda nao estava explicito no repo com `GET /api/version`, `/menu-real/telegram/*`, query params por rota, alias `/whatsapp`, cleanup `dryRun/preserveNames`, chaves exatas de settings, componentes tecnicos de UI e rastreabilidade de CI/deploy/scripts | Paridade funcional fica parcialmente invisivel e detalhes pequenos viram perda silenciosa | Registrar o Patch 1 como fechamento documental do inventario e manter cada item rastreavel no repositorio | done |
+| `Docs/Operations/CURRENT-STATE.md` | Links absolutos do checkout antigo e decisao Telegram/deploy ambigua | Fonte de verdade operacional pode ficar desalinhada do repo atual | Atualizar links, explicitar Telegram como paridade obrigatoria e deixar o deploy seguro sem contradicao | done |
+| `Docs/Operations/DEPLOY-RUNBOOK.md`, `.github/workflows/deploy_vps.yml`, `scripts/deploy-vps.sh` | Fluxo com `rsync --delete` podia apagar estado de runtime sem exclusoes duras | Perda de `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` ou `.env` | Tornar o workflow apoio/validacao, manter o runbook como fonte de verdade e excluir explicitamente os diretorios de runtime | done |
+| `Docs/DEPLOYMENT.md` e `README.md` | Ponteiros para o checkout antigo e caminho local invalido | Operador segue documento errado ou quebrado | Corrigir links relativos e caminhos locais para o repo atual | done |
+| Bloco LAB do checklist | `docker-compose.lab.yml` e `Dockerfile.lab` ja existem com healthcheck, mas o texto ainda podia sugerir que isso nao existia | Checklist defasado e falso negativo de prontidao | Marcar compose e healthcheck como existentes e manter aberto apenas o isolamento operacional completo | done |
+
 ## A. Confirmacoes de partida
 
 - [x] Repo correto identificado
@@ -125,12 +135,14 @@ Nota: os itens desta secao foram verificados por varredura do repo com `git ls-f
 - [x] `npm run check` passa
 - [x] `npm run test` passa
 - [x] `npm run build` passa
-- [ ] CI em GitHub Actions esta documentada
-- [ ] Existe compose ou equivalente para LAB separado
+- [x] CI em GitHub Actions esta documentada
+- [x] Existe compose ou equivalente para LAB separado
 - [ ] LAB nao compartilha dados reais com producao
-- [ ] LAB tem healthcheck
+- [x] LAB tem healthcheck
 - [ ] LAB tem rollback documentado
 - [ ] LAB nao usa secrets de producao
+
+Nota: `docker-compose.lab.yml` e `Dockerfile.lab` ja existem e incluem healthchecks; o bloqueio restante e o isolamento operacional completo do LAB, nao a existencia do compose.
 
 ## L. Governanca
 

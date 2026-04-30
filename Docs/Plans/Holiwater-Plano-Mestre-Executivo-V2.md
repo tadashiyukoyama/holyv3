@@ -1,0 +1,1876 @@
+# Plano Mestre Executivo HoliWater V2
+
+Versao para revisao do Guardiao do Inventario
+
+## 0. Premissa
+
+Este plano usa como base:
+
+- Inventario Mestre + Anexos A-J como contrato de paridade funcional. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
+- Patch 1 do Inventario, que confirma que nao ha grande funcao perdida, apenas lacunas documentais pequenas.
+- Snapshot real V2 `06ad7b3`, que mostra que o projeto ja tem estrutura modular parcial, mas ainda contem arquivos gigantes.
+
+## 1. Diagnostico arquitetural do V2 atual
+
+### O que esta bom
+
+O repo V2 ja tem separacao melhor que o V1:
+
+- `client/`
+- `server/`
+- `shared/`
+- `site/`
+- `Docs/`
+- `scripts/`
+- `drizzle/`
+- `.github/`
+
+O backend ja tem areas separadas:
+
+- `server/_core`
+- `server/auth`
+- `server/db`
+- `server/routes`
+- `server/messaging`
+- `server/reservations`
+- `server/waitlist`
+- `server/content`
+- `server/tables`
+- `server/shared`
+
+O arquivo central atual, `server/_core/index.ts`, esta relativamente controlado. Ele registra middlewares, rotas, Socket.IO, seguranca, Vite/static e worker de lembretes. Isso e aceitavel.
+
+### O problema real
+
+O problema nao e mais "um unico `server.js` gigante".
+
+Agora o problema sao os subcentros gigantes:
+
+- `server/messaging/service.ts` - ~3897 linhas
+- `server/messaging/telegramAssistant.ts` - ~5015 linhas
+- `client/src/pages/Configuracoes.tsx` - ~1433 linhas
+- `client/src/pages/WhatsApp.tsx` - ~1085 linhas
+- `client/src/pages/Mesas.tsx` - ~767 linhas
+- `server/routes/tables.ts` - ~504 linhas
+- `server/routes/reservations.ts` - ~408 linhas
+
+### Veredito
+
+O V2 e aproveitavel, mas ainda nao esta modular o suficiente para crescer sem virar remendo.
+
+## 2. Decisao arquitetural oficial
+
+### Arquitetura escolhida
+
+Monolito modular incremental.
+
+Nao microservicos agora.
+
+### Regra principal
+
+Cada modulo precisa ter responsabilidade clara:
+
+- rotas
+- schemas
+- service
+- repository
+- policies
+- events
+- tests
+- `README` curto do modulo
+
+Nao vamos criar burocracia vazia. O objetivo e simples:
+
+Tirar regra de negocio de arquivos gigantes e colocar cada coisa no seu dominio.
+
+## 3. Estrutura alvo
+
+### Backend alvo
+
+```text
+server/
+  _core/
+    index.ts
+    env.ts
+    security.ts
+    startup.ts
+  auth/
+  db/
+  shared/
+  modules/
+    settings/
+    customers/
+    tables/
+    reservations/
+    waitlist/
+    agenda/
+    events/
+    coupons/
+    messaging/
+      core/
+      conversations/
+      contacts/
+      messages/
+      handoff/
+      realtime/
+      preferences/
+    channels/
+      whatsapp/
+      instagram/
+      telegram-manager/
+      site-chat/
+    outbox/
+    ai/
+      concierge/
+      prompts/
+      tool-policy/
+    support/
+    public/
+    content/
+    maintenance/
+    audit/
+```
+
+### Frontend alvo
+
+```text
+client/src/
+  app/
+  components/
+  features/
+    auth/
+    dashboard/
+    settings/
+    tables/
+    reservations/
+    waitlist/
+    customers/
+    events/
+    coupons/
+    agenda/
+    messaging/
+    channels/
+      whatsapp/
+      instagram/
+      telegram/
+      site-chat/
+    support/
+    public-site-admin/
+  hooks/
+  lib/
+  pages/
+```
+
+`pages/` deve virar camada fina, so montando features.
+
+## 4. Regra de execucao para Codex
+
+Nenhum PR pode ser "melhorar geral".
+
+Todo PR precisa ter:
+
+- objetivo
+- arquivos permitidos
+- arquivos proibidos
+- funcoes do inventario protegidas
+- testes obrigatorios
+- criterio de aceite
+- relatorio final
+- matriz da fase com objetivo, mudanca, teste, validacao, docs, memoria, criterio de conclusao, relatorio de paridade do inventario e ponto de veto do Guardiao
+- todo PR deve ter Relatorio de Paridade do Inventario
+- refatoracao nao pode mudar comportamento funcional sem aprovacao
+- cada modulo deve linkar explicitamente com os Anexos A-J
+- o Guardiao tem veto antes do merge de qualquer PR que toque funcao inventariada
+
+Comandos obrigatorios quando houver codigo:
+
+- `npm.cmd run check`
+- `npm.cmd test`
+- `npm.cmd run build`
+
+Se for so documentacao, explicar por que nao rodou.
+
+## 5. Fases do plano completo
+
+### Fase 0 - Fechamento documental atual
+
+#### Status
+
+Ja esta com o executor.
+
+#### Nome
+
+Patch 1 - Fechamento do Inventario + Consistencia Operacional
+
+#### Objetivo
+
+Alinhar:
+
+- Inventario Mestre
+- Patch 1
+- docs de deploy
+- `CURRENT-STATE`
+- Telegram
+- checklist
+- riscos de `rsync --delete`
+
+#### Criterio de aceite
+
+- nenhum codigo de produto alterado
+- nenhum deploy
+- nenhuma VPS tocada
+- Telegram classificado sem ambiguidade
+- deploy sem contradicao destrutiva
+- inventario atualizado com Patch 1
+
+### Fase 1 - Plano arquitetural dentro do repo
+
+#### Branch
+
+`docs/architecture-master-plan`
+
+#### Objetivo
+
+Criar documentacao oficial para guiar todos os PRs seguintes.
+
+#### Criar arquivos
+
+- `Docs/Architecture/README.md`
+- `Docs/Architecture/MODULES.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/MODULE-BOUNDARIES.md`
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/CODEX-EXECUTION-RULES.md`
+
+#### Conteudo obrigatorio
+
+`MODULES.md`
+
+Listar modulos finais:
+
+- `auth`
+- `settings`
+- `customers`
+- `tables`
+- `reservations`
+- `waitlist`
+- `events`
+- `coupons`
+- `agenda`
+- `messaging-core`
+- `outbox`
+- `whatsapp`
+- `instagram`
+- `telegram-manager`
+- `site-chat`
+- `ai-concierge`
+- `support-agent`
+- `public-site-api`
+- `content`
+- `maintenance`
+- `audit`
+
+`BIG-FILES-DECOMPOSITION.md`
+
+Mapear arquivos gigantes:
+
+- `server/messaging/service.ts`
+- `server/messaging/telegramAssistant.ts`
+- `client/src/pages/Configuracoes.tsx`
+- `client/src/pages/WhatsApp.tsx`
+- `client/src/pages/Mesas.tsx`
+- `server/routes/tables.ts`
+- `server/routes/reservations.ts`
+
+Para cada um:
+
+- responsabilidades atuais
+- destino modular
+- ordem de extracao
+- testes existentes
+- risco
+- criterio para considerar reduzido
+
+`PARITY-MATRIX.md`
+
+Ligar inventario e Anexos A-J a modulos:
+
+- Mesas -> `tables`
+- Reservas -> `reservations`
+- Fila -> `waitlist`
+- Atendimento -> `messaging-core` + `channels` + `outbox`
+- WhatsApp -> `channels/whatsapp`
+- Instagram -> `channels/instagram`
+- Telegram -> `channels/telegram-manager`
+- IA publica -> `ai-concierge`
+- Suporte -> `support-agent`
+- Site publico -> `public-site-api` + `content`
+
+Cada modulo deve citar explicitamente quais Anexos A-J o sustentam e qual capacidade do inventario ele preserva.
+
+#### Criterio de aceite
+
+- documentacao clara
+- nenhum codigo de produto
+- plano aprovado pelo Guardiao antes de Codex modularizar
+
+### Fase 2 - Smoke funcional do LAB contra o inventario
+
+#### Branch
+
+`validation/lab-smoke-inventory-parity`
+
+#### Objetivo
+
+Provar o que funciona hoje no V2 LAB antes de mexer em arquitetura.
+
+#### Criar
+
+- `Docs/Operations/LAB-SMOKE-INVENTORY-PARITY.md`
+
+#### Fluxos a validar com dados fake
+
+- login
+- dashboard
+- mesas
+- reservas
+- fila
+- clientes
+- eventos
+- cupons
+- atendimento
+- configuracoes
+- suporte
+- health
+- version
+
+#### Para cada fluxo registrar
+
+- passos
+- resultado esperado
+- resultado obtido
+- status: passou / falhou / parcial
+- risco
+- bug
+- link com inventario
+
+#### Proibido
+
+- implementar feature
+- corrigir bug no mesmo PR
+- fazer deploy
+- tocar VPS
+
+#### Criterio de aceite
+
+- relatorio completo
+- bugs viram backlog
+- nenhuma funcionalidade removida
+
+### Fase 2.5 - Snapshot de schema e dados criticos
+
+#### Branch
+
+`validation/schema-critical-snapshot`
+
+#### Objetivo
+
+Registrar um snapshot imutavel de schema, migracoes e dados criticos antes das grandes refatoracoes.
+
+#### Criar
+
+- `Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md`
+
+#### O que muda
+
+Congela a linha de base de tabelas, contagens, versoes de migration e contratos estruturais que as fases 3 em diante vao preservar.
+
+#### Como testar
+
+Comparar schema, contagens criticas, estado das migrations e referencias de integridade antes de entrar nas refatoracoes.
+
+#### Como validar
+
+Confirmar que o snapshot e completo, rastreavel, datado e aprovado pelo Guardiao antes da primeira grande extracao.
+
+#### Docs a atualizar
+
+`Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a data do snapshot, as contagens criticas e a liberacao formal para as refatoracoes maiores.
+
+#### Criterio de conclusao
+
+Snapshot de schema e dados criticos salvo, revisado e aceito antes da Fase 3.
+
+#### Relatorio de Paridade do Inventario
+
+Listar as tabelas, indices, migracoes e contagens criticas que formam a linha de base inventariada.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia qualquer refatoracao grande se o snapshot nao existir, estiver incompleto ou nao cobrir os dados/tabelas inventariados.
+
+### Fase 3 - Reducao controlada de `server/messaging/service.ts`
+
+#### Branch
+
+`refactor/messaging-service-decomposition`
+
+#### Objetivo
+
+Quebrar o maior subcentro do atendimento.
+
+#### Arquivo alvo
+
+- `server/messaging/service.ts`
+
+#### Destinos
+
+- `server/modules/messaging/core/`
+- `server/modules/messaging/conversations/`
+- `server/modules/messaging/contacts/`
+- `server/modules/messaging/messages/`
+- `server/modules/messaging/handoff/`
+- `server/modules/messaging/preferences/`
+- `server/modules/messaging/service-sectors/`
+- `server/modules/messaging/public-chat/`
+- `server/modules/messaging/replies/`
+
+#### O que preservar
+
+Do inventario:
+
+- inbox unificado
+- filtros por canal/status
+- busca
+- unread
+- tempo real
+- som de inbound
+- handoff humano
+- retomar IA
+- envio manual
+- retry
+- diagnostico
+- memoria/preferencias
+- identidades por canal
+- historico persistido
+
+#### PRs internos recomendados
+
+`PR 3.1 - Extrair tipos e contratos`
+
+Criar:
+
+- `server/modules/messaging/core/types.ts`
+- `server/modules/messaging/core/contracts.ts`
+
+Sem mudar comportamento.
+
+`PR 3.2 - Extrair contatos e identidades`
+
+Mover funcoes de:
+
+- `messagingContacts`
+- `messagingChannelIdentities`
+- link com `customers`
+
+Para:
+
+- `server/modules/messaging/contacts/`
+
+`PR 3.3 - Extrair conversas`
+
+Mover:
+
+- `listMessagingConversations`
+- `getConversationBundle`
+- `updateConversationStatus`
+
+Para:
+
+- `server/modules/messaging/conversations/`
+
+`PR 3.4 - Extrair mensagens`
+
+Mover:
+
+- inbound
+- outbound
+- message persistence
+- delivery status
+
+Para:
+
+- `server/modules/messaging/messages/`
+
+`PR 3.5 - Extrair handoff/status`
+
+Mover:
+
+- `open`
+- `needs_human`
+- `resolved`
+- `clearReservationDraft`
+
+Para:
+
+- `server/modules/messaging/handoff/`
+
+`PR 3.6 - Reduzir service.ts`
+
+O arquivo antigo deve virar fachada temporaria ou ser removido.
+
+#### Criterio de aceite da fase
+
+- testes existentes verdes
+- rotas continuam respondendo igual
+- nenhum fluxo de atendimento perdido
+- `server/messaging/service.ts` reduzido drasticamente ou substituido por fachada fina
+
+### Fase 4 - Reducao controlada de `telegramAssistant.ts`
+
+#### Branch
+
+`refactor/telegram-manager-decomposition`
+
+#### Objetivo
+
+Separar Telegram como modulo gerencial, nao canal comum.
+
+#### Arquivo alvo
+
+- `server/messaging/telegramAssistant.ts`
+
+#### Destino
+
+- `server/modules/channels/telegram-manager/`
+  - `assistant/`
+  - `approvals/`
+  - `alerts/`
+  - `tasks/`
+  - `documents/`
+  - `media/`
+  - `reports/`
+  - `webhook/`
+  - `formatting/`
+
+#### O que preservar
+
+- alertas
+- tarefas
+- documentos
+- contatos de apoio
+- bot token/chat id/webhook
+- assistente executivo
+- menu/keyboard
+- confirmacao/aprovacao
+- relatorios
+- recebimento de midia
+- publicacao/uso de midia no menu/site
+
+#### Decisao
+
+Telegram e:
+
+- obrigatorio no produto final
+- gerencial
+- nao publico comum
+- nao foco de expansao imediata
+- nao pode ser removido
+
+#### Criterio de aceite
+
+- testes Telegram verdes
+- alertas continuam formatados
+- aprovacao continua funcionando
+- midia continua roteavel
+- arquivo gigante reduzido
+- nenhuma expansao de feature
+
+### Fase 5 - Modularizar tables
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Arquivos alvo
+
+- `server/routes/tables.ts`
+- `server/tables/*`
+- `client/src/pages/Mesas.tsx`
+
+#### Backend destino
+
+- `server/modules/tables/routes.ts`
+- `server/modules/tables/schemas.ts`
+- `server/modules/tables/service.ts`
+- `server/modules/tables/repository.ts`
+- `server/modules/tables/occupancy.ts`
+- `server/modules/tables/movement.ts`
+- `server/modules/tables/merge.ts`
+- `server/modules/tables/split.ts`
+- `server/modules/tables/vacate.ts`
+- `server/modules/tables/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/tables/TablesPage.tsx`
+- `client/src/features/tables/RoomSelector.tsx`
+- `client/src/features/tables/TableMap.tsx`
+- `client/src/features/tables/TableCard.tsx`
+- `client/src/features/tables/TableDetailsPanel.tsx`
+- `client/src/features/tables/AssignableItemsPanel.tsx`
+- `client/src/features/tables/DailyReservationsPanel.tsx`
+- `client/src/features/tables/tableTimers.ts`
+- `client/src/features/tables/tableDragDrop.ts`
+
+#### Preservar
+
+- saloes/unidades
+- mapa visual
+- mesa redonda/quadrada
+- posicao X/Y
+- status visual
+- cronometro
+- tempo medio
+- drag-and-drop
+- unir mesas
+- separar mesas
+- desocupar mesa
+- ocupacao automatica
+- reservas do dia
+- itens para alocar
+
+#### Criterio de aceite
+
+- criar mesa
+- mover mesa
+- unir/separar
+- desocupar
+- drag/drop reserva/fila
+- cronometro visivel
+- testes verdes
+- `Mesas.tsx` reduzido para pagina fina
+
+### Fase 6 - Modularizar reservations
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Arquivos alvo
+
+- `server/routes/reservations.ts`
+- `server/reservations/*`
+- `client/src/pages/Reservas.tsx`
+
+#### Backend destino
+
+- `server/modules/reservations/routes.ts`
+- `server/modules/reservations/schemas.ts`
+- `server/modules/reservations/service.ts`
+- `server/modules/reservations/repository.ts`
+- `server/modules/reservations/rules.ts`
+- `server/modules/reservations/capacity.ts`
+- `server/modules/reservations/reminders.ts`
+- `server/modules/reservations/returnToQueue.ts`
+- `server/modules/reservations/checkIn.ts`
+- `server/modules/reservations/cancel.ts`
+- `server/modules/reservations/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/reservations/ReservationsPage.tsx`
+- `client/src/features/reservations/ReservationForm.tsx`
+- `client/src/features/reservations/ReservationList.tsx`
+- `client/src/features/reservations/ReservationMetrics.tsx`
+- `client/src/features/reservations/ReservationStatusBadge.tsx`
+
+#### Preservar
+
+- criar
+- editar
+- cancelar
+- apagar
+- check-in
+- retornar para fila
+- origem/canal
+- capacidade
+- horario
+- bloqueio por unidade
+- SCS dias permitidos
+- alerta reserva grande
+- alerta capacidade
+- lembretes
+- lock/concurrency
+
+#### Criterio de aceite
+
+- testes de reservation rules verdes
+- testes de return-to-queue verdes
+- criar reserva valida horario/capacidade
+- check-in nao quebra mesa
+- retorno para fila preservado
+- `routes/reservations.ts` reduzido
+
+### Fase 7 - Modularizar waitlist e assign
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Destino
+
+- `server/modules/waitlist/`
+- `server/modules/assign/`
+- `client/src/features/waitlist/`
+
+#### Preservar
+
+- waiting
+- contacted
+- seated
+- cancelled
+- criacao manual
+- marcar contatado
+- cancelar
+- sentar em mesa
+- conversao fila -> reserva/mesa
+
+#### Regra critica
+
+`assign` precisa ser transacional.
+
+#### Criterio de aceite
+
+- sentar fila nao cria inconsistencias
+- fila aparece em Mesas
+- drag/drop continua
+- testes verdes
+
+### Fase 8 - Modularizar configuracoes
+
+#### Branch
+
+`refactor/settings-module-and-ui`
+
+#### Arquivos alvo
+
+- `client/src/pages/Configuracoes.tsx`
+- `server/routes/settings.ts`
+- settings no banco
+
+#### Backend destino
+
+- `server/modules/settings/routes.ts`
+- `server/modules/settings/service.ts`
+- `server/modules/settings/repository.ts`
+- `server/modules/settings/schemas.ts`
+- `server/modules/settings/publicSettings.ts`
+- `server/modules/settings/privateSettings.ts`
+- `server/modules/settings/channelSettings.ts`
+- `server/modules/settings/secretRedaction.ts`
+
+#### Frontend destino
+
+- `client/src/features/settings/SettingsPage.tsx`
+- `client/src/features/settings/OperationSettingsCard.tsx`
+- `client/src/features/settings/BrandingSettingsCard.tsx`
+- `client/src/features/settings/RestaurantSettingsCard.tsx`
+- `client/src/features/settings/ChannelDiagnosticsCard.tsx`
+- `client/src/features/settings/WhatsAppSettingsCard.tsx`
+- `client/src/features/settings/InstagramSettingsCard.tsx`
+- `client/src/features/settings/TelegramSettingsCard.tsx`
+- `client/src/features/settings/SiteChatSettingsCard.tsx`
+
+#### Preservar
+
+- horarios
+- tempo medio
+- bloqueios por unidade
+- branding
+- logo
+- cores
+- restaurante/chef/localizacao
+- diagnostico de canais
+- prompts por canal
+- webhooks
+- Instagram multi-instancia
+- Telegram
+- Site chat
+
+#### Regra critica
+
+Nenhum secret completo volta para UI.
+
+#### Criterio de aceite
+
+- settings salva
+- secrets mascarados
+- diagnostico funciona
+- `Configuracoes.tsx` vira fina
+- Patch 1 de chaves exatas respeitado
+
+### Fase 9 - Modularizar WhatsApp
+
+#### Branch
+
+`refactor/channel-whatsapp-module`
+
+#### Arquivos alvo
+
+- `client/src/pages/WhatsApp.tsx`
+- `server/routes/whatsapp.ts`
+- `server/messaging/outbound.ts`
+- `server/messaging/meta.ts`
+- settings relacionadas
+
+#### Destino backend
+
+- `server/modules/channels/whatsapp/routes.ts`
+- `server/modules/channels/whatsapp/service.ts`
+- `server/modules/channels/whatsapp/webhook.ts`
+- `server/modules/channels/whatsapp/delivery.ts`
+- `server/modules/channels/whatsapp/diagnostics.ts`
+- `server/modules/channels/whatsapp/schemas.ts`
+- `server/modules/channels/whatsapp/prompts.ts`
+
+#### Destino frontend
+
+- `client/src/features/channels/whatsapp/WhatsAppPanel.tsx`
+- `client/src/features/channels/whatsapp/WhatsAppStatusCard.tsx`
+- `client/src/features/channels/whatsapp/WhatsAppSendTestCard.tsx`
+- `client/src/features/channels/whatsapp/WhatsAppDiagnosticsCard.tsx`
+
+#### Fluxos obrigatorios
+
+- status
+- send-test
+- inbound webhook
+- normalizacao inbound
+- outbound manual
+- retry
+- diagnostico
+- outbox
+- erro provider
+
+#### Comportamento
+
+Meta webhook -> validar -> normalizar -> messaging-core -> conversa -> IA ou humano -> outbox -> delivery -> status
+
+#### Prompts
+
+Devem ficar em modulo proprio ou registry:
+
+- `whatsapp.default`
+- `whatsapp.reservation`
+- `whatsapp.handoff`
+- `whatsapp.menu`
+- `whatsapp.hours`
+- `whatsapp.events`
+- `whatsapp.complaint`
+
+#### Criterio de aceite
+
+- status funciona
+- send-test funciona
+- retry funciona
+- token nao aparece
+- `WhatsApp.tsx` reduzido
+- testes outbound/meta verdes
+
+### Fase 10 - Modularizar Instagram
+
+#### Branch
+
+`refactor/channel-instagram-module`
+
+#### Destino
+
+- `server/modules/channels/instagram/`
+  - `instances.ts`
+  - `webhook.ts`
+  - `delivery.ts`
+  - `diagnostics.ts`
+  - `schemas.ts`
+  - `settings.ts`
+
+#### Preservar
+
+- multi-instancia
+- SCS legado
+- Jundiai
+- `instanceKey`
+- `houseKey`
+- `username`
+- `businessAccountId`
+- webhook assinado
+- normalizacao inbound
+- inbox
+- outbound se suportado
+- tokens protegidos
+
+#### Criterio de aceite
+
+- testes `instagramInstances` verdes
+- webhook Meta verde
+- config nao expoe token
+- instancia legado preservada
+
+### Fase 11 - Modularizar outbox
+
+#### Branch
+
+`refactor/outbox-module`
+
+#### Destino
+
+- `server/modules/outbox/`
+  - `enqueue.ts`
+  - `processor.ts`
+  - `retry.ts`
+  - `dedupe.ts`
+  - `deliveryStatus.ts`
+  - `deadLetter.ts`
+
+#### Preservar
+
+- `queued`
+- `processing`
+- `sent`
+- `failed`
+- `dead`
+- `dedupeKey`
+- `availableAt`
+- `attemptCount`
+- `lastError`
+- `processedAt`
+
+#### Criterio de aceite
+
+- testes `actionOutbox` verdes
+- nao duplica
+- retry controlado
+- falha externa nao derruba API
+
+### Fase 12 - IA publica / concierge
+
+#### Branch
+
+`refactor/ai-concierge-governance`
+
+#### Destino
+
+- `server/modules/ai/`
+  - `concierge/`
+  - `prompts/`
+  - `reply-composer/`
+  - `reservation-draft/`
+  - `safety/`
+  - `audit/`
+
+#### Preservar
+
+- intents
+- fallback deterministico
+- OpenAI opcional
+- reserva conversacional
+- draft
+- confirmacao antes de criar
+- handoff humano
+- nao chutar informacao
+- perguntar gerente via Telegram
+- PT/EN
+- setores
+
+#### Regra
+
+IA nao executa acao critica sem confirmacao humana ou politica explicita.
+
+#### Criterio de aceite
+
+- testes de `reservationConversation` verdes
+- fallback replies verdes
+- `responseComposer` verdes
+- `publicReplyRouting` verdes
+
+### Fase 13 - Suporte interno governado
+
+#### Branch
+
+`refactor/support-agent-governance`
+
+#### Destino
+
+- `server/modules/support/`
+  - `tools.ts`
+  - `scan.ts`
+  - `chat.ts`
+  - `history.ts`
+  - `audit.ts`
+  - `approvals.ts`
+  - `policies.ts`
+
+#### Preservar
+
+- tools
+- history
+- scan
+- chat
+- db_scan
+- run_checklist
+- fix_inconsistencies
+- support_audit
+- support_messages
+
+#### Regra
+
+- `db_scan` = leitura
+- `run_checklist` = seguro
+- `fix_inconsistencies` = aprovacao obrigatoria
+
+#### Criterio de aceite
+
+- suporte lista ferramentas
+- scan funciona
+- historico persiste
+- acao perigosa nao roda livre
+- testes de support verdes
+
+### Fase 14 - Banco, migrations e integridade
+
+#### Branch
+
+`hardening/database-migrations-integrity`
+
+#### Objetivo
+
+Fechar pendencias de banco.
+
+#### Escopo
+
+- drizzle schema
+- migrations
+- indices
+- constraints
+- dados fake seed
+- runtime schema
+- integridade entre reserva/mesa/fila/messaging
+
+#### Preservar tabelas
+
+Do inventario:
+
+- `users`
+- `settings`
+- `customers`
+- `dining_rooms`
+- `tables`
+- `table_groups`
+- `reservations`
+- `waitlist`
+- `coupons`
+- `restaurant_events`
+- `support_audit`
+- `support_messages`
+- `memory_short`
+- `memory_long`
+- `messaging_channels`
+- `messaging_contacts`
+- `messaging_channel_identities`
+- `messaging_conversations`
+- `messaging_messages`
+- `messaging_preferences`
+- `messaging_alerts`
+- `messaging_action_outbox`
+- `manager_contacts`
+- `manager_tasks`
+- `manager_documents`
+
+#### Criterio de aceite
+
+- migrations versionadas
+- schema runtime validado
+- indices documentados
+- sem seed real
+- `check`/`test`/`build` verdes
+
+### Fase 15 - Deploy seguro, TLS, backup e rollback
+
+#### Branch
+
+`ops/lab-deploy-hardening-backup-restore`
+
+#### Objetivo
+
+Transformar LAB em ambiente seguro, ainda nao producao.
+
+#### Escopo
+
+- reverse proxy
+- TLS
+- fechar porta 3000 publica
+- backup MySQL
+- restore testado
+- rollback
+- healthcheck
+- deploy sem apagar runtime
+- branch protection
+
+#### Bloqueadores
+
+Nenhum fluxo pode apagar:
+
+- `storage/`
+- `uploads/`
+- `sessions/`
+- `runtime/`
+- `logs/`
+- `backups/`
+- `.env`
+
+#### Criterio de aceite
+
+- runbook atualizado
+- backup testado
+- restore testado
+- rollback documentado
+- healthcheck real
+- sem VPS Klaus
+
+### Fase 16 - UI profissional do painel
+
+#### Branch
+
+`ui/admin-professional-polish`
+
+#### Regra de entrada
+
+Somente depois de:
+
+- smoke feito
+- modulos principais estabilizados
+- settings sem secrets
+- deploy seguro
+- backup/restore
+
+#### Escopo
+
+- layout
+- dashboard
+- mesas
+- reservas
+- fila
+- clientes
+- eventos
+- cupons
+- atendimento
+- configuracao
+- suporte
+- loading/error states
+- responsivo
+- acessibilidade basica
+
+#### Proibido
+
+- mudar regra de negocio
+- remover funcao
+- mascarar bug de fluxo com visual
+
+### Fase 17 - Site publico premium
+
+#### Branch
+
+`feature/public-site-premium`
+
+#### Escopo
+
+- home
+- cardapio
+- cervejaria/fabrica
+- eventos
+- reservas publicas
+- chat publico
+- mapas
+- SEO
+- WhatsApp publico
+- login para app principal
+
+#### Preservar
+
+- snapshot publico
+- eventos publicos
+- reservas publicas
+- site-chat
+- menu/cardapio
+- cervejaria
+- SEO basico
+
+#### Nao pode aparecer
+
+- `/admin`
+- mock
+- Codex
+- LAB V2
+- documentacao tecnica
+- painel restrito
+
+### Fase 18 - Producao robusta
+
+#### Pre-requisitos
+
+- LAB validado
+- TLS
+- backup/restore
+- rollback
+- branch protection
+- migrations
+- RBAC
+- secrets
+- logs
+- observabilidade
+- smoke completo
+- paridade aprovada pelo Guardiao
+
+#### So entao
+
+Preparar producao.
+
+## 6. Ordem final resumida
+
+0. Patch documental atual
+1. Docs de arquitetura e decomposicao
+2. Smoke LAB contra inventario
+2.5 Snapshot de schema e dados criticos
+3. Quebrar `messaging/service.ts`
+4. Quebrar `telegramAssistant.ts`
+5. Modularizar tables
+6. Modularizar reservations
+7. Modularizar waitlist/assign
+8. Modularizar settings
+9. Modularizar WhatsApp
+10. Modularizar Instagram
+11. Modularizar outbox
+12. Modularizar IA concierge
+13. Modularizar suporte governado
+14. Banco/migrations/integridade
+15. Deploy seguro/TLS/backup/rollback
+16. UI profissional
+17. Site publico premium
+18. Producao robusta
+
+## 7. Regra final de aprovacao
+
+Cada fase precisa passar por tres aprovacoes:
+
+1. Codex executa
+2. Arquiteto revisa estrutura e seguranca
+3. Guardiao valida paridade com Inventario
+
+Se o Guardiao disser que perdeu funcao, volta.
+
+Se o Arquiteto disser que virou remendo, volta.
+
+## 8. Minha decisao final
+
+Este plano nao joga o V2 fora.
+
+Mas tambem nao aceita seguir empilhando feature em cima de arquivos gigantes.
+
+A estrategia e:
+
+- V2 continua
+- inventario protege funcao
+- arquitetura desmonta subcentros gigantes
+- Codex executa PR pequeno
+- Guardiao valida paridade
+- Arquiteto valida estrutura
+
+Esse e o caminho para o app virar profissional sem virar reescrita cega nem remendo.
+
+## 9. Matriz de aderencia ao WORKFLOW por fase
+
+Esta matriz e a versao operacional que completa o plano para leitura, aprovacao e execucao conforme `Docs/WORKFLOW.md`.
+
+### Fase 0 - Fechamento documental atual
+
+#### Objetivo
+Fechar o inventario e a consistencia operacional sem alterar codigo, produto, deploy ou VPS.
+
+#### O que muda
+Atualiza a base documental oficial para que Telegram, deploy seguro, checklist e `CURRENT-STATE` nao fiquem ambigonos.
+
+#### Como testar
+Revisar os links, o Patch 1, o runbook e os registros de deploy para confirmar que nao existe contradicao entre documentos.
+
+#### Como validar
+Confirmar que nao houve alteracao de produto e que o deploy oficial continua sendo o fluxo por artefato + script remoto, com `rsync --delete` protegido.
+
+#### Docs a atualizar
+`Docs/Operations/CURRENT-STATE.md`, `Docs/Operations/DEPLOY-RUNBOOK.md`, `Docs/DEPLOYMENT.md`, `README.md`, `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre.md`, `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar o Patch 1, a decisao Telegram e a regra de deploy seguro como estado oficial para execucao futura.
+
+#### Criterio de conclusao
+Documentacao alinhada, sem deploy, sem acesso a VPS e sem perda de funcao inventariada.
+
+#### Relatorio de Paridade do Inventario
+Listar os itens do Patch 1 e provar que `GET /api/version`, `/menu-real/telegram/*`, alias `/whatsapp`, query params por rota, cleanup e chaves de settings continuam rastreaveis.
+
+#### Ponto de veto do Guardiao
+Bloqueia se qualquer item inventariado ficar sem prova documental, se Telegram voltar a ficar ambigono ou se o deploy seguro voltar a expor runtime a `rsync --delete`.
+
+### Fase 1 - Plano arquitetural dentro do repo
+
+#### Objetivo
+Publicar a arquitetura alvo e a matriz de paridade para orientar os proximos PRs sem mexer em codigo de produto.
+
+#### O que muda
+Cria a referencia oficial de modulos, limites, arquivos gigantes, paridade e regras de execucao do Codex.
+
+#### Como testar
+Revisar que os novos docs existem, se apontam para o estado real do repo e se cobrem os modulos e os arquivos gigantes listados.
+
+#### Como validar
+Confirmar que a leitura do plano arquitetural permite decidir um PR pequeno sem inventar escopo extra e sem contrariar o inventario.
+
+#### Docs a atualizar
+`Docs/Architecture/README.md`, `Docs/Architecture/MODULES.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/MODULE-BOUNDARIES.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/CODEX-EXECUTION-RULES.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a decisao de arquitetura monolito modular incremental e a lista de modulos alvo como base de trabalho.
+
+#### Criterio de conclusao
+Docs de arquitetura claros, com paridade e limites suficientes para aprovar os proximos PRs.
+
+#### Relatorio de Paridade do Inventario
+Mapear inventario -> modulo e Anexos A-J para mesas, reservas, fila, atendimento, WhatsApp, Instagram, Telegram, IA, suporte e site publico.
+
+#### Ponto de veto do Guardiao
+Bloqueia se algum modulo proposto apagar funcao existente, trocar stack sem prova tecnica ou introduzir microservicos sem aprovacao.
+
+### Fase 2 - Smoke funcional do LAB contra o inventario
+
+#### Objetivo
+Medir o que o LAB realmente faz hoje com dados fake antes de qualquer decomposicao.
+
+#### O que muda
+Cria um relatorio factual de smoke para login, dashboard, mesas, reservas, fila, clientes, eventos, cupons, atendimento, configuracoes, suporte, health e version.
+
+#### Como testar
+Executar os fluxos do LAB com massa fake e registrar passos, resultado esperado, resultado obtido, status, risco, bug e link com o inventario.
+
+#### Como validar
+Confirmar que o relatorio distingue passou, falhou e parcial, e que bugs viram backlog sem tentar corrigi-los no mesmo PR.
+
+#### Docs a atualizar
+`Docs/Operations/LAB-SMOKE-INVENTORY-PARITY.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-LAB-V2-Plano-Mestre-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Guardar o baseline funcional do LAB e os gaps descobertos no smoke.
+
+#### Criterio de conclusao
+Relatorio completo, com cada fluxo inventariado e com bugs convertidos em backlog separado.
+
+#### Relatorio de Paridade do Inventario
+Marcar cada fluxo como mantido, parcial ou ausente, sempre citando a capacidade do inventario correspondente.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a leitura do smoke tentar mascarar falha, remover funcao ou transformar correcao em implementacao no mesmo PR.
+
+### Fase 2.5 - Snapshot de schema e dados criticos
+
+#### Objetivo
+Registrar um snapshot imutavel de schema, migracoes e dados criticos antes das grandes refatoracoes.
+
+#### O que muda
+Congela a linha de base de tabelas, contagens, versoes de migration e contratos estruturais que as fases 3 em diante vao preservar.
+
+#### Como testar
+Comparar schema, contagens criticas, estado das migrations e referencias de integridade antes de entrar nas refatoracoes.
+
+#### Como validar
+Confirmar que o snapshot e completo, rastreavel, datado e aprovado pelo Guardiao antes da primeira grande extracao.
+
+#### Docs a atualizar
+`Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a data do snapshot, as contagens criticas e a liberacao formal para as refatoracoes maiores.
+
+#### Criterio de conclusao
+Snapshot de schema e dados criticos salvo, revisado e aceito antes da Fase 3.
+
+#### Relatorio de Paridade do Inventario
+Listar as tabelas, indices, migracoes e contagens criticas que formam a linha de base inventariada.
+
+#### Ponto de veto do Guardiao
+Bloqueia qualquer refatoracao grande se o snapshot nao existir, estiver incompleto ou nao cobrir os dados/tabelas inventariados.
+
+### Fase 3 - Reducao controlada de `server/messaging/service.ts`
+
+#### Objetivo
+Quebrar o maior subcentro de atendimento sem perder inbox, filtros, busca, realtime, handoff, retry, diagnostico e persistencia.
+
+#### O que muda
+Extrai tipos, contratos, contatos, conversas, mensagens, handoff e preferencias para modulos dedicados.
+
+#### Como testar
+Rodar os testes existentes do dominio de messaging, checar as rotas afetadas e validar os fluxos de inbox, resposta, handoff e persistencia.
+
+#### Como validar
+Confirmar que as rotas continuam respondendo igual e que `service.ts` vira fachada fina ou desaparece sem perda de comportamento.
+
+#### Docs a atualizar
+`server/modules/messaging/README.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar cada extracao aprovada e o estado residual do facade para continuidade segura.
+
+#### Criterio de conclusao
+Testes verdes, rotas paritarias e ausencia de perda de fluxo no atendimento.
+
+#### Relatorio de Paridade do Inventario
+Demonstrar que inbox unificado, filtros, unread, busca, realtime, som, handoff, retry, diagnostico, memoria, identidades e historico persistido continuam presentes.
+
+#### Ponto de veto do Guardiao
+Bloqueia se alguma capacidade inventariada do atendimento desaparecer, mudar sem prova ou ficar sem caminho de retorno.
+
+### Fase 4 - Reducao controlada de `telegramAssistant.ts`
+
+#### Objetivo
+Separar Telegram como modulo gerencial, nao como canal publico comum, sem remover a capacidade do produto final.
+
+#### O que muda
+Extrai alertas, tarefas, documentos, media, reports, approvals, formatting e webhook para o modulo `telegram-manager`.
+
+#### Como testar
+Executar os testes de Telegram, validar alertas, confirmacao, aprovacao, media e menu/keyboard, e checar o roteamento do webhook.
+
+#### Como validar
+Confirmar que o arquivo gigante reduz, que o comportamento gerencial continua e que Telegram segue obrigatorio por paridade V1/V2.
+
+#### Docs a atualizar
+`Docs/Architecture/MODULES.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a decisao de Telegram gerencial e os limites de uso aprovados pelo Guardiao.
+
+#### Criterio de conclusao
+Testes verdes, comportamento gerencial preservado e arquivo reduzido ou substituido por fachada.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de alertas, tarefas, documentos, bot token/chat id/webhook, assistente executivo, menu/keyboard, aprovacao, relatorios e midia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se Telegram perder obrigatoriedade no produto final, se o fluxo de aprovacao quebrar ou se a midia deixar de ser roteavel.
+
+### Fase 5 - Modularizar tables
+
+#### Objetivo
+Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
+
+#### O que muda
+Extrai routes, schemas, service, repository, occupancy, movement, merge, split, vacate e policies; a pagina `Mesas` vira apenas composicao de features.
+
+#### Como testar
+Rodar os testes de tables e validar criar, mover, unir, separar, desocupar e drag-and-drop com reservas ou fila.
+
+#### Como validar
+Confirmar que saloes, posicao X/Y, status visual, cronometro e itens para alocar continuam corretos e que a pagina ficou fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `client/src/features/tables/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a extracao das regras de mesa e qualquer ajuste de mapeamento visual preservado.
+
+#### Criterio de conclusao
+Testes verdes e fluxo de mesa sem regressao funcional ou visual.
+
+#### Relatorio de Paridade do Inventario
+Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocupar, ocupacao automatica e reservas do dia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
+
+### Fase 6 - Modularizar reservations
+
+#### Objetivo
+Separar reservas em modulo de dominio com regras, capacidade, check-in, retorno para fila e cancelamento.
+
+#### O que muda
+Extrai routes, schemas, service, repository, rules, capacity, reminders, returnToQueue, checkIn, cancel e policies.
+
+#### Como testar
+Rodar testes de reservation rules e return-to-queue, alem de validar criacao, edicao, cancelamento, check-in e bloqueio por capacidade/horario.
+
+#### Como validar
+Confirmar que a reserva continua coerente com mesa e fila, sem quebrar o fluxo de chegada nem a disponibilidade por unidade.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar regras de capacidade, bloqueio e retorno para fila como contrato do modulo.
+
+#### Criterio de conclusao
+Testes verdes e comportamento de reserva preservado, inclusive retorno para fila.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de criar, editar, cancelar, pagar, check-in, retornar para fila, origem/canal, capacidade, horarios, bloqueios e lembretes.
+
+#### Ponto de veto do Guardiao
+Bloqueia se check-in, retorno para fila ou regra de capacidade perderem a paridade inventariada.
+
+### Fase 7 - Modularizar waitlist e assign
+
+#### Objetivo
+Separar fila e atribuicao com transacao obrigatoria para evitar inconsistencias entre fila, mesa e reserva.
+
+#### O que muda
+Extrai waitlist, assign e o fluxo de conversao fila -> mesa/reserva para modulos controlados.
+
+#### Como testar
+Executar testes de assign e simular sentar fila, contato, cancelamento e conversao em mesa.
+
+#### Como validar
+Confirmar que a transacao nao deixa estados inconsistentes e que a fila continua aparecendo em Mesas.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a regra transacional como requisito permanente do modulo.
+
+#### Criterio de conclusao
+Fila e mesa continuam coerentes e os testes de assign permanecem verdes.
+
+#### Relatorio de Paridade do Inventario
+Demonstrar preservacao de waiting, contacted, seated, cancelled, criacao manual e conversao para mesa/reserva.
+
+#### Ponto de veto do Guardiao
+Bloqueia se o assign deixar inconsistencias, perder transacao ou ocultar quebra de fila/mesa.
+
+### Fase 8 - Modularizar configuracoes
+
+#### Objetivo
+Separar settings, diagnostico de canais e UI de configuracoes sem expor secrets completos.
+
+#### O que muda
+Extrai backend de settings, separa public/private/channel settings e cria frontend por cards de dominio.
+
+#### Como testar
+Rodar testes de settings, validar salvamento, mascaramento de secrets e diagnostico por canal.
+
+#### Como validar
+Confirmar que nenhum secret completo volta para a UI e que `Configuracoes.tsx` vira pagina fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar os campos publicos, privados e por canal que o painel pode exibir ou mascarar.
+
+#### Criterio de conclusao
+Settings salva, diagnostico funciona e nenhum secret sensivel e exposto.
+
+#### Relatorio de Paridade do Inventario
+Listar horarios, tempo medio, branding, restaurante, diagnostico de canais, prompts e webhooks preservados.
+
+#### Ponto de veto do Guardiao
+Bloqueia se qualquer secret completo voltar para a UI ou se a chave exata do inventario for perdida.
+
+### Fase 9 - Modularizar WhatsApp
+
+#### Objetivo
+Extrair o canal WhatsApp com webhook, delivery, diagnostico, retry e prompts sem perder status, send-test ou outbound.
+
+#### O que muda
+Cria modulo de canal WhatsApp no backend e painel de canal no frontend.
+
+#### Como testar
+Rodar testes de outbound e webhook Meta, validar status, send-test, retry e normalizacao inbound/outbound.
+
+#### Como validar
+Confirmar que token nao aparece, que o fluxo de outbox entrega o status correto e que `WhatsApp.tsx` ficou fino.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar os prompts e o contrato de webhook/delivery do canal.
+
+#### Criterio de conclusao
+Status, send-test, retry e diagnostico continuam funcionando sem exposicao de token.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de status, send-test, inbound webhook, outbound manual, retry, erro provider e prompts por contexto.
+
+#### Ponto de veto do Guardiao
+Bloqueia se o canal perder normalizacao, expor token ou deixar o erro externo derrubar a API.
+
+### Fase 10 - Modularizar Instagram
+
+#### Objetivo
+Separar Instagram como modulo multi-instancia com webhook assinado, diagnostico e tokens protegidos.
+
+#### O que muda
+Extrai instances, webhook, delivery, diagnostics e settings de Instagram para modulo proprio.
+
+#### Como testar
+Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expõe token.
+
+#### Como validar
+Confirmar que a instancia legado continua preservada e que a configuracao multi-instancia continua deterministica.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a resolucao de instancia por `instanceKey`, `houseKey`, `recipientId`, `entryId` e `senderUsername`.
+
+#### Criterio de conclusao
+Testes verdes, webhook Meta valido e configuracao protegida.
+
+#### Relatorio de Paridade do Inventario
+Listar multi-instancia, SCS legado, Jundiai, webhook assinado, normalizacao inbound, inbox, outbound e tokens protegidos.
+
+#### Ponto de veto do Guardiao
+Bloqueia se multi-instancia for perdida, se token aparecer ou se o legado deixar de ser preservado.
+
+### Fase 11 - Modularizar outbox
+
+#### Objetivo
+Separar o mecanismo de outbox para garantir fila, retry, dedupe e status de entrega sem acoplar a falha externa.
+
+#### O que muda
+Cria `enqueue`, `processor`, `retry`, `dedupe`, `deliveryStatus` e `deadLetter` em modulo dedicado.
+
+#### Como testar
+Rodar testes de outbox e validar enqueue, processamento, retry, dedupe e falha controlada.
+
+#### Como validar
+Confirmar que a API nao cai quando o provider falha e que a entrega nao duplica.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar as regras de `availableAt`, `attemptCount`, `lastError` e `processedAt`.
+
+#### Criterio de conclusao
+Testes verdes, retry controlado e nenhuma duplicacao indevida.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de queued, processing, sent, failed, dead, dedupeKey e status de entrega.
+
+#### Ponto de veto do Guardiao
+Bloqueia se falha externa puder derrubar a API ou se a deduplicacao desaparecer.
+
+### Fase 12 - IA publica / concierge
+
+#### Objetivo
+Governar a IA publica para que ela ajude, mas nao execute acao critica sem confirmacao ou politica explicita.
+
+#### O que muda
+Extrai concierge, prompts, reply-composer, reservation-draft, safety e audit para uma camada governada.
+
+#### Como testar
+Rodar testes de reservationConversation, fallback replies, responseComposer e publicReplyRouting.
+
+#### Como validar
+Confirmar que a IA nao cria reserva, nao altera dado sensivel e nao contorna a aprobacao humana.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar as politicas de safety, audit e confirmacao humana.
+
+#### Criterio de conclusao
+Fallback deterministico continua ativo e a IA nao executa acao critica sem regra.
+
+#### Relatorio de Paridade do Inventario
+Listar intents, fallback, OpenAI opcional, reserva conversacional, confirmacao, handoff, PT/EN e setores.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a IA executar acao critica sem confirmacao, se perder handoff ou se deixar de pedir gerente via Telegram quando exigido.
+
+### Fase 13 - Suporte interno governado
+
+#### Objetivo
+Separar suporte interno com scan, chat, tools, history, audit, approvals e policies.
+
+#### O que muda
+Cria um modulo de suporte que respeita leitura segura, aprovacao para acao perigosa e historico auditavel.
+
+#### Como testar
+Rodar testes de support e validar listagem de ferramentas, scan, historico, approvals e policies.
+
+#### Como validar
+Confirmar que `db_scan` fica somente leitura e que `run_checklist` e `fix_inconsistencies` seguem a regra de aprovacao.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar o conjunto de ferramentas de suporte e as regras de aprovacao.
+
+#### Criterio de conclusao
+Suporte lista ferramentas, persiste historico e nao executa acao perigosa sem controle.
+
+#### Relatorio de Paridade do Inventario
+Listar tools, history, scan, chat, db_scan, run_checklist, fix_inconsistencies, support_audit e support_messages.
+
+#### Ponto de veto do Guardiao
+Bloqueia se suporte deixar de ser governado, se scan virar escrita livre ou se o historico perder auditoria.
+
+### Fase 14 - Banco, migrations e integridade
+
+#### Objetivo
+Fechar schema, migrations e integridade de dados sem seed real nem perda de coerencia entre dominios.
+
+#### O que muda
+Versiona o schema, documenta indices, valida runtime schema e amarra reservas, mesa, fila e messaging.
+
+#### Como testar
+Rodar os comandos de banco e os testes que validam schema, indices, constraints e integridade entre tabelas.
+
+#### Como validar
+Confirmar que migrations versionadas passam, que o runtime schema bate com o banco e que nao existe seed de producao.
+
+#### Docs a atualizar
+`drizzle/`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar o contrato de banco e qualquer decisao de schema que afete a paridade funcional.
+
+#### Criterio de conclusao
+Migrations versionadas, integridade validada e comandos de check/test/build verdes.
+
+#### Relatorio de Paridade do Inventario
+Relacionar as tabelas e campos inventariados com o schema versionado e com os modulos que os usam.
+
+#### Ponto de veto do Guardiao
+Bloqueia se houver risco de perda de dados, seed real ou divergencia entre banco e inventario.
+
+### Fase 15 - Deploy seguro, TLS, backup e rollback
+
+#### Objetivo
+Tornar o LAB seguro para operacao sem tocar em VPS Klaus e sem expor runtime a destrucao por deploy.
+
+#### O que muda
+Formaliza reverse proxy, TLS, backup, restore, rollback, healthcheck e branch protection com exclusoes de runtime.
+
+#### Como testar
+Simular backup, restore e rollback no LAB, validando que os diretórios protegidos continuam intactos.
+
+#### Como validar
+Confirmar que o runbook, o workflow e o script remoto descrevem o mesmo fluxo seguro e que o healthcheck e real.
+
+#### Docs a atualizar
+`Docs/Operations/DEPLOY-RUNBOOK.md`, `.github/workflows/deploy_vps.yml`, `scripts/deploy-vps.sh`, `Docs/DEPLOYMENT.md`, `Docs/Operations/CURRENT-STATE.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a regra de deploy seguro, o backup testado e o rollback documentado.
+
+#### Criterio de conclusao
+Runbook atualizado, backup/restore testados, rollback documentado e sem risco de apagar runtime.
+
+#### Relatorio de Paridade do Inventario
+Listar explicitamente `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` e `.env` como protegidos contra `rsync --delete`.
+
+#### Ponto de veto do Guardiao
+Bloqueia qualquer fluxo que possa apagar runtime ou que tente transformar o LAB em deploy destrutivo.
+
+### Fase 16 - UI profissional do painel
+
+#### Objetivo
+Polir a interface do painel depois que o smoke e os modulos principais estiverem estabilizados.
+
+#### O que muda
+Melhora layout, dashboard, telas operacionais, loading/error states, responsividade e acessibilidade basica.
+
+#### Como testar
+Executar as rotinas de frontend com foco visual e de fluxo, conferindo que nenhuma regra de negocio mudou.
+
+#### Como validar
+Confirmar que o visual melhora sem mascarar bug funcional e sem alterar comportamento inventariado.
+
+#### Docs a atualizar
+`Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a decisao visual aprovada e o que ficou fora de escopo para nao virar remendo.
+
+#### Criterio de conclusao
+Painel mais profissional, responsivo e acessivel, sem alterar regra de negocio.
+
+#### Relatorio de Paridade do Inventario
+Confirmar que o polimento nao remove dashboard, mesas, reservas, fila, atendimento, configuracoes ou suporte.
+
+#### Ponto de veto do Guardiao
+Bloqueia se o visual passar a esconder regressao, mascarar fluxo ou apagar uma funcao do inventario.
+
+### Fase 17 - Site publico premium
+
+#### Objetivo
+Evoluir o site publico para uma experiencia premium sem expor painel, docs tecnicas ou referencias internas.
+
+#### O que muda
+Fortalece home, cardapio, eventos, reservas publicas, chat publico, mapas, SEO e WhatsApp publico.
+
+#### Como testar
+Validar as paginas publicas e o login do app principal, garantindo que nada interno apareca no site.
+
+#### Como validar
+Confirmar que o dominio publico continua o ponto de entrada do cliente e que o painel restrito segue escondido.
+
+#### Docs a atualizar
+`site/`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a decisao de superficie publica e os textos ou links que podem aparecer externamente.
+
+#### Criterio de conclusao
+Site premium sem vazamento de rota interna, sem `LAB V2` visivel e sem painel exposto.
+
+#### Relatorio de Paridade do Inventario
+Marcar como preservados home, cardapio, cervejaria/fabrica, eventos, reservas publicas, chat publico, mapas, SEO e WhatsApp publico.
+
+#### Ponto de veto do Guardiao
+Bloqueia se qualquer rota interna, doc tecnica ou painel restrito aparecer no site.
+
+### Fase 18 - Producao robusta
+
+#### Objetivo
+Somente preparar producao depois que LAB, paridade, seguranca e operacao estiverem fechados.
+
+#### O que muda
+Formaliza a passagem de LAB para producao robusta com pre-requisitos estritos.
+
+#### Como testar
+Reexecutar smoke completo, validar backup/restore, branch protection, migrations, RBAC, secrets, logs e observabilidade.
+
+#### Como validar
+Confirmar que o Guardiao aprovou a paridade, que o Arquiteto aprovou a estrutura e que nao restam gaps operacionais abertos.
+
+#### Docs a atualizar
+`Docs/Operations/CURRENT-STATE.md`, `Docs/Operations/DEPLOY-RUNBOOK.md`, `Docs/Operations/RELEASE-LOG.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a aprovacao final da cadeia Codex -> Arquiteto -> Guardiao e o estado que autoriza producao.
+
+#### Criterio de conclusao
+LAB validado, producao robusta documentada e paridade aprovada pelo Guardiao.
+
+#### Relatorio de Paridade do Inventario
+Consolidar a lista final de capacidades preservadas e os itens que seguem fora da primeira fase tecnica.
+
+#### Ponto de veto do Guardiao
+Bloqueia qualquer precoce saida para producao se faltar paridade, backup, rollback, observabilidade ou seguranca.
