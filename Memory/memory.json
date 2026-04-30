@@ -153,6 +153,7 @@
     "2026-04-30: Phase 1 docs, Phase 2 smoke, and Phase 2.5 schema/data snapshot were saved; the checklist now reflects the stop-before-Phase-3 rule.",
     "2026-04-30: Phase 3.1 started on refactor/messaging-service-decomposition with core messaging types/contracts scaffolded and service.ts thinned to a facade.",
     "2026-04-30: Phase 3.1 validations passed locally with check, test and build green after the core messaging scaffold landed.",
+    "2026-04-30: PR #21 opened as the draft bundle for the Phase 3.1 core types/contracts extraction.",
     "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
     "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
     "Hub initialized in D:\\\\\\\\HolywaterJundiai",
