@@ -1,758 +1,769 @@
 {
-  "objetivo_final": "Keep the Holy Water Jundiai app organized in this hub, with the official code in Source and memory/documentation separated from the app.",
-  "objetivo_atual": "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan`, completed Phase 3.1 through Phase 3.6 on `refactor/messaging-service-decomposition`, completed Phase 4.1 through Phase 4.5 on `refactor/telegram-manager-decomposition`, started Phase 5.1 on `refactor/tables-module` with the backend tables core/routes/schemas/service/repository moved into `server/modules/tables/`, completed Phase 5.2 with occupancy and movement extracted into dedicated modules, completed Phase 5.3 with merge, split and vacate extracted into dedicated modules, completed Phase 5.4 with the frontend tables shell moved into `client/src/features/tables/` while `client/src/pages/Mesas.tsx` now acts as a compatibility wrapper, completed Phase 5.5 by closing the tables phase with assignable items, daily reservations and the final page composition kept inside `client/src/features/tables/` while `client/src/pages/Mesas.tsx` remained only a compatibility wrapper, started Phase 6.1 on `refactor/reservations-module` with backend reservations core/routes/schemas/service/repository moved into `server/modules/reservations/` while `server/routes/reservations.ts` and `server/reservations/service.ts` now act as compatibility facades and the rules/capacity/check-in/return-to-queue/cancel slices remain for later phases, started Phase 6.2 on the same branch with `server/modules/reservations/rules.ts` and `server/modules/reservations/capacity.ts` carrying the reservation rule and capacity boundaries while the legacy rules facade stays in place for compatibility, started Phase 6.3 with `server/modules/reservations/checkIn.ts`, `server/modules/reservations/cancel.ts` and `server/modules/reservations/returnToQueue.ts` carrying the check-in, cancel and return-to-queue flows while `server/modules/reservations/routes.ts` stayed as HTTP orchestration, and started Phase 6.4 with `server/modules/reservations/alerts.ts`, `server/modules/reservations/reminders.ts` and `server/modules/reservations/concurrency.ts` carrying reservation alerts, reminder orchestration and day-lock concurrency while the legacy facades kept compatibility. On 2026-04-30 the same branch completed Phase 6.5 with `client/src/features/reservations/ReservationsPage.tsx`, `client/src/features/reservations/ReservationForm.tsx`, `client/src/features/reservations/ReservationList.tsx`, `client/src/features/reservations/ReservationMetrics.tsx` and `client/src/features/reservations/ReservationStatusBadge.tsx` carrying the frontend reservations shell while `client/src/pages/Reservas.tsx` remained a compatibility wrapper. On 2026-04-30 the same branch Phase 6.6 completed by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete. On 2026-04-30 the same branch completed Phase 6.6 by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete.",
-  "operational_source_of_truth": {
-    "current_state": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\CURRENT-STATE.md",
-    "deploy_runbook": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\DEPLOY-RUNBOOK.md",
-    "release_log": "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\RELEASE-LOG.md",
-    "note": "Historical mentions of meugerenciador.pro as the public site or unit-specific chat menu links are archival only and must not override Docs/Operations."
-  },
-  "decisoes": [
-    "Source stores the app source code",
-    "Docs stores operational documentation, workflow, saved plans, and runbooks",
-    "Memory stores state, decisions, short history, and active plan context",
-    "Backups stores ZIPs and snapshots",
-    "Logs stores execution output and errors",
-    "Artifacts stores generated deliverables",
-    "Work and Temp are for drafts and transient files",
-    "Approved visual references live in Docs/References",
-    "The BankDash template is the shared visual baseline for future pages",
-    "The app should support restaurant-specific branding and logo configuration",
-    "Public webhook ingestion must be protected by a shared secret configured in settings",
-    "The support OpenAI auth failure is excluded from the current sanitation scope by user request",
-    "The active audit thread is read-only: inspect the real app and point out inconsistencies one by one without changing code until the user approves each fix",
-    "The active remediation plan stays read-only until approved and must not invent new routes or a second chat stack",
-    "The same remediation rules apply to WhatsApp, Instagram, and site chat; do not split them into separate automation designs without explicit user approval",
-    "The three public houses share one WhatsApp number but must keep separate factual menus, addresses, and hours",
-    "Reservation, waitlist, and table assignment must stay room-scoped by house so Jundiai and Sao Caetano never share salon capacity and the brewery stays non-reservable",
-    "No mock, placeholder, or toy reply path is allowed in live customer-facing flows",
-    "The Agenda tab and related operational copy must stay in Portuguese; change text only, not behavior or routes",
-    "The card?pio da casa is the visual baseline for the other two menus",
-    "No customer-facing card?pio action should point to the old site once the new menu family is live",
-    "The three public menus now share a single premium toggle shell",
-    "The public site professionalization work must stay checkpointed and keep email DNS untouched"
-  ],
-  "work_mode": [
-    "Always inspect the real app before planning",
-    "Always build a complete plan before starting work",
-    "Save the plan before execution and present it to the user for approval",
-    "Execute one step at a time",
-    "After each step: implement, test, validate, update docs, update memory",
-    "If interrupted, save the current state before adjusting course",
-    "Do not lose the thread of the approved plan",
-    "Put the same flow inside each saved plan",
-    "Keep one consolidated master plan for realtime responses and operational incoherences; append new findings there instead of opening parallel drafts",
-    "If a stage requires a real product choice or a safe migration decision, stop and ask the user before implementing",
-    "When a plan ends, close docs and memory before starting a new one",
-    "Save approved visual references in Docs/References before implementing future pages",
-    "Keep the site professionalization thread continuous with save points, checklist updates, and memory sync after each stage",
-    "Keep audit/review passes read-only unless the user explicitly approves an implementation step",
-    "Publish the local public-site login/realtime fix and restored menu-image assets to GitHub and the VPS when the interrupted session resumes"
-  ],
-  "plano_ativo": {
-    "nome": "Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado",
-    "status": "completed",
-    "saved_plan": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado.md",
-    "checklist": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado-checklist.md",
-    "scope": "human takeover semantics, active-conversation history binding, site session enrichment order, public inbound idempotency and message identity hygiene, support truth alignment, Agenda copy normalization to Portuguese only, room-scoped reservation separation across Jundiai and Sao Caetano, Azure residue cleanup, docs/memory/index synchronization, and checkpointed execution without inventing new routes; applies across WhatsApp, Instagram, site chat, and the three-house factual coverage under the same WhatsApp number with production-grade no-mock behavior",
-    "result": "Plan implemented and validated in the workspace; the public-flow remediation is complete and only follow-up changes require user approval. Reservation step validation now falls through to AI when the awaited reservation answer does not match the current step, partySize accepts written quantities as well as digits, paused reservation drafts preserve context for explicit resume, and reservation capacity is isolated by house room so Jundiai and Sao Caetano never share salon capacity."
-  },
-  "etapa_ativa": {
-    "step": "Completed",
-    "status": "completed"
-  },
-  "plano_proximo": {
-    "nome": "Tempo Real e Fluxos Operacionais",
-    "status": "completed",
-    "saved_plan": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Plano-Final-Tempo-Real-e-Fluxos-Operacionais.md",
-    "checklist": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Plano-Final-Tempo-Real-e-Fluxos-Operacionais-checklist.md",
-    "scope": "real-time responses for all public channels through the central attendance surface, manual reply delivery to the customer-facing conversation, AI/human coexistence, socket event bus, delivery states, idempotency, reservation arrival/check-in, table allocation elapsed time visibility, broken accented character cleanup in the panel, security hardening for login/webhooks/chat/cookies/CORS, stale reservation draft handling, and any new operational incoherences discovered during review",
-    "result": "Consolidated master plan created from the realtime-handoff draft and the operational improvement backlog, executed through validation and closure, and now closed"
-  },
-  "etapa_proxima": {
-    "step": "Etapa 5: Responsividade e smoke",
-    "status": "pending"
-  },
-  "tarefas": [
-    "Keep documentation aligned with the current app",
-    "Validate changes from the official path in Source\\\\\\\\\\\\\\\\holywater-reservas",
-    "Continue from the next approved plan without losing the thread",
-    "Execute the read-only remediation plan for public chat handoff, active-thread history binding, site session enrichment timing, inbound dedupe hygiene, support truth alignment, and Azure residue without inventing new routes",
-    "Continue the controlled architecture flow on refactor/tables-module with the tables phase closed, keep Mesas.tsx as a compatibility wrapper, and wait for Architect approval before Phase 6",
-    "Normalize the Agenda tab labels and related operational copy to Portuguese without changing routes or behavior",
-    "Keep message identity separate from contact/session identity during inbound dedupe work",
-    "Keep the site relay as a bridge and not a second chat stack",
-    "Run the new live validation plan for the site, app and VPS after approval, focusing on the public chat quick-action crash, OpenAI-only replies, reservation visibility, central attendance, table state, queue correctness and day filtering",
-    "Use the BankDash references as the baseline for future page implementations",
-    "Prepare the app for white-label restaurant branding and logo setup",
-    "Prepare the site-to-app integration plan and keep the public site as the restaurant home page with login, events, reservations, WhatsApp and chat bridged to Holywater",
-    "Prepare and execute the simulated verification plan for Telegram manager flows, queue load, and duplicate-flow audit before any live provider work starts",
-    "Draft and execute the consolidated master plan for real-time responses, manual handoff, reservation arrival/check-in, and live sync through the central attendance surface",
-    "Append every new operational incoherence the user points out to the same master plan instead of opening parallel drafts",
-    "Make manual replies reach the customer-facing conversation in real time, not just the internal database",
-    "Show the elapsed time since a table was allocated in real time so the attendant can judge waitlist fit",
-    "Trace and fix any remaining broken accented characters in the panel before closing the stage",
-    "Treat broken accented text as a source-truth problem and validate source, bundle, data, and runtime separately before closing the stage",
-    "Detect stale reservation drafts that keep the public chat repeating the same reservation prompt even when the customer changes topic",
-    "Add a security hardening stage with rate limiting, security headers, CSRF posture review, and tighter CORS/Socket.IO origin rules",
-    "Reorganize the Mesas screen so the KPI cards become compact and the floor map uses the empty upper canvas",
-    "Add a new Agenda tab with a large central calendar that bolds days with reservations or events and lets the attendant inspect the selected day",
-    "Make the site chat send path canonical and justify any second entrypoint only if a real consumer still depends on it",
-    "Perform surgical legacy sanitation by removing only dead code that has no real consumer in the app, GitHub, or VPS, and keep compatibility aliases where needed",
-    "Perform a final professional cleanup of documentation and memory so active plans, drafts, and superseded items are clearly separated",
-    "Keep the real channel integration plan saved for after the verification plan",
-    "Keep the Mesas screen tuned for large salons with compact metrics, a larger grid canvas, and explicit merge confirmation",
-    "Sanitation plan completed; keep the checkpoints saved and continue only from the next approved plan",
-    "Keep the official validation report as the remediation backlog",
-    "Leave the support OpenAI auth issue out of this sanitation round",
-    "Keep the master plan executed as one continuous 0-to-100 flow with explicit save points between stages",
-    "Unify the three public menus under the same premium shell and three-way toggle",
-    "Upgrade brewery and S?o Caetano image sources to the best available high-quality originals",
-    "Remove customer-facing links to the old site from the menu family",
-    "Finish the image-quality audit for the three public menus",
-    "Continue the premium menu plan from Stage 3 after the image-quality pass is saved.",
-    "Execute the saved site professionalization plan on holywaterbeer.com with checkpoints and no email DNS changes",
-    "Execute the controlled architecture flow on docs/architecture-master-plan through Phase 1, Phase 2 and Phase 2.5, then stop before Phase 3 unless the Architect authorizes continuation"
-  ],
-  "estado_do_projeto": "active",
-  "bloqueios": [],
-  "artefatos": [
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\project.json",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\source-path",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\Source\\\\\\\\holywater-reservas",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\Memory\\\\\\\\memory.md",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\Memory\\\\\\\\memory.json",
-    "D:\\\\\\\\HolywaterJundiai\\\\\\\\Jobs\\\\\\\\queue.json"
-  ],
-  "caminhos_de_backup": {
-    "project_root": "D:\\\\\\\\HolywaterJundiai\\\\\\\\Backups",
-    "zip_root": "D:\\\\\\\\codexbkp3.0\\\\\\\\backups"
-  },
-  "ferramentas": [
-    "Codex Desktop",
-    "PowerShell",
-    "Git",
-    "Explorer"
-  ],
-  "forma_de_trabalho": {
-    "helper": "executes the current task and returns the result",
-    "architect": "organizes and tracks progress"
-  },
-  "regras": [
-    "Keep prompts short",
-    "Work inside the project",
-    "Do not mix context between projects",
-    "Update memory and docs when the structure changes",
-    "If a stage requires a real product choice, stop and ask the user before implementing"
-  ],
-  "historico_curto": [
-    "Operational hardening completed: canonical deploy flow, docs, secrets structure, and runtime URL source of truth published.",
-    "2026-04-30: PR #19 merged and the controlled architecture flow started on docs/architecture-master-plan for Phases 1, 2 and 2.5 only.",
-    "2026-04-30: Phase 1 docs, Phase 2 smoke, and Phase 2.5 schema/data snapshot were saved; the checklist now reflects the stop-before-Phase-3 rule.",
-    "2026-04-30: Phase 3.1 started on refactor/messaging-service-decomposition with core messaging types/contracts scaffolded and service.ts thinned to a facade.",
-    "2026-04-30: Phase 3.1 validations passed locally with check, test and build green after the core messaging scaffold landed.",
-    "2026-04-30: PR #21 opened as the draft bundle for the Phase 3.1 core types/contracts extraction.",
-    "2026-04-30: Phase 3.2 completed on refactor/messaging-service-decomposition with contacts and identities extracted into server/modules/messaging/contacts and the draft PR updated with the bundle.",
-    "2026-04-30: Phase 3.3 completed on refactor/messaging-service-decomposition with conversations extracted into server/modules/messaging/conversations and the draft PR updated with the bundle.",
-    "2026-04-30: Phase 3.4 completed on refactor/messaging-service-decomposition with messages extracted into server/modules/messaging/messages and the draft PR updated with the bundle.",
-    "2026-04-30: Phase 3.5 completed on refactor/messaging-service-decomposition with handoff extracted into server/modules/messaging/handoff and preferences extracted into server/modules/messaging/preferences and the draft PR updated with the bundle.",
-    "2026-04-30: Phase 3.6 completed on refactor/messaging-service-decomposition with public-chat helpers extracted into server/modules/messaging/public-chat and reply helpers extracted into server/modules/messaging/replies, while the remaining public-chat orchestration stayed as intentional facade residue in server/messaging/service.ts.",
-    "2026-04-30: Phase 4 started on refactor/telegram-manager-decomposition with formatting helpers extracted into server/modules/channels/telegram-manager/formatting and the remaining Telegram manager slices still pending.",
-    "2026-04-30: Phase 4.2 completed on refactor/telegram-manager-decomposition with alert relay, inbox reports and executive alert summaries extracted into server/modules/channels/telegram-manager/alerts/ and manager notifications shared from the same boundary.",
-    "2026-04-30: Phase 4.3 completed on refactor/telegram-manager-decomposition with approvals and clarifications extracted into server/modules/channels/telegram-manager/approvals/ and telegramAssistant.ts trimmed further.",
-    "2026-04-30: Phase 4.4 completed on refactor/telegram-manager-decomposition with tasks, documents and contacts extracted into server/modules/channels/telegram-manager/tasks, server/modules/channels/telegram-manager/documents and server/modules/channels/telegram-manager/contacts while managerRecords stayed as the compatibility facade.",
-    "2026-04-30: Phase 4.5 completed on refactor/telegram-manager-decomposition with assistant, media, reports and webhook extracted into server/modules/channels/telegram-manager/assistant, server/modules/channels/telegram-manager/media, server/modules/channels/telegram-manager/reports and server/modules/channels/telegram-manager/webhook while telegramAssistant stayed as a justified facade.",
-    "2026-04-30: Phase 5.1 started on refactor/tables-module with backend tables core/routes/schemas/service/repository moved into server/modules/tables while server/routes/tables.ts became a compatibility facade and the Mesas page stayed intact for the next slice.",
-    "2026-04-30: Phase 5.2 started on refactor/tables-module with occupancy and movement extracted into server/modules/tables/occupancy.ts and server/modules/tables/movement.ts while server/modules/tables/service.ts delegated those routes and the Mesas page stayed intact for the next slice.",
-    "2026-04-30: Phase 5.3 started on refactor/tables-module with merge, split and vacate extracted into server/modules/tables/merge.ts, server/modules/tables/split.ts and server/modules/tables/vacate.ts while server/modules/tables/service.ts delegated those routes and the Mesas page stayed intact for the next slice.",
-    "2026-04-30: Phase 5.4 completed on refactor/tables-module with the frontend tables shell extracted into client/src/features/tables while client/src/pages/Mesas.tsx became a compatibility wrapper and the map/status/drag-drop behavior stayed intact.",
-    "2026-04-30: Phase 5.5 completed on refactor/tables-module, closing the tables phase with assignable items, daily reservations and the final page composition kept inside client/src/features/tables/ while client/src/pages/Mesas.tsx remained only a compatibility wrapper.",
-    "2026-04-30: Phase 6.1 started on refactor/reservations-module with backend reservations core/routes/schemas/service/repository moved into server/modules/reservations/ while server/routes/reservations.ts and server/reservations/service.ts now act as compatibility facades and the rules/capacity/check-in/return-to-queue/cancel slices remain pending.",
-    "2026-04-30: Phase 6.2 started on refactor/reservations-module with server/modules/reservations/rules.ts and server/modules/reservations/capacity.ts carrying the reservation rule and capacity boundaries while the legacy rules facade stays in place for compatibility.",
-    "2026-04-30: Phase 6.3 started on refactor/reservations-module with server/modules/reservations/checkIn.ts, server/modules/reservations/cancel.ts and server/modules/reservations/returnToQueue.ts carrying the check-in, cancel and return-to-queue flows while server/modules/reservations/routes.ts stayed as HTTP orchestration.",
-    "2026-04-30: Phase 6.4 started on refactor/reservations-module with server/modules/reservations/alerts.ts, server/modules/reservations/reminders.ts and server/modules/reservations/concurrency.ts carrying reservation alerts, reminder orchestration and day-lock concurrency while the legacy facades kept compatibility.",
-    "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
-    "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
-    "Hub initialized in D:\\\\\\\\HolywaterJundiai",
-    "App copied to Source\\\\\\\\holywater-reservas",
-    "Workflow and documentation structure organized",
-    "Unified messaging plan created and saved for approval",
-    "Etapa 1 completed: model unified and channel roles mapped",
-    "Etapa 2 completed: persistence base created and migration applied",
-    "Etapa 3 completed: unified messaging service created and validated",
-    "Etapa 4 completed: reservation rules applied and validated; inside-hours reservations confirm on a test table, large reservations alert the manager, and outside-hours reservations are blocked",
-    "Etapa 5 completed: unified panel and settings implemented and validated visually in the browser",
-    "Etapa 6 completed: final validation, build and browser checks passed",
-    "Master plan reboot checkpoint saved: stage 0 baseline frozen and stage 1 event bus realtime is the active next step",
-    "Etapa 1 completed: white-label base added to shell, login neutralization, settings brand section, and AI prompt branding.",
-    "Etapa 2 completed: dashboard now shows compact channel cards with On/Off status.",
-    "Etapa 3 completed: table merge, split, vacate and queue sync were validated in browser.",
-    "Etapa 4 completed: reservations now support selection, edit, and delete in the interface; DELETE route validated in browser.",
-    "New plan drafted for text cleanup, daily reservations, real coupons, responsive fixes, and logo upload",
-    "Etapa 1 completed: text cleanup validated in /reservas and /atendimento.",
-    "Etapa 2 completed: Mesas now shows Reservas do dia above the drag queue.",
-    "Etapa 3 completed: coupon rules are real and public replies know the birthday free-bill policy.",
-    "Etapa 4 completed: mobile and tablet responsiveness was validated for the conversation cards and tabs.",
-    "Etapa 5 completed: the logo field became a real upload with preview, and the Restaurante tab was validated in desktop and mobile screenshots.",
-    "Etapa 6 completed: the temporary test value was restored to empty, and the fallback initials state was confirmed.",
-    "New plan drafted for real provider integrations, webhook verification, outbound delivery and operational diagnostics",
-    "New draft plan created for the public site-to-app integration with login CTA, WhatsApp link, live events, reservations and chat bridge",
-    "Site integration plan completed locally: Holywater snapshot now powers the public site home, the login CTA points to the main app, WhatsApp now resolves to 11970207853, and the site reservation/chat bridges were validated end-to-end",
-    "Official repo layout consolidated: the public site now lives inside Source\\\\holywater-reservas\\\\site so the official GitHub repo keeps the app and site together",
-    "Validation plan stage 0 completed: baseline technical checkpoint saved, app health confirmed, UI and server route inventory captured",
-    "Validation plan stage 1 completed: sidebar and routes matched App.tsx, /whatsapp redirected to /atendimento, not-found route rendered correctly, and no duplicate routes or menu items were detected",
-    "Validation plan stage 2 completed: reservations near closing were blocked, a large reservation stayed pending without a table, queue assignment completed, and blocked-table eligibility issues were written to Work/Validacao-Oficial-2026-04-07.md",
-    "Validation plan stage 3 completed: customers searched and persisted, coupons edited and toggled with persistence, events were created and removed via API, and the missing CRUD controls were written to Work/Validacao-Oficial-2026-04-07.md",
-    "Validation plan stage 4 completed: WhatsApp, Instagram, site chat and Telegram were validated end to end; support scan and checklists passed; the support chat failure, channel-source incoherence, and incomplete correction action were written to Work/Validacao-Oficial-2026-04-07.md",
-    "Validation plan stage 5 completed: protected routes rejected unauthenticated access, authenticated reads stayed consistent, the public webhook surface accepted unsigned writes, and the security gap was written to Work/Validacao-Oficial-2026-04-07.md",
-    "Sanitation plan drafted from the official validation report; stages 1 and 2 completed and stage 3 is now active",
-    "Stage 3 completed: Clientes and Eventos now support create, edit, delete, and empty states with persistence validated",
-    "Sanitation plan completed: channel coherence was repaired, the active channel metric returned to 3, and the support drift alert cleared in the UI",
-    "Sanitation plan completed: regression cleanup, webhook checks, blocked-table checks, and compile checks passed; the plan was closed",
-    "New verification plan drafted for simulated conversations, Telegram manager flows, queue load, and duplicate-flow audit",
-    "Verification plan stage 1 completed: public channels validated and replay/idempotency gap recorded",
-    "Verification plan stage 2 completed: Telegram assistant validated and alert/document gaps recorded",
-    "Verification plan stage 3 completed: queue load and concurrency validated, with time/map/report gaps recorded",
-    "Verification plan stage 4 completed: report-by-period and Telegram command gaps recorded",
-    "Verification plan stage 5 completed: regression and cleanup passed, with responsive sweeps clean",
-    "Verification plan stage 6 completed: plan consolidated and finalized",
-    "Integration plan stage 5 completed: final check/build passed, browser/API validation stayed green, and temporary debug scripts were removed",
-    "UI polish baseline audit captured in browser across desktop and mobile routes",
-    "UI polish plan and checklist saved from the real visual audit",
-    "UI polish stage 1 completed: shared components and dashboard validated",
-    "UI polish stage 2 completed: operational family now shares page chrome, metric cards and empty states",
-    "UI polish stage 3 completed: atendimento, suporte and configuracoes now share a cleaner executive hierarchy",
-    "UI polish stage 4 completed: responsive sweep passed, sidebar focus ring was restored, and mobile overflow was removed",
-    "UI polish stage 5 completed: check/build and final smoke passed; the polimento UI plan is closed",
-    "Mesas page adjusted for large-salon use: compact metric cards, a larger grid canvas, round/rectangular table rendering, and explicit merge confirmation instead of automatic grouping",
-    "Clientes export now generates a real .xlsx spreadsheet for the current filtered list",
-    "Real integrations plan is active in Docs/Plans; the plan is concluded",
-    "New operational readiness plan drafted for reservations, site chat, simulated WhatsApp, OpenAI support, and login access",
-    "Readiness stage 0 completed: root HTTPS and app login validated on the VPS with the user-provided manager account",
-    "Readiness stage 1 completed: public reservation flow persisted on the VPS, first as pending without tables and then as confirmed after the salon was seeded",
-    "Readiness stage 2 completed: public site chat persisted a site_chat conversation and reply with the contact bundle confirmed directly in the database",
-    "Readiness stage 3 completed: WhatsApp simulation replayed the same externalId twice without duplicating contact, conversation, or message rows",
-    "Readiness stage 4 completed: support chat answered with OpenAI mode, the runtime key was refreshed on the VPS, and the public chat paths now fail closed instead of falling back to core replies",
-    "Readiness stage 5 completed: authenticated smoke checks passed for the main modules and the public site snapshot",
-    "Readiness stage 6 completed: final checkpoint consolidated and public HTTPS plus app service remained healthy",
-    "New validation plan drafted after the live public chat quick-action crash was observed and the total site/app/VPS validation needed to be formalized",
-    "Validation run 2026-04-08: public chat quick action returned a humanized OpenAI reply, the conversation appeared in central attendance, and the quick-action crash was not reproducible",
-    "Validation run 2026-04-08: a queue item created in the UI converted into confirmed reservation R-E3YWHD on Mesa 02 and remained separated from reservations on other dates",
-    "Validation run 2026-04-08: Clientes exported a real XLSX file and the administrative smoke on Clientes, Eventos, Configuracoes and Suporte stayed green",
-    "Validation hardening 2026-04-08: the public site chat now uses a unique messageId per send and no longer reuses the session as external idempotency",
-    "Validation hardening 2026-04-08: FooterSection and ReservationSection now format location and hours through null-safe helpers, preventing replace-on-null crashes",
-    "Validation run 2026-04-08: quick actions on the live public site now send explicit intents, and browser validation confirmed humanized replies without an error overlay.",
-    "Validation hardening 2026-04-08: the backend now infers intent for free-form site chat messages, and the site and app were rebuilt and restarted on the VPS.",
-    "Validation run 2026-04-08: broken characters were traced to mojibake in source literals and previously persisted settings; the public snapshot now renders the restaurant name and address with proper accents again.",
-    "Validation run 2026-04-08: long site-chat reservation persisted in one conversation thread, with Cesar and 11970207853 saved to the live contact/customer records and reservation row.",
-    "New draft plan saved for real-time responses and manual handoff from the central through the same customer conversation.",
-    "Operational improvement backlog now includes an explicit reservation arrival confirmation action on the reservations screen.",
-    "Mesas layout incoherence recorded: KPI cards should shrink and move into the upper empty area so the floor map can grow.",
-    "Consolidated master plan created for realtime responses, manual handoff, reservation arrival/check-in, table allocation elapsed time visibility, broken accented character cleanup in the panel, encoding hygiene validation, stale reservation draft handling, Agenda surface overview, site chat route hygiene, surgical legacy sanitation, documentation hygiene cleanup, and future operational incoherences; the previous realtime-handoff draft and operational backlog were merged into one plan.",
-    "Security hardening was added to the consolidated master plan after reviewing auth, webhooks, cookies, CORS, and Socket.IO on the real app.",
-    "Security hardening was completed with rate limits, security headers, CSP, tighter cookie posture, origin restrictions, webhook logging, and validation coverage.",
-    "Security hardening was deployed to the VPS and the public smoke now shows the headers live on meugerenciador.pro, www.meugerenciador.pro, and app.meugerenciador.pro/login.",
-    "The app principal health endpoint returned ok after restoring the VPS app environment from the saved backup pack.",
-    "The house-scoped reservation deployment was published to GitHub main and to the VPS, with both systemd services active and public smoke returning 200 OK on the live domains.",
-    "The admin login smoke on app.meugerenciador.pro returned a token and /api/auth/me replied correctly for holy@adm.",
-    "The authenticated reservations list smoke on app.meugerenciador.pro returned the live reservation set after the app env restore.",
-    "The consolidated master plan is now arranged as a 0-to-100 execution map with explicit save points between every stage.",
-    "Stage 3 of the consolidated master plan completed after the manual takeover toggle, the handback action, the stale draft guard, and the build validation were wired in",
-    "Stage 4 completed: live site widget and central sync passed smoke, and manual replies now reach the public thread in realtime.",
-    "New plan started for premium unification of the three public card?pios, with the first menu as the visual baseline.",
-    "Stage 1 of the card?pios premium plan completed with the unified shell deployed on the VPS.",
-    "Stage 2 of the card?pios premium plan completed after the brewery beer images were upgraded to originals, S?o Caetano was normalized as the label, and the legacy brewery block was removed from the Home render.",
-    "Stage 3 of the card?pios premium plan is complete: the premium shell is now uniform across the three menus, internal customer-facing labels were removed, and the visible menu text was cleaned up.",
-    "Stage 4 of the card?pios premium plan is complete: public links to the old site were removed from the visible menu shell, and the new experience no longer exposes legacy navigation.",
-    "2026-04-30: Phase 6.5 completed on refactor/reservations-module with client/src/features/reservations/ReservationsPage.tsx, ReservationForm.tsx, ReservationList.tsx, ReservationMetrics.tsx and ReservationStatusBadge.tsx carrying the frontend reservations shell while client/src/pages/Reservas.tsx remained a compatibility wrapper.",
-    "2026-04-30: Phase 6.6 completed on refactor/reservations-module by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete."
-  ],
-  "referencias_ui": {
-    "nome": "BankDash Dashboard UI Kit",
-    "design_link": "https://www.figma.com/design/t9B8BPyyde60Ne6rALvibl/BankDash---Dashboard-UI-Kit---Admin-Template-Dashboard---Admin-Dashboard--Community-?node-id=0-1\\u0026m=dev\\u0026t=XheNJ7OgE31UGIbl-1",
-    "prototype_link": "https://www.figma.com/proto/t9B8BPyyde60Ne6rALvibl/BankDash---Dashboard-UI-Kit---Admin-Template-Dashboard---Admin-Dashboard--Community-?node-id=0-1\\u0026t=XheNJ7OgE31UGIbl-1",
-    "reference_file": "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\References\\\\\\\\UI-Templates-BankDash.md",
-    "preview_files": [
-      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview2.webp",
-      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview3.webp",
-      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview4.webp",
-      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview5.webp"
-    ],
-    "approved_pages": [
-      "Dashboard",
-      "Transactions",
-      "Accounts",
-      "Services",
-      "Setting Page 1",
-      "Setting Page 2",
-      "Setting Page 3"
-    ],
-    "responsive_targets": [
-      "Desktop 1440 px",
-      "Tab 1024 px",
-      "Mobile 375 px"
-    ]
-  },
-  "white_label": {
-    "status": "completed",
-    "goal": "Allow each restaurant tenant to configure brand name, logo, colors and visual identity."
-  },
-  "plano_validacao_completa": {
-    "nome": "Validacao completa do app",
-    "status": "completed",
-    "saved_plan": "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\Plans\\\\\\\\Holywater-Validacao-Completa-Do-App.md",
-    "scope": "logic, mechanics, structure, functionality, persistence, security, integrations, and responsiveness",
-    "current_stage": "Concluida",
-    "completed_stages": [
-      "Etapa 0: baseline tecnico e inventario",
-      "Etapa 1: estrutura e navegacao",
-      "Etapa 2: logica e operacao principal",
-      "Etapa 3: dados de negocio",
-      "Etapa 4: atendimento, canais e suporte",
-      "Etapa 5: persistencia, seguranca e integridade",
-      "Etapa 6: responsividade e consistencia final"
-    ],
-    "last_checkpoint": {
-      "saved_at": "2026-04-07 18:14:12",
-      "app_health": "http://127.0.0.1:3000/api/health =\\u003e ok=true db=true",
-      "workspace_status": "stage 6 checkpoint saved after responsiveness and empty-state validation; official findings written to Work/Validacao-Oficial-2026-04-07.md",
-      "navigation_result": "sidebar and main routes matched App.tsx; /whatsapp redirected to /atendimento; not-found route rendered correctly; no duplicate routes or menu items detected",
-      "ui_inventory": [
-        "Clientes",
-        "Configuracoes",
-        "Cupons",
-        "Dashboard",
-        "Eventos",
-        "Fila",
-        "Login",
-        "Mesas",
-        "NotFound",
-        "Reservas",
-        "Suporte",
-        "WhatsApp"
-      ],
-      "server_routes": [
-        "assign",
-        "auth",
-        "coupons",
-        "customers",
-        "events",
-        "health",
-        "messaging",
-        "messaging-webhooks",
-        "occupancy",
-        "reservations",
-        "settings",
-        "support",
-        "tables",
-        "waitlist",
-        "whatsapp"
-      ]
-    },
-    "stage_2_result": "Reservations near closing were blocked at 23:00, a large reservation stayed pending without a table, queue assignment completed, and blocked-table eligibility issues were written to Work/Validacao-Oficial-2026-04-07.md",
-    "stage_3_result": "Customers searched and persisted, coupons edited and toggled with persistence, events were created and removed via API, and the missing CRUD controls were written to Work/Validacao-Oficial-2026-04-07.md",
-    "stage_4_result": "WhatsApp, Instagram, site chat and Telegram were validated end to end; support scan and checklists passed; the support chat failure, channel-source incoherence, and incomplete correction action were written to Work/Validacao-Oficial-2026-04-07.md",
-    "stage_5_result": "Authenticated routes stayed protected, the public webhook surface was proven writable without signature, backend counts were rechecked after cleanup, and the security gap was written to Work/Validacao-Oficial-2026-04-07.md",
-    "stage_6_result": "Desktop, tablet and mobile sweeps stayed within width; Atendimento showed the correct empty state; Clientes and Eventos were left as maintenance items because their empty state is absent.",
-    "next_stage": "Nenhuma; plano concluido"
-  },
-  "plano_validacao_total_operacional": {
-    "nome": "Validacao Total Operacional do Site e App",
-    "status": "in_progress",
-    "saved_plan": "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Validacao-Total-Operacional-Site-App.md",
-    "checklist": "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Validacao-Total-Operacional-Site-App-checklist.md",
-    "scope": "public site quick actions, OpenAI-only chat, reservations, central attendance, tables, queue, channel parity, no fallback/core replies, route duplication audit, security and responsive regression",
-    "key_issue": "The public chat quick actions previously crashed the UI with a null replace error; the current live validation run has confirmed the issue is no longer reproducible on the production site.",
-    "next_step": "continue the remaining smoke checks and close the official report",
-    "last_checkpoint": {
-      "saved_at": "2026-04-08 18:50:00",
-      "site_chat": "Quick actions on the live public site now send explicit intents and return humanized OpenAI replies.",
-      "central_attendance": "site_chat conversation persisted and appeared in the admin list.",
-      "queue": "Fila Teste Codex was created, assigned to Mesa 02, and converted to confirmed reservation R-E3YWHD.",
-      "date_filtering": "Reservations stayed separated between 2026-04-08 and 2026-04-09",
-      "responsive_note": "The public home page shows horizontal overflow on mobile/tablet because animated blocks use translate-x-16 while offscreen.",
-      "chat_hardening": "Quick actions now send intent and the backend infers intent for free-form site chat messages.",
-      "reservation_flow": "The public reservation draft now continues deterministically through name, party size, and confirmation, and the AI fallback uses the real intent instead of generic replies.",
-      "widget_copy": "The site chat welcome message was shortened before the VPS rebuild so the public-facing chat feels more concise and sales-oriented."
-    }
-  },
-  "proximo_plano": {
-    "nome": "Integracoes Reais dos Canais",
-    "status": "completed",
-    "saved_plan": "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Integracoes-Reais-Canais.md",
-    "scope": "real provider integrations and webhook delivery for WhatsApp, Instagram, Telegram, and site chat",
-    "result": "Etapa 5 concluida: final check/build passed, browser/API validation stayed green, and temporary debug scripts were removed.",
-    "current_step": "Nenhuma; plano concluido",
-    "next_step": "Nenhuma; plano concluido"
-  },
-  "ui_polish_plan": {
-    "nome": "Polimento UI Profissional",
-    "status": "completed",
-    "saved_plan": "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Polimento-UI-Profissional.md",
-    "checklist": "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Polimento-UI-Profissional-checklist.md",
-    "scope": "shell, dashboard, operational pages, attendance, settings, responsiveness, and accessibility",
-    "baseline_audit": {
-      "captures": [
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\dashboard.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\mesas.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\reservas.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\fila.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\clientes.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\cupons.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\atendimento.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\suporte.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\configuracoes.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\eventos.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\notfound.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\dashboard.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\mesas.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\atendimento.png",
-        "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\configuracoes.png"
-      ],
-      "focus_areas": [
-        "dashboard still generic and snapshot-like",
-        "mesas is the densest and highest-risk mobile surface",
-        "reservas, fila, clientes, eventos and cupons need a shared rhythm",
-        "atendimento, suporte and configuracoes need stronger hierarchy and collapse behavior",
-        "login and notfound are already the clean visual baseline"
-      ]
-    },
-    "stage_2_result": "Mesas, Reservas, Fila, Clientes, Eventos and Cupons now share the same page chrome, metric cards, empty states and operational rhythm, validated in desktop and mobile screenshots.",
-    "stage_3_result": "Atendimento, Suporte and Configuracoes now follow the same executive hierarchy, with cleaned text, better top summaries and desktop/mobile validation in browser screenshots.",
-    "stage_4_result": "Overflow stayed at zero in desktop, tablet and mobile; the sidebar toggle regained a visible focus ring and the keyboard/viewport sweep passed.",
-    "stage_5_result": "Command checks passed and the final smoke confirmed the polished routes on desktop and mobile.",
-    "current_step": "Nenhuma; plano concluido",
-    "next_step": "Nenhuma; plano concluido"
-  },
-  "verification_pause": {
-    "status": "paused",
-    "reason": "User requested to save the current state before continuing simulated end-to-end validation.",
-    "resume_point": "Re-enter the seeded admin account, then continue with queue assignment and remaining smoke checks.",
-    "already_verified": [
-      "Login with seeded admin account",
-      "/mesas room creation, table creation, drag, merge, split, and vacate",
-      "/reservas create, edit, cancel, and delete",
-      "Outside-business-hours reservation blocked with HTTP 400",
-      "Capacity overflow reservation blocked with HTTP 409"
-    ],
-    "pending": [
-      "Fila assignment to table and queue refresh",
-      "/suporte, /whatsapp, /cupons, /clientes, /eventos, /configuracoes smoke validation",
-      "Final browser sweep on tablet/mobile where needed"
-    ],
-    "browser_note": "Fresh browser open returned to /login, so the next pass should log in again before continuing."
-  },
-  "verification_pause_2": {
-    "status": "paused",
-    "reason": "User requested another pause while the smoke validation was continuing on /cupons.",
-    "resume_point": "Resume from /cupons after validating queue assignment, atendimento inbound/outbound, and suporte tools.",
-    "browser_note": "The browser is currently on /cupons.",
-    "already_verified": [
-      "Queue item created in /fila",
-      "Negative queue assignment to a 2-person table returned HTTP 409",
-      "Positive queue assignment to the merged 4-person table returned HTTP 200",
-      "The queue item disappeared after assignment and the reservation appeared in Reservas do dia",
-      "/atendimento created a real conversation through the test button",
-      "/atendimento accepted an outbound reply and persisted it in the thread",
-      "/suporte ran Varredura do banco and Checklist abertura",
-      "Support counts showed Mesas: 1, Reservas: 1, Fila: 1, Clientes: 3"
-    ],
-    "pending": [
-      "Cupons smoke validation",
-      "Clientes, Eventos, and Configuracoes smoke validation",
-      "Responsive sweep on tablet/mobile if needed before final reporting"
-    ]
-  },
-  "plano_refino_base_real": {
-    "nome": "Refino da base real do app",
-    "status": "completed",
-    "saved_plan": "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\Plans\\\\\\\\Holywater-Refino-Base-Real.md",
-    "completed_steps": [
-      "Etapa 1: padronizar a base white-label",
-      "Etapa 2: melhorar o painel com status compacto dos canais",
-      "Etapa 3: evoluir o mapa de mesas sem quebrar o fluxo atual",
-      "Etapa 4: expor edicao e exclusao de reservas na interface",
-      "Etapa 5: diferenciar canais na central de atendimento e permitir prompt por canal",
-      "Etapa 6: validacao completa e fechamento do plano"
-    ],
-    "next_step": "nenhuma; plano concluido",
-    "scope": "panel channel cards, table merge/split/vacate, reservation edit/delete, channel logos and prompts, and white-label branding"
-  },
-  "meta_developers_docs": {
-    "status": "completed",
-    "folder": "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta",
-    "files": [
-      "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\README.md",
-      "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Guide.md",
-      "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Reference.md",
-      "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Checklist.md"
-    ],
-    "scope": "Meta-facing setup, normalized Holywater ingress contract, WhatsApp Cloud API, Instagram webhooks, and go-live checklist",
-    "result": "Meta documentation was consolidated into a dedicated Docs/Meta folder, the runbook and docs index were updated, and the context now points to the adapter/bridge model instead of raw Meta payload ingestion"
-  },
-  "demo_data_seed": {
-    "status": "completed",
-    "database": "holywater",
-    "counts": {
-      "customers": 9,
-      "reservations": 8,
-      "waitlist": 3
-    },
-    "notes": "Presentation data was seeded locally for customer demos, with reservations split across WhatsApp, Instagram, site chat, web, and manual sources."
-  },
-  "demo_environment_ready": {
-    "status": "completed",
-    "hours": "11:30-23:00",
-    "average_table_minutes": 90,
-    "tables": 24,
-    "messaging_counts": {
-      "contacts": 3,
-      "conversations": 3,
-      "messages": 6,
-      "alerts": 3,
-      "tasks": 1,
-      "documents": 1,
-      "managerContacts": 1
-    },
-    "channel_status": "all ready",
-    "result": "The local demo environment is configured end to end for presentation and reservation testing."
-  },
-  "customer_export": {
-    "status": "completed",
-    "page": "Clientes",
-    "format": "Real .xlsx workbook",
-    "scope": "export of the current filtered list with name, phone, notes, and timestamps",
-    "result": "The customers page now provides a direct spreadsheet export button that downloads a real Excel workbook for the demo environment."
-  },
-  "site_integration_plan": {
-    "status": "completed",
-    "name": "Site Integracao Completa",
-    "saved_plan": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Integracao-Completa.md",
-    "checklist": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Integracao-Completa-checklist.md",
-    "scope": "public home page, system login CTA, WhatsApp link to 11970207853, live events from the app, public reservations, and the site chat bridge aligned with the Holywater messaging engine",
-    "result": "The public site now uses Holywater as the source of truth for the home page, login CTA, WhatsApp link, events, reservations and chat; the local preview was validated, the site was deployed to the VPS, HTTPS is active on the root domains, and the test reservation was cleaned up after verification.",
-    "next_step": "Nenhuma; plano concluido"
-  },
-  "operational_readiness_plan": {
-    "status": "completed",
-    "name": "Fechamento Operacional Total",
-    "saved_plan": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Fechamento-Operacional-Total.md",
-    "checklist": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Fechamento-Operacional-Total-checklist.md",
-    "scope": "site reservations, site chat, simulated WhatsApp, OpenAI key, login access, and full app smoke",
-    "validation_note": "Use the admin account supplied by the user during runtime only; do not store credentials in Docs or Memory.",
-    "stage_2_result": "The public site chat created and persisted a site_chat conversation, contact, and reply on the VPS, and the bundle was confirmed directly from the database.",
-    "stage_3_result": "The WhatsApp simulation replayed the same externalId twice without duplicating contact, conversation, or message rows.",
-    "stage_4_result": "The support endpoint answered with OpenAI mode, the runtime key was refreshed on the VPS, the session history persisted and reloaded correctly from the database, and public chat paths now fail closed instead of falling back to core replies.",
-    "stage_5_result": "Authenticated smoke checks passed for auth me, settings, rooms, tables, reservations, waitlist, customers, events, coupons, messaging status, conversations, support tools, and the public site snapshot.",
-    "stage_6_result": "The final checkpoint was consolidated, public HTTPS stayed green, the app service stayed active, and the verified operational state was saved as complete.",
-    "current_step": "Nenhuma; plano concluido",
-    "next_step": "Nenhuma; plano concluido"
-  },
-  "channel_validation_round_2026_04_08": {
-    "status": "completed",
-    "scope": "site chat, reservation flow, WhatsApp simulated, Instagram simulated, support OpenAI, and central attendance visibility",
-    "results": {
-      "site_chat": "Quick actions and manual messages returned humanized replies, and the reservation flow completed serially from reservation prompt to confirmation.",
-      "whatsapp": "The send-test route returned a humanized response and persisted the conversation bundle.",
-      "instagram": "The inbound test returned a humanized response and appeared in the central conversation list.",
-      "support": "The support endpoint returned mode=openai and persisted history."
-    },
-    "caveat": "The public home-page horizontal overflow on mobile/tablet remains non-blocking for chats and reservations."
-  },
-  "human_handoff_notifications_2026_04_08": {
-    "status": "completed",
-    "scope": "mandatory name and phone for chat reservations, public customer persistence, human handoff badge in the dashboard, highlighted conversation in the central view, and Telegram notification for the manager",
-    "notes": "The handoff implementation was added to the code and then exercised live with the public site chat.",
-    "result": "The site session moved to needs_human, the Holywater conversation moved to needs_human, and the Telegram alert row was created with alert_type human_handoff and severity warn."
-  },
-  "chat_input_focus_2026_04_08": {
-    "status": "completed",
-    "scope": "public site chat input refocus after send so the visitor does not need to click the widget again",
-    "notes": "The chat widget now refocuses the input after successful sends, failed sends, and immediately after dispatch.",
-    "result": "The public site bundle was rebuilt and redeployed with the new focus behavior."
-  },
-  "shopping_jundiai_location_2026_04_08": {
-    "status": "completed",
-    "scope": "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiai",
-    "notes": "The live snapshot and the live location reply were both updated to use the Shopping Jundiai",
-    "result": "A live location query returned the explicit Shopping Jundiai"
-  },
-  "conversation_persistence_2026_04_08": {
-    "status": "completed",
-    "scope": "longer public chat threads, reservation context retention, input focus after send, full central thread history, and preventing the same site-chat session from splitting into multiple bundles",
-    "notes": "Long public site-chat smoke on the live app kept a single conversation thread, preserved the customer identity, and did not split the session into multiple bundles.",
-    "result": "The contact row now persists Cesar and 11970207853, and the confirmed reservation row is linked to the same thread."
-  },
-  "text_encoding_hygiene_2026_04_08": {
-    "status": "completed",
-    "scope": "broken accented characters in UI and replies, and root-cause tracing through source encoding, build output, and deploy pipeline",
-    "notes": "Root cause isolated to mojibake in source literals and previously persisted settings rows; MySQL connection/session remained utf8mb4.",
-    "result": "Public snapshot and restaurant settings now render with correct UTF-8 accents after repair and redeploy."
-  },
-  "vps_target": {
-    "status": "recorded",
-    "name": "klaus-vps-01",
-    "public_ip": "45.39.210.21",
-    "region": "S?o Paulo / Equinix SP-02",
-    "status_detail": "Em execu?o",
-    "os": "Ubuntu 24.04.4 LTS",
-    "kernel": "6.8.0-107-generic",
-    "network_interface": "ens3",
-    "gateway": "45.39.210.1",
-    "netmask": "255.255.255.128",
-    "dns": [
-      "1.1.1.1",
-      "8.8.8.8"
-    ],
-    "registered_ssh_key_alias": "celsolholy",
-    "ssh_user": "root",
-    "local_deploy_key_alias": "holyoficialcelso_vps",
-    "local_deploy_key_fingerprint": "SHA256:1BRVKLMJOcG7vi21ZxNELNqAOxAZrrYEae7IqorMiBA",
-    "local_deploy_key_path": "C:\\Users\\tadas\\.ssh\\holyoficialcelso_vps",
-    "access_note": "SSH key already registered in the control panel; private keys stay outside Docs and Memory.",
-    "deployment_note": "Official target is the holyoficialcelso monorepo with the app at the root and the public site in site.",
-    "public_domain": "meugerenciador.pro",
-    "public_site_urls": [
-      "https://meugerenciador.pro",
-      "https://www.meugerenciador.pro"
-    ],
-    "recommended_app_host": "app.meugerenciador.pro",
-    "app_host_dns_status": "public A record created and the host responds on the VPS"
-  },
-  "reservation_persistence_2026_04_08": {
-    "status": "completed",
-    "scope": "site-chat reservation persistence, single-thread conversation continuity, and customer/contact sync across the live app and database",
-    "notes": "The live smoke used a longer reservation flow with the same external session id and confirmed that the client name and phone survive the round trip.",
-    "result": "The final contact row stores Cesar and 11970207853, the customer row mirrors those values, and the reservation row is confirmed under the same thread."
-  },
-  "home_overlay_pointer_events_2026_04_15": {
-    "status": "completed",
-    "scope": "public home hero overlay should not block floating chat widget quick actions",
-    "notes": "The hero overlay was adjusted so the chat widget quick actions receive clicks normally in a live browser smoke.",
-    "result": "The public quick action opened the sales conversation without needing a forced click."
-  },
-  "reservation_flow_order_2026_04_15": {
-    "status": "completed",
-    "scope": "public reservation chat ordering so the flow asks party size first, then name, then phone",
-    "notes": "A longer live reservation smoke confirmed the sequence and avoided re-asking the party size after name and phone.",
-    "result": "The admin panel received one completed reservation draft with partySize 4, the customer name, the phone number, and a linked reservation id."
-  },
-  "reservation_birth_without_table_2026_04_16": {
-    "status": "completed",
-    "scope": "all new reservations must start with tableId null and be assigned later by the attendant",
-    "notes": "The create path was changed so it never auto-picks a table, and the live VPS smoke inserted a reservation without a table before the test row was removed.",
-    "result": "A live test reservation created through the public API returned tableAssigned null, status pending, and a reservation row with tableId null."
-  },
-  "vps_persistence_sweep_2026_04_15": {
-    "status": "completed",
-    "scope": "live VPS database persistence, thread continuity, and day-separated reservation buckets after the reservation flow fix",
-    "notes": "The live database was queried directly on the VPS after the longer chat validation to confirm that the reservation, customer, and contact rows stayed linked.",
-    "result": "The VPS now shows 86 customers, 19 reservations, 78 conversations, 336 messages, 3 open alerts, 24 tables, and 1 waitlist item, with the latest site_chat reservation stored as R-7WMJAM for Cesar Yukoyama."
-  },
-  "reservation_day_concurrency_lock_2026_04_15": {
-    "status": "completed",
-    "scope": "per-day reservation locking, concurrent booking contention, and database persistence across VPS restarts",
-    "notes": "The reservation layer now wraps insert/update paths in a MySQL advisory lock keyed by reservation date, and a live VPS smoke ran two concurrent createReservationRecord calls for the same date, time, and table.",
-    "result": "The live smoke produced one fulfilled reservation and one rejected reservation with table_unavailable, while mysql and both holyoficialcelso systemd services remained active after rebuild/restart."
-  },
-  "attendant_table_assignment_2026_04_15": {
-    "status": "completed",
-    "scope": "reservation and assign flows should allow attendants to place parties on smaller tables when tables can be merged",
-    "notes": "The live rule now keeps reservations alive instead of rejecting them on a smaller selected table and appends a merge note for staff.",
-    "result": "The smaller-table path is covered by a unit test and the VPS rebuild completed successfully with the same code."
-  },
-  "route_consolidation_2026_04_15": {
-    "status": "draft",
-    "scope": "consolidate duplicated site reservation UI and overlapping public route surfaces without breaking existing chat/reservation consumers",
-    "notes": "Stage 1 will replace the inline reservation section in Home with the shared ReservationSection component; later stages will rationalize the overlapping public chat and reservation paths while keeping compatibility.",
-    "result": "Plan registered and ready for stage-by-stage implementation and saves."
-  },
-  "route_consolidation_stage1_2026_04_15": {
-    "status": "completed",
-    "scope": "public site reservation UI should use the shared ReservationSection component as the active implementation",
-    "notes": "Home now renders the shared component and the old inline copy was removed, leaving a single reservation implementation on the public site.",
-    "result": "Stage 1 passed check/build and the public reservation page now uses the shared component as the source of truth."
-  },
-  "route_consolidation_stage2_2026_04_15": {
-    "status": "completed",
-    "scope": "public chat routes should share the same forwarding helper before sending to the Holywater backend",
-    "notes": "The helper is now shared by chat.sendMessage and sitePublic.sendMessage, while reservation routes remain explicit compatibility boundaries for a later review.",
-    "result": "Stage 2 passed check/build and the public chat layer now uses one forwarding implementation."
-  },
-  "encoding_sweep_2026_04_15": {
-    "status": "completed",
-    "scope": "full UTF-8 sweep across source, build output, and workspace text files to separate real mojibake from console noise",
-    "notes": "The sweep found no malformed source or build files. The only project-state mojibake found was in Memory/memory.json, and that entry was normalized to UTF-8. Legacy Playwright artifact logs still contain old mojibake but do not affect runtime.",
-    "result": "Source and build artifacts are clean; the persisted state file was normalized and now stores the VPS region and status strings correctly."
-  },
-  "realtime_event_bus_stage1_2026_04_16": {
-    "status": "completed",
-    "scope": "shared realtime contract, Socket.IO bus, central invalidation hook, and public site widget subscription",
-    "notes": "The realtime bus now emits from the real write points and the client side subscribes on both the central panel and the public widget.",
-    "result": "Root and site check/build passed after the realtime wiring, and the next active stage is outbound delivery adapters."
-  },
-  "outbound_delivery_stage2_2026_04_16": {
-    "status": "completed",
-    "scope": "split persistence from transport and route central replies through the proper public-channel sender before final record keeping",
-    "notes": "The new adapter layer covers site chat realtime delivery and webhook-based public channel transport for WhatsApp and Instagram when configured.",
-    "result": "Root and site check/build passed after the adapter layer landed, and the next active stage is human override and AI coexistence."
-  },
-  "operational_reservation_controls_stage5_2026_04_17": {
-    "status": "completed",
-    "scope": "explicit check-in action, table allocation timer, compact Mesas header, and UTF-8 source hygiene for the operational reservation surface",
-    "notes": "The reservations screen now exposes a direct check-in action, new reservations start without a table, allocated tables track elapsed time, and the compact Mesas layout reclaims the empty header space.",
-    "result": "cmd /c npm run check, cmd /c npm run build, and npx vitest run server/reservations/service.test.ts all passed after the Stage 5 changes."
-  },
-  "agenda_view_stage5b_2026_04_17": {
-    "status": "in_progress",
-    "scope": "new operational Agenda tab with a large calendar, bold days for reservations or events, and a day-click detail surface backed by real reservations and events data",
-    "notes": "The page was added at /agenda, the sidebar and app routes were wired, and the calendar groups reservations plus events by date.",
-    "result": "cmd /c npm run check and cmd /c npm run build passed after the Agenda page landed."
-  },
-  "cardapios_premium_unificados_2026_04_17": {
-    "status": "in_progress",
-    "scope": "three public menus (restaurant, brewery, and S?o Caetano) unified under the first menu visual standard, with premium presentation and no customer-facing old-site links",
-    "notes": "Stage 1 shipped: the Home now uses a single premium shell with three modes, and the next pass is the image-quality audit.",
-    "result": "Stage 1 completed and deployed on the VPS; the menu family is now driven by one three-way toggle."
-  },
-  "etapa_cardapios_premium_unificados_2026_04_17": {
-    "step": "Etapa 1: Shell ?nico e altern?ncia dos tr?s card?pios",
-    "status": "completed",
-    "result": "A Home agora usa uma vitrine ?nica com tr?s modos no mesmo shell premium, usando o card?pio da casa como base visual.",
-    "next_step": "Etapa 2: Imagens em alta qualidade."
-  },
-  "site_profissionalizacao_2026_04_17": {
-    "status": "completed",
-    "name": "Site Profissionalizacao SEO Infra Sociais",
-    "saved_plan": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Profissionalizacao-SEO-Infra-Sociais.md",
-    "checklist": "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Profissionalizacao-SEO-Infra-Sociais-checklist.md",
-    "scope": "technical SEO, Search Console setup, sitemap submission, professional social presence for Instagram/Facebook/WhatsApp, site-boundary hygiene, checkpointed execution, and documentation sync without touching email DNS",
-    "result": "Stage 3 social presence, Stage 4 infra hygiene, and Stage 5 closure/sync are complete and deployed on the VPS; Search Console indexing was intentionally deferred by user request, the plan is closed, and email DNS was left untouched.",
-    "next_step": "None; reopen only if Search Console indexing is reactivated"
-  },
-  "public_site_port_split_2026_04_18": {
-    "status": "completed",
-    "scope": "restore the public site/app separation on the VPS by moving the site service to port 3001 while keeping the app on 3000",
-    "notes": "The site environment on the VPS was corrected from PORT=3000 to PORT=3001, the app service was restarted on PORT=3000, and the public menu image asset now serves as image/jpeg from the restored wp-content/uploads path.",
-    "result": "holywaterbeer.com returned 200 OK again, the sample menu image URL returned 200 OK with Content-Type image/jpeg, and app.meugerenciador.pro/login remained 200 OK after the port split was restored."
-  },
-  "jundiai_room_rename_2026_04_18": {
-    "status": "completed",
-    "scope": "rename the default salon label from Salao principal to Jundiai in the Mesas source and on the live dining_rooms row for the Jundiai house",
-    "notes": "The Mesas default room creator now seeds Jundiai, and the VPS dining_rooms row with house_key=jundiai was updated to Jundiai by SQL.",
-    "result": "The Jundiai room now displays consistently and the default salon label no longer needs to be surfaced as Salao principal."
-  },
-  "access_vault_2026_04_18": {
-    "status": "completed",
-    "scope": "consolidate all known access material into E:\\chaves, including local SSH, repo env, VPS env, TLS private keys, and operator credentials",
-    "notes": "The vault now contains the local .ssh directory, the repository .env, both VPS .env files, both TLS privkeys, the session credential archive, and the SENHAS 21-11-24.docx file under E:\\chaves.",
-    "result": "A single local backup point now exists for the operational secrets that were available in this workspace and on the VPS."
-  },
-  "repo_docs_memory_mirroring_2026_04_18": {
-    "status": "completed",
-    "scope": "mirror Docs and Memory into the repo root so they can be published to GitHub without altering the codebase itself",
-    "notes": "The repo now has Docs and Memory copies in place, desktop.ini was removed from those trees before publish, and the changes were pushed to GitHub main in commit 82c4c4f.",
-    "result": "Docs and Memory are now published in the GitHub repo and the local source memory is aligned with that state."
-  }
+    "objetivo_final":  "Keep the Holy Water Jundiai app organized in this hub, with the official code in Source and memory/documentation separated from the app.",
+    "objetivo_atual":  "The public-flow remediation plan for the live Holy Water messaging, site relay, support truth, Agenda copy normalization, three-house factual coverage, room-scoped reservation separation, and Azure residue cleanup is implemented and validated with the existing routes intact and email DNS untouched. The current work is operational hardening: canonical deploy flow, source-of-truth cleanup, legacy doc hygiene, runtime URL centralization, and VPS inventory cleanup, all published and active. The controlled architecture flow finished Phase 1, Phase 2 and Phase 2.5 on `docs/architecture-master-plan`, completed Phase 3.1 through Phase 3.6 on `refactor/messaging-service-decomposition`, completed Phase 4.1 through Phase 4.5 on `refactor/telegram-manager-decomposition`, started Phase 5.1 on `refactor/tables-module` with the backend tables core/routes/schemas/service/repository moved into `server/modules/tables/`, completed Phase 5.2 with occupancy and movement extracted into dedicated modules, completed Phase 5.3 with merge, split and vacate extracted into dedicated modules, completed Phase 5.4 with the frontend tables shell moved into `client/src/features/tables/` while `client/src/pages/Mesas.tsx` now acts as a compatibility wrapper, completed Phase 5.5 by closing the tables phase with assignable items, daily reservations and the final page composition kept inside `client/src/features/tables/` while `client/src/pages/Mesas.tsx` remained only a compatibility wrapper, started Phase 6.1 on `refactor/reservations-module` with backend reservations core/routes/schemas/service/repository moved into `server/modules/reservations/` while `server/routes/reservations.ts` and `server/reservations/service.ts` now act as compatibility facades and the rules/capacity/check-in/return-to-queue/cancel slices remain for later phases, started Phase 6.2 on the same branch with `server/modules/reservations/rules.ts` and `server/modules/reservations/capacity.ts` carrying the reservation rule and capacity boundaries while the legacy rules facade stays in place for compatibility, started Phase 6.3 with `server/modules/reservations/checkIn.ts`, `server/modules/reservations/cancel.ts` and `server/modules/reservations/returnToQueue.ts` carrying the check-in, cancel and return-to-queue flows while `server/modules/reservations/routes.ts` stayed as HTTP orchestration, and started Phase 6.4 with `server/modules/reservations/alerts.ts`, `server/modules/reservations/reminders.ts` and `server/modules/reservations/concurrency.ts` carrying reservation alerts, reminder orchestration and day-lock concurrency while the legacy facades kept compatibility. On 2026-04-30 the same branch completed Phase 6.5 with `client/src/features/reservations/ReservationsPage.tsx`, `client/src/features/reservations/ReservationForm.tsx`, `client/src/features/reservations/ReservationList.tsx`, `client/src/features/reservations/ReservationMetrics.tsx` and `client/src/features/reservations/ReservationStatusBadge.tsx` carrying the frontend reservations shell while `client/src/pages/Reservas.tsx` remained a compatibility wrapper. On 2026-04-30 the same branch Phase 6.6 completed by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete. On 2026-04-30 the same branch completed Phase 6.6 by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete. On 2026-04-30 the controlled architecture flow started Phase 7.1 on `refactor/waitlist-assign-module` with the waitlist backend core moved into `server/modules/waitlist/` while `server/routes/waitlist.ts` and `server/waitlist/service.ts` now act as compatibility facades and assign remains for the next slice. On 2026-04-30 the same branch completed Phase 7.2 with `server/modules/assign/` carrying the transactional assign orchestration while `server/routes/assign.ts` remained a compatibility facade and the reservation-day lock stayed as the atomicity boundary. On 2026-04-30 the same branch completed Phase 7.3 with `client/src/features/waitlist/` carrying the frontend waitlist shell while `client/src/pages/Fila.tsx` remained a compatibility wrapper. On 2026-04-30 the same branch completed Phase 7.4 with rollback and consistency guards in `server/modules/assign/service.ts`, a direct transaction proof in `server/modules/assign/transaction.test.ts`, and the final compatibility facades for `server/routes/waitlist.ts`, `server/routes/assign.ts`, `server/waitlist/service.ts` and `client/src/pages/Fila.tsx` kept explicit.",
+    "operational_source_of_truth":  {
+                                        "current_state":  "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\CURRENT-STATE.md",
+                                        "deploy_runbook":  "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\DEPLOY-RUNBOOK.md",
+                                        "release_log":  "C:\\HolywaterJundiai\\Source\\holywater-reservas\\Docs\\Operations\\RELEASE-LOG.md",
+                                        "note":  "Historical mentions of meugerenciador.pro as the public site or unit-specific chat menu links are archival only and must not override Docs/Operations."
+                                    },
+    "decisoes":  [
+                     "Source stores the app source code",
+                     "Docs stores operational documentation, workflow, saved plans, and runbooks",
+                     "Memory stores state, decisions, short history, and active plan context",
+                     "Backups stores ZIPs and snapshots",
+                     "Logs stores execution output and errors",
+                     "Artifacts stores generated deliverables",
+                     "Work and Temp are for drafts and transient files",
+                     "Approved visual references live in Docs/References",
+                     "The BankDash template is the shared visual baseline for future pages",
+                     "The app should support restaurant-specific branding and logo configuration",
+                     "Public webhook ingestion must be protected by a shared secret configured in settings",
+                     "The support OpenAI auth failure is excluded from the current sanitation scope by user request",
+                     "The active audit thread is read-only: inspect the real app and point out inconsistencies one by one without changing code until the user approves each fix",
+                     "The active remediation plan stays read-only until approved and must not invent new routes or a second chat stack",
+                     "The same remediation rules apply to WhatsApp, Instagram, and site chat; do not split them into separate automation designs without explicit user approval",
+                     "The three public houses share one WhatsApp number but must keep separate factual menus, addresses, and hours",
+                     "Reservation, waitlist, and table assignment must stay room-scoped by house so Jundiai and Sao Caetano never share salon capacity and the brewery stays non-reservable",
+                     "No mock, placeholder, or toy reply path is allowed in live customer-facing flows",
+                     "The Agenda tab and related operational copy must stay in Portuguese; change text only, not behavior or routes",
+                     "The card?pio da casa is the visual baseline for the other two menus",
+                     "No customer-facing card?pio action should point to the old site once the new menu family is live",
+                     "The three public menus now share a single premium toggle shell",
+                     "The public site professionalization work must stay checkpointed and keep email DNS untouched"
+                 ],
+    "work_mode":  [
+                      "Always inspect the real app before planning",
+                      "Always build a complete plan before starting work",
+                      "Save the plan before execution and present it to the user for approval",
+                      "Execute one step at a time",
+                      "After each step: implement, test, validate, update docs, update memory",
+                      "If interrupted, save the current state before adjusting course",
+                      "Do not lose the thread of the approved plan",
+                      "Put the same flow inside each saved plan",
+                      "Keep one consolidated master plan for realtime responses and operational incoherences; append new findings there instead of opening parallel drafts",
+                      "If a stage requires a real product choice or a safe migration decision, stop and ask the user before implementing",
+                      "When a plan ends, close docs and memory before starting a new one",
+                      "Save approved visual references in Docs/References before implementing future pages",
+                      "Keep the site professionalization thread continuous with save points, checklist updates, and memory sync after each stage",
+                      "Keep audit/review passes read-only unless the user explicitly approves an implementation step",
+                      "Publish the local public-site login/realtime fix and restored menu-image assets to GitHub and the VPS when the interrupted session resumes"
+                  ],
+    "plano_ativo":  {
+                        "nome":  "Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado",
+                        "status":  "completed",
+                        "saved_plan":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado.md",
+                        "checklist":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Remediacao-Fluxos-Publicos-Handoff-Dedupe-Suporte-Legado-checklist.md",
+                        "scope":  "human takeover semantics, active-conversation history binding, site session enrichment order, public inbound idempotency and message identity hygiene, support truth alignment, Agenda copy normalization to Portuguese only, room-scoped reservation separation across Jundiai and Sao Caetano, Azure residue cleanup, docs/memory/index synchronization, and checkpointed execution without inventing new routes; applies across WhatsApp, Instagram, site chat, and the three-house factual coverage under the same WhatsApp number with production-grade no-mock behavior",
+                        "result":  "Plan implemented and validated in the workspace; the public-flow remediation is complete and only follow-up changes require user approval. Reservation step validation now falls through to AI when the awaited reservation answer does not match the current step, partySize accepts written quantities as well as digits, paused reservation drafts preserve context for explicit resume, and reservation capacity is isolated by house room so Jundiai and Sao Caetano never share salon capacity."
+                    },
+    "etapa_ativa":  {
+                        "step":  "Completed",
+                        "status":  "completed"
+                    },
+    "plano_proximo":  {
+                          "nome":  "Tempo Real e Fluxos Operacionais",
+                          "status":  "completed",
+                          "saved_plan":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Plano-Final-Tempo-Real-e-Fluxos-Operacionais.md",
+                          "checklist":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Plano-Final-Tempo-Real-e-Fluxos-Operacionais-checklist.md",
+                          "scope":  "real-time responses for all public channels through the central attendance surface, manual reply delivery to the customer-facing conversation, AI/human coexistence, socket event bus, delivery states, idempotency, reservation arrival/check-in, table allocation elapsed time visibility, broken accented character cleanup in the panel, security hardening for login/webhooks/chat/cookies/CORS, stale reservation draft handling, and any new operational incoherences discovered during review",
+                          "result":  "Consolidated master plan created from the realtime-handoff draft and the operational improvement backlog, executed through validation and closure, and now closed"
+                      },
+    "etapa_proxima":  {
+                          "step":  "Etapa 5: Responsividade e smoke",
+                          "status":  "pending"
+                      },
+    "tarefas":  [
+                    "Keep documentation aligned with the current app",
+                    "Validate changes from the official path in Source\\\\\\\\\\\\\\\\holywater-reservas",
+                    "Continue from the next approved plan without losing the thread",
+                    "Execute the read-only remediation plan for public chat handoff, active-thread history binding, site session enrichment timing, inbound dedupe hygiene, support truth alignment, and Azure residue without inventing new routes",
+                    "Continue the controlled architecture flow on refactor/tables-module with the tables phase closed, keep Mesas.tsx as a compatibility wrapper, and wait for Architect approval before Phase 6",
+                    "Normalize the Agenda tab labels and related operational copy to Portuguese without changing routes or behavior",
+                    "Keep message identity separate from contact/session identity during inbound dedupe work",
+                    "Keep the site relay as a bridge and not a second chat stack",
+                    "Run the new live validation plan for the site, app and VPS after approval, focusing on the public chat quick-action crash, OpenAI-only replies, reservation visibility, central attendance, table state, queue correctness and day filtering",
+                    "Use the BankDash references as the baseline for future page implementations",
+                    "Prepare the app for white-label restaurant branding and logo setup",
+                    "Prepare the site-to-app integration plan and keep the public site as the restaurant home page with login, events, reservations, WhatsApp and chat bridged to Holywater",
+                    "Prepare and execute the simulated verification plan for Telegram manager flows, queue load, and duplicate-flow audit before any live provider work starts",
+                    "Draft and execute the consolidated master plan for real-time responses, manual handoff, reservation arrival/check-in, and live sync through the central attendance surface",
+                    "Append every new operational incoherence the user points out to the same master plan instead of opening parallel drafts",
+                    "Make manual replies reach the customer-facing conversation in real time, not just the internal database",
+                    "Show the elapsed time since a table was allocated in real time so the attendant can judge waitlist fit",
+                    "Trace and fix any remaining broken accented characters in the panel before closing the stage",
+                    "Treat broken accented text as a source-truth problem and validate source, bundle, data, and runtime separately before closing the stage",
+                    "Detect stale reservation drafts that keep the public chat repeating the same reservation prompt even when the customer changes topic",
+                    "Add a security hardening stage with rate limiting, security headers, CSRF posture review, and tighter CORS/Socket.IO origin rules",
+                    "Reorganize the Mesas screen so the KPI cards become compact and the floor map uses the empty upper canvas",
+                    "Add a new Agenda tab with a large central calendar that bolds days with reservations or events and lets the attendant inspect the selected day",
+                    "Make the site chat send path canonical and justify any second entrypoint only if a real consumer still depends on it",
+                    "Perform surgical legacy sanitation by removing only dead code that has no real consumer in the app, GitHub, or VPS, and keep compatibility aliases where needed",
+                    "Perform a final professional cleanup of documentation and memory so active plans, drafts, and superseded items are clearly separated",
+                    "Keep the real channel integration plan saved for after the verification plan",
+                    "Keep the Mesas screen tuned for large salons with compact metrics, a larger grid canvas, and explicit merge confirmation",
+                    "Sanitation plan completed; keep the checkpoints saved and continue only from the next approved plan",
+                    "Keep the official validation report as the remediation backlog",
+                    "Leave the support OpenAI auth issue out of this sanitation round",
+                    "Keep the master plan executed as one continuous 0-to-100 flow with explicit save points between stages",
+                    "Unify the three public menus under the same premium shell and three-way toggle",
+                    "Upgrade brewery and S?o Caetano image sources to the best available high-quality originals",
+                    "Remove customer-facing links to the old site from the menu family",
+                    "Finish the image-quality audit for the three public menus",
+                    "Continue the premium menu plan from Stage 3 after the image-quality pass is saved.",
+                    "Execute the saved site professionalization plan on holywaterbeer.com with checkpoints and no email DNS changes",
+                    "Execute the controlled architecture flow on docs/architecture-master-plan through Phase 1, Phase 2 and Phase 2.5, then stop before Phase 3 unless the Architect authorizes continuation"
+                ],
+    "estado_do_projeto":  "active",
+    "bloqueios":  [
+
+                  ],
+    "artefatos":  [
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\project.json",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\source-path",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Source\\\\\\\\holywater-reservas",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Memory\\\\\\\\memory.md",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Memory\\\\\\\\memory.json",
+                      "D:\\\\\\\\HolywaterJundiai\\\\\\\\Jobs\\\\\\\\queue.json"
+                  ],
+    "caminhos_de_backup":  {
+                               "project_root":  "D:\\\\\\\\HolywaterJundiai\\\\\\\\Backups",
+                               "zip_root":  "D:\\\\\\\\codexbkp3.0\\\\\\\\backups"
+                           },
+    "ferramentas":  [
+                        "Codex Desktop",
+                        "PowerShell",
+                        "Git",
+                        "Explorer"
+                    ],
+    "forma_de_trabalho":  {
+                              "helper":  "executes the current task and returns the result",
+                              "architect":  "organizes and tracks progress"
+                          },
+    "regras":  [
+                   "Keep prompts short",
+                   "Work inside the project",
+                   "Do not mix context between projects",
+                   "Update memory and docs when the structure changes",
+                   "If a stage requires a real product choice, stop and ask the user before implementing"
+               ],
+    "historico_curto":  [
+                            "Operational hardening completed: canonical deploy flow, docs, secrets structure, and runtime URL source of truth published.",
+                            "2026-04-30: PR #19 merged and the controlled architecture flow started on docs/architecture-master-plan for Phases 1, 2 and 2.5 only.",
+                            "2026-04-30: Phase 1 docs, Phase 2 smoke, and Phase 2.5 schema/data snapshot were saved; the checklist now reflects the stop-before-Phase-3 rule.",
+                            "2026-04-30: Phase 3.1 started on refactor/messaging-service-decomposition with core messaging types/contracts scaffolded and service.ts thinned to a facade.",
+                            "2026-04-30: Phase 3.1 validations passed locally with check, test and build green after the core messaging scaffold landed.",
+                            "2026-04-30: PR #21 opened as the draft bundle for the Phase 3.1 core types/contracts extraction.",
+                            "2026-04-30: Phase 3.2 completed on refactor/messaging-service-decomposition with contacts and identities extracted into server/modules/messaging/contacts and the draft PR updated with the bundle.",
+                            "2026-04-30: Phase 3.3 completed on refactor/messaging-service-decomposition with conversations extracted into server/modules/messaging/conversations and the draft PR updated with the bundle.",
+                            "2026-04-30: Phase 3.4 completed on refactor/messaging-service-decomposition with messages extracted into server/modules/messaging/messages and the draft PR updated with the bundle.",
+                            "2026-04-30: Phase 3.5 completed on refactor/messaging-service-decomposition with handoff extracted into server/modules/messaging/handoff and preferences extracted into server/modules/messaging/preferences and the draft PR updated with the bundle.",
+                            "2026-04-30: Phase 3.6 completed on refactor/messaging-service-decomposition with public-chat helpers extracted into server/modules/messaging/public-chat and reply helpers extracted into server/modules/messaging/replies, while the remaining public-chat orchestration stayed as intentional facade residue in server/messaging/service.ts.",
+                            "2026-04-30: Phase 4 started on refactor/telegram-manager-decomposition with formatting helpers extracted into server/modules/channels/telegram-manager/formatting and the remaining Telegram manager slices still pending.",
+                            "2026-04-30: Phase 4.2 completed on refactor/telegram-manager-decomposition with alert relay, inbox reports and executive alert summaries extracted into server/modules/channels/telegram-manager/alerts/ and manager notifications shared from the same boundary.",
+                            "2026-04-30: Phase 4.3 completed on refactor/telegram-manager-decomposition with approvals and clarifications extracted into server/modules/channels/telegram-manager/approvals/ and telegramAssistant.ts trimmed further.",
+                            "2026-04-30: Phase 4.4 completed on refactor/telegram-manager-decomposition with tasks, documents and contacts extracted into server/modules/channels/telegram-manager/tasks, server/modules/channels/telegram-manager/documents and server/modules/channels/telegram-manager/contacts while managerRecords stayed as the compatibility facade.",
+                            "2026-04-30: Phase 4.5 completed on refactor/telegram-manager-decomposition with assistant, media, reports and webhook extracted into server/modules/channels/telegram-manager/assistant, server/modules/channels/telegram-manager/media, server/modules/channels/telegram-manager/reports and server/modules/channels/telegram-manager/webhook while telegramAssistant stayed as a justified facade.",
+                            "2026-04-30: Phase 5.1 started on refactor/tables-module with backend tables core/routes/schemas/service/repository moved into server/modules/tables while server/routes/tables.ts became a compatibility facade and the Mesas page stayed intact for the next slice.",
+                            "2026-04-30: Phase 5.2 started on refactor/tables-module with occupancy and movement extracted into server/modules/tables/occupancy.ts and server/modules/tables/movement.ts while server/modules/tables/service.ts delegated those routes and the Mesas page stayed intact for the next slice.",
+                            "2026-04-30: Phase 5.3 started on refactor/tables-module with merge, split and vacate extracted into server/modules/tables/merge.ts, server/modules/tables/split.ts and server/modules/tables/vacate.ts while server/modules/tables/service.ts delegated those routes and the Mesas page stayed intact for the next slice.",
+                            "2026-04-30: Phase 5.4 completed on refactor/tables-module with the frontend tables shell extracted into client/src/features/tables while client/src/pages/Mesas.tsx became a compatibility wrapper and the map/status/drag-drop behavior stayed intact.",
+                            "2026-04-30: Phase 5.5 completed on refactor/tables-module, closing the tables phase with assignable items, daily reservations and the final page composition kept inside client/src/features/tables/ while client/src/pages/Mesas.tsx remained only a compatibility wrapper.",
+                            "2026-04-30: Phase 6.1 started on refactor/reservations-module with backend reservations core/routes/schemas/service/repository moved into server/modules/reservations/ while server/routes/reservations.ts and server/reservations/service.ts now act as compatibility facades and the rules/capacity/check-in/return-to-queue/cancel slices remain pending.",
+                            "2026-04-30: Phase 6.2 started on refactor/reservations-module with server/modules/reservations/rules.ts and server/modules/reservations/capacity.ts carrying the reservation rule and capacity boundaries while the legacy rules facade stays in place for compatibility.",
+                            "2026-04-30: Phase 6.3 started on refactor/reservations-module with server/modules/reservations/checkIn.ts, server/modules/reservations/cancel.ts and server/modules/reservations/returnToQueue.ts carrying the check-in, cancel and return-to-queue flows while server/modules/reservations/routes.ts stayed as HTTP orchestration.",
+                            "2026-04-30: Phase 6.4 started on refactor/reservations-module with server/modules/reservations/alerts.ts, server/modules/reservations/reminders.ts and server/modules/reservations/concurrency.ts carrying reservation alerts, reminder orchestration and day-lock concurrency while the legacy facades kept compatibility.",
+                            "Release log and legacy workflow labeling updated to separate historical docs from the current operational source of truth.",
+                            "Legacy VPS root tarballs and the old site root were archived under backups/legacy-* so the active root only keeps app, backups, deployments and releases.",
+                            "Hub initialized in D:\\\\\\\\HolywaterJundiai",
+                            "App copied to Source\\\\\\\\holywater-reservas",
+                            "Workflow and documentation structure organized",
+                            "Unified messaging plan created and saved for approval",
+                            "Etapa 1 completed: model unified and channel roles mapped",
+                            "Etapa 2 completed: persistence base created and migration applied",
+                            "Etapa 3 completed: unified messaging service created and validated",
+                            "Etapa 4 completed: reservation rules applied and validated; inside-hours reservations confirm on a test table, large reservations alert the manager, and outside-hours reservations are blocked",
+                            "Etapa 5 completed: unified panel and settings implemented and validated visually in the browser",
+                            "Etapa 6 completed: final validation, build and browser checks passed",
+                            "Master plan reboot checkpoint saved: stage 0 baseline frozen and stage 1 event bus realtime is the active next step",
+                            "Etapa 1 completed: white-label base added to shell, login neutralization, settings brand section, and AI prompt branding.",
+                            "Etapa 2 completed: dashboard now shows compact channel cards with On/Off status.",
+                            "Etapa 3 completed: table merge, split, vacate and queue sync were validated in browser.",
+                            "Etapa 4 completed: reservations now support selection, edit, and delete in the interface; DELETE route validated in browser.",
+                            "New plan drafted for text cleanup, daily reservations, real coupons, responsive fixes, and logo upload",
+                            "Etapa 1 completed: text cleanup validated in /reservas and /atendimento.",
+                            "Etapa 2 completed: Mesas now shows Reservas do dia above the drag queue.",
+                            "Etapa 3 completed: coupon rules are real and public replies know the birthday free-bill policy.",
+                            "Etapa 4 completed: mobile and tablet responsiveness was validated for the conversation cards and tabs.",
+                            "Etapa 5 completed: the logo field became a real upload with preview, and the Restaurante tab was validated in desktop and mobile screenshots.",
+                            "Etapa 6 completed: the temporary test value was restored to empty, and the fallback initials state was confirmed.",
+                            "New plan drafted for real provider integrations, webhook verification, outbound delivery and operational diagnostics",
+                            "New draft plan created for the public site-to-app integration with login CTA, WhatsApp link, live events, reservations and chat bridge",
+                            "Site integration plan completed locally: Holywater snapshot now powers the public site home, the login CTA points to the main app, WhatsApp now resolves to 11970207853, and the site reservation/chat bridges were validated end-to-end",
+                            "Official repo layout consolidated: the public site now lives inside Source\\\\holywater-reservas\\\\site so the official GitHub repo keeps the app and site together",
+                            "Validation plan stage 0 completed: baseline technical checkpoint saved, app health confirmed, UI and server route inventory captured",
+                            "Validation plan stage 1 completed: sidebar and routes matched App.tsx, /whatsapp redirected to /atendimento, not-found route rendered correctly, and no duplicate routes or menu items were detected",
+                            "Validation plan stage 2 completed: reservations near closing were blocked, a large reservation stayed pending without a table, queue assignment completed, and blocked-table eligibility issues were written to Work/Validacao-Oficial-2026-04-07.md",
+                            "Validation plan stage 3 completed: customers searched and persisted, coupons edited and toggled with persistence, events were created and removed via API, and the missing CRUD controls were written to Work/Validacao-Oficial-2026-04-07.md",
+                            "Validation plan stage 4 completed: WhatsApp, Instagram, site chat and Telegram were validated end to end; support scan and checklists passed; the support chat failure, channel-source incoherence, and incomplete correction action were written to Work/Validacao-Oficial-2026-04-07.md",
+                            "Validation plan stage 5 completed: protected routes rejected unauthenticated access, authenticated reads stayed consistent, the public webhook surface accepted unsigned writes, and the security gap was written to Work/Validacao-Oficial-2026-04-07.md",
+                            "Sanitation plan drafted from the official validation report; stages 1 and 2 completed and stage 3 is now active",
+                            "Stage 3 completed: Clientes and Eventos now support create, edit, delete, and empty states with persistence validated",
+                            "Sanitation plan completed: channel coherence was repaired, the active channel metric returned to 3, and the support drift alert cleared in the UI",
+                            "Sanitation plan completed: regression cleanup, webhook checks, blocked-table checks, and compile checks passed; the plan was closed",
+                            "New verification plan drafted for simulated conversations, Telegram manager flows, queue load, and duplicate-flow audit",
+                            "Verification plan stage 1 completed: public channels validated and replay/idempotency gap recorded",
+                            "Verification plan stage 2 completed: Telegram assistant validated and alert/document gaps recorded",
+                            "Verification plan stage 3 completed: queue load and concurrency validated, with time/map/report gaps recorded",
+                            "Verification plan stage 4 completed: report-by-period and Telegram command gaps recorded",
+                            "Verification plan stage 5 completed: regression and cleanup passed, with responsive sweeps clean",
+                            "Verification plan stage 6 completed: plan consolidated and finalized",
+                            "Integration plan stage 5 completed: final check/build passed, browser/API validation stayed green, and temporary debug scripts were removed",
+                            "UI polish baseline audit captured in browser across desktop and mobile routes",
+                            "UI polish plan and checklist saved from the real visual audit",
+                            "UI polish stage 1 completed: shared components and dashboard validated",
+                            "UI polish stage 2 completed: operational family now shares page chrome, metric cards and empty states",
+                            "UI polish stage 3 completed: atendimento, suporte and configuracoes now share a cleaner executive hierarchy",
+                            "UI polish stage 4 completed: responsive sweep passed, sidebar focus ring was restored, and mobile overflow was removed",
+                            "UI polish stage 5 completed: check/build and final smoke passed; the polimento UI plan is closed",
+                            "Mesas page adjusted for large-salon use: compact metric cards, a larger grid canvas, round/rectangular table rendering, and explicit merge confirmation instead of automatic grouping",
+                            "Clientes export now generates a real .xlsx spreadsheet for the current filtered list",
+                            "Real integrations plan is active in Docs/Plans; the plan is concluded",
+                            "New operational readiness plan drafted for reservations, site chat, simulated WhatsApp, OpenAI support, and login access",
+                            "Readiness stage 0 completed: root HTTPS and app login validated on the VPS with the user-provided manager account",
+                            "Readiness stage 1 completed: public reservation flow persisted on the VPS, first as pending without tables and then as confirmed after the salon was seeded",
+                            "Readiness stage 2 completed: public site chat persisted a site_chat conversation and reply with the contact bundle confirmed directly in the database",
+                            "Readiness stage 3 completed: WhatsApp simulation replayed the same externalId twice without duplicating contact, conversation, or message rows",
+                            "Readiness stage 4 completed: support chat answered with OpenAI mode, the runtime key was refreshed on the VPS, and the public chat paths now fail closed instead of falling back to core replies",
+                            "Readiness stage 5 completed: authenticated smoke checks passed for the main modules and the public site snapshot",
+                            "Readiness stage 6 completed: final checkpoint consolidated and public HTTPS plus app service remained healthy",
+                            "New validation plan drafted after the live public chat quick-action crash was observed and the total site/app/VPS validation needed to be formalized",
+                            "Validation run 2026-04-08: public chat quick action returned a humanized OpenAI reply, the conversation appeared in central attendance, and the quick-action crash was not reproducible",
+                            "Validation run 2026-04-08: a queue item created in the UI converted into confirmed reservation R-E3YWHD on Mesa 02 and remained separated from reservations on other dates",
+                            "Validation run 2026-04-08: Clientes exported a real XLSX file and the administrative smoke on Clientes, Eventos, Configuracoes and Suporte stayed green",
+                            "Validation hardening 2026-04-08: the public site chat now uses a unique messageId per send and no longer reuses the session as external idempotency",
+                            "Validation hardening 2026-04-08: FooterSection and ReservationSection now format location and hours through null-safe helpers, preventing replace-on-null crashes",
+                            "Validation run 2026-04-08: quick actions on the live public site now send explicit intents, and browser validation confirmed humanized replies without an error overlay.",
+                            "Validation hardening 2026-04-08: the backend now infers intent for free-form site chat messages, and the site and app were rebuilt and restarted on the VPS.",
+                            "Validation run 2026-04-08: broken characters were traced to mojibake in source literals and previously persisted settings; the public snapshot now renders the restaurant name and address with proper accents again.",
+                            "Validation run 2026-04-08: long site-chat reservation persisted in one conversation thread, with Cesar and 11970207853 saved to the live contact/customer records and reservation row.",
+                            "New draft plan saved for real-time responses and manual handoff from the central through the same customer conversation.",
+                            "Operational improvement backlog now includes an explicit reservation arrival confirmation action on the reservations screen.",
+                            "Mesas layout incoherence recorded: KPI cards should shrink and move into the upper empty area so the floor map can grow.",
+                            "Consolidated master plan created for realtime responses, manual handoff, reservation arrival/check-in, table allocation elapsed time visibility, broken accented character cleanup in the panel, encoding hygiene validation, stale reservation draft handling, Agenda surface overview, site chat route hygiene, surgical legacy sanitation, documentation hygiene cleanup, and future operational incoherences; the previous realtime-handoff draft and operational backlog were merged into one plan.",
+                            "Security hardening was added to the consolidated master plan after reviewing auth, webhooks, cookies, CORS, and Socket.IO on the real app.",
+                            "Security hardening was completed with rate limits, security headers, CSP, tighter cookie posture, origin restrictions, webhook logging, and validation coverage.",
+                            "Security hardening was deployed to the VPS and the public smoke now shows the headers live on meugerenciador.pro, www.meugerenciador.pro, and app.meugerenciador.pro/login.",
+                            "The app principal health endpoint returned ok after restoring the VPS app environment from the saved backup pack.",
+                            "The house-scoped reservation deployment was published to GitHub main and to the VPS, with both systemd services active and public smoke returning 200 OK on the live domains.",
+                            "The admin login smoke on app.meugerenciador.pro returned a token and /api/auth/me replied correctly for holy@adm.",
+                            "The authenticated reservations list smoke on app.meugerenciador.pro returned the live reservation set after the app env restore.",
+                            "The consolidated master plan is now arranged as a 0-to-100 execution map with explicit save points between every stage.",
+                            "Stage 3 of the consolidated master plan completed after the manual takeover toggle, the handback action, the stale draft guard, and the build validation were wired in",
+                            "Stage 4 completed: live site widget and central sync passed smoke, and manual replies now reach the public thread in realtime.",
+                            "New plan started for premium unification of the three public card?pios, with the first menu as the visual baseline.",
+                            "Stage 1 of the card?pios premium plan completed with the unified shell deployed on the VPS.",
+                            "Stage 2 of the card?pios premium plan completed after the brewery beer images were upgraded to originals, S?o Caetano was normalized as the label, and the legacy brewery block was removed from the Home render.",
+                            "Stage 3 of the card?pios premium plan is complete: the premium shell is now uniform across the three menus, internal customer-facing labels were removed, and the visible menu text was cleaned up.",
+                            "Stage 4 of the card?pios premium plan is complete: public links to the old site were removed from the visible menu shell, and the new experience no longer exposes legacy navigation.",
+                            "2026-04-30: Phase 6.5 completed on refactor/reservations-module with client/src/features/reservations/ReservationsPage.tsx, ReservationForm.tsx, ReservationList.tsx, ReservationMetrics.tsx and ReservationStatusBadge.tsx carrying the frontend reservations shell while client/src/pages/Reservas.tsx remained a compatibility wrapper.",
+                            "2026-04-30: Phase 6.6 completed on refactor/reservations-module by documenting the final facade closure for reservations, keeping server/routes/reservations.ts, server/reservations/service.ts, server/reservations/rules.ts and client/src/pages/Reservas.tsx as compatibility facades while the modular boundaries were declared complete.",
+                            "2026-04-30: Phase 7.1 started on refactor/waitlist-assign-module with the waitlist backend core moved into server/modules/waitlist/ while assign remains pending for the next slice.",
+                            "2026-04-30: Phase 7.2 completed on refactor/waitlist-assign-module with server/modules/assign/ carrying the transactional assign orchestration while the route facade remained compatible.",
+                            "2026-04-30: Phase 7.3 completed on refactor/waitlist-assign-module with client/src/features/waitlist/ carrying the frontend waitlist shell while client/src/pages/Fila.tsx remained a compatibility wrapper."
+                        ],
+    "referencias_ui":  {
+                           "nome":  "BankDash Dashboard UI Kit",
+                           "design_link":  "https://www.figma.com/design/t9B8BPyyde60Ne6rALvibl/BankDash---Dashboard-UI-Kit---Admin-Template-Dashboard---Admin-Dashboard--Community-?node-id=0-1\\u0026m=dev\\u0026t=XheNJ7OgE31UGIbl-1",
+                           "prototype_link":  "https://www.figma.com/proto/t9B8BPyyde60Ne6rALvibl/BankDash---Dashboard-UI-Kit---Admin-Template-Dashboard---Admin-Dashboard--Community-?node-id=0-1\\u0026t=XheNJ7OgE31UGIbl-1",
+                           "reference_file":  "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\References\\\\\\\\UI-Templates-BankDash.md",
+                           "preview_files":  [
+                                                 "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview2.webp",
+                                                 "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview3.webp",
+                                                 "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview4.webp",
+                                                 "D:\\\\\\\\HolywaterJundiai\\\\\\\\Temp\\\\\\\\bankdash\\\\\\\\preview5.webp"
+                                             ],
+                           "approved_pages":  [
+                                                  "Dashboard",
+                                                  "Transactions",
+                                                  "Accounts",
+                                                  "Services",
+                                                  "Setting Page 1",
+                                                  "Setting Page 2",
+                                                  "Setting Page 3"
+                                              ],
+                           "responsive_targets":  [
+                                                      "Desktop 1440 px",
+                                                      "Tab 1024 px",
+                                                      "Mobile 375 px"
+                                                  ]
+                       },
+    "white_label":  {
+                        "status":  "completed",
+                        "goal":  "Allow each restaurant tenant to configure brand name, logo, colors and visual identity."
+                    },
+    "plano_validacao_completa":  {
+                                     "nome":  "Validacao completa do app",
+                                     "status":  "completed",
+                                     "saved_plan":  "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\Plans\\\\\\\\Holywater-Validacao-Completa-Do-App.md",
+                                     "scope":  "logic, mechanics, structure, functionality, persistence, security, integrations, and responsiveness",
+                                     "current_stage":  "Concluida",
+                                     "completed_stages":  [
+                                                              "Etapa 0: baseline tecnico e inventario",
+                                                              "Etapa 1: estrutura e navegacao",
+                                                              "Etapa 2: logica e operacao principal",
+                                                              "Etapa 3: dados de negocio",
+                                                              "Etapa 4: atendimento, canais e suporte",
+                                                              "Etapa 5: persistencia, seguranca e integridade",
+                                                              "Etapa 6: responsividade e consistencia final"
+                                                          ],
+                                     "last_checkpoint":  {
+                                                             "saved_at":  "2026-04-07 18:14:12",
+                                                             "app_health":  "http://127.0.0.1:3000/api/health =\\u003e ok=true db=true",
+                                                             "workspace_status":  "stage 6 checkpoint saved after responsiveness and empty-state validation; official findings written to Work/Validacao-Oficial-2026-04-07.md",
+                                                             "navigation_result":  "sidebar and main routes matched App.tsx; /whatsapp redirected to /atendimento; not-found route rendered correctly; no duplicate routes or menu items detected",
+                                                             "ui_inventory":  [
+                                                                                  "Clientes",
+                                                                                  "Configuracoes",
+                                                                                  "Cupons",
+                                                                                  "Dashboard",
+                                                                                  "Eventos",
+                                                                                  "Fila",
+                                                                                  "Login",
+                                                                                  "Mesas",
+                                                                                  "NotFound",
+                                                                                  "Reservas",
+                                                                                  "Suporte",
+                                                                                  "WhatsApp"
+                                                                              ],
+                                                             "server_routes":  [
+                                                                                   "assign",
+                                                                                   "auth",
+                                                                                   "coupons",
+                                                                                   "customers",
+                                                                                   "events",
+                                                                                   "health",
+                                                                                   "messaging",
+                                                                                   "messaging-webhooks",
+                                                                                   "occupancy",
+                                                                                   "reservations",
+                                                                                   "settings",
+                                                                                   "support",
+                                                                                   "tables",
+                                                                                   "waitlist",
+                                                                                   "whatsapp"
+                                                                               ]
+                                                         },
+                                     "stage_2_result":  "Reservations near closing were blocked at 23:00, a large reservation stayed pending without a table, queue assignment completed, and blocked-table eligibility issues were written to Work/Validacao-Oficial-2026-04-07.md",
+                                     "stage_3_result":  "Customers searched and persisted, coupons edited and toggled with persistence, events were created and removed via API, and the missing CRUD controls were written to Work/Validacao-Oficial-2026-04-07.md",
+                                     "stage_4_result":  "WhatsApp, Instagram, site chat and Telegram were validated end to end; support scan and checklists passed; the support chat failure, channel-source incoherence, and incomplete correction action were written to Work/Validacao-Oficial-2026-04-07.md",
+                                     "stage_5_result":  "Authenticated routes stayed protected, the public webhook surface was proven writable without signature, backend counts were rechecked after cleanup, and the security gap was written to Work/Validacao-Oficial-2026-04-07.md",
+                                     "stage_6_result":  "Desktop, tablet and mobile sweeps stayed within width; Atendimento showed the correct empty state; Clientes and Eventos were left as maintenance items because their empty state is absent.",
+                                     "next_stage":  "Nenhuma; plano concluido"
+                                 },
+    "plano_validacao_total_operacional":  {
+                                              "nome":  "Validacao Total Operacional do Site e App",
+                                              "status":  "in_progress",
+                                              "saved_plan":  "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Validacao-Total-Operacional-Site-App.md",
+                                              "checklist":  "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Validacao-Total-Operacional-Site-App-checklist.md",
+                                              "scope":  "public site quick actions, OpenAI-only chat, reservations, central attendance, tables, queue, channel parity, no fallback/core replies, route duplication audit, security and responsive regression",
+                                              "key_issue":  "The public chat quick actions previously crashed the UI with a null replace error; the current live validation run has confirmed the issue is no longer reproducible on the production site.",
+                                              "next_step":  "continue the remaining smoke checks and close the official report",
+                                              "last_checkpoint":  {
+                                                                      "saved_at":  "2026-04-08 18:50:00",
+                                                                      "site_chat":  "Quick actions on the live public site now send explicit intents and return humanized OpenAI replies.",
+                                                                      "central_attendance":  "site_chat conversation persisted and appeared in the admin list.",
+                                                                      "queue":  "Fila Teste Codex was created, assigned to Mesa 02, and converted to confirmed reservation R-E3YWHD.",
+                                                                      "date_filtering":  "Reservations stayed separated between 2026-04-08 and 2026-04-09",
+                                                                      "responsive_note":  "The public home page shows horizontal overflow on mobile/tablet because animated blocks use translate-x-16 while offscreen.",
+                                                                      "chat_hardening":  "Quick actions now send intent and the backend infers intent for free-form site chat messages.",
+                                                                      "reservation_flow":  "The public reservation draft now continues deterministically through name, party size, and confirmation, and the AI fallback uses the real intent instead of generic replies.",
+                                                                      "widget_copy":  "The site chat welcome message was shortened before the VPS rebuild so the public-facing chat feels more concise and sales-oriented."
+                                                                  }
+                                          },
+    "proximo_plano":  {
+                          "nome":  "Integracoes Reais dos Canais",
+                          "status":  "completed",
+                          "saved_plan":  "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Integracoes-Reais-Canais.md",
+                          "scope":  "real provider integrations and webhook delivery for WhatsApp, Instagram, Telegram, and site chat",
+                          "result":  "Etapa 5 concluida: final check/build passed, browser/API validation stayed green, and temporary debug scripts were removed.",
+                          "current_step":  "Nenhuma; plano concluido",
+                          "next_step":  "Nenhuma; plano concluido"
+                      },
+    "ui_polish_plan":  {
+                           "nome":  "Polimento UI Profissional",
+                           "status":  "completed",
+                           "saved_plan":  "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Polimento-UI-Profissional.md",
+                           "checklist":  "D:\\HolywaterJundiai\\Docs\\Plans\\Holywater-Polimento-UI-Profissional-checklist.md",
+                           "scope":  "shell, dashboard, operational pages, attendance, settings, responsiveness, and accessibility",
+                           "baseline_audit":  {
+                                                  "captures":  [
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\dashboard.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\mesas.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\reservas.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\fila.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\clientes.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\cupons.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\atendimento.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\suporte.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\configuracoes.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\eventos.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth\\notfound.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\dashboard.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\mesas.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\atendimento.png",
+                                                                   "D:\\HolywaterJundiai\\Temp\\ui-audit-auth-mobile\\configuracoes.png"
+                                                               ],
+                                                  "focus_areas":  [
+                                                                      "dashboard still generic and snapshot-like",
+                                                                      "mesas is the densest and highest-risk mobile surface",
+                                                                      "reservas, fila, clientes, eventos and cupons need a shared rhythm",
+                                                                      "atendimento, suporte and configuracoes need stronger hierarchy and collapse behavior",
+                                                                      "login and notfound are already the clean visual baseline"
+                                                                  ]
+                                              },
+                           "stage_2_result":  "Mesas, Reservas, Fila, Clientes, Eventos and Cupons now share the same page chrome, metric cards, empty states and operational rhythm, validated in desktop and mobile screenshots.",
+                           "stage_3_result":  "Atendimento, Suporte and Configuracoes now follow the same executive hierarchy, with cleaned text, better top summaries and desktop/mobile validation in browser screenshots.",
+                           "stage_4_result":  "Overflow stayed at zero in desktop, tablet and mobile; the sidebar toggle regained a visible focus ring and the keyboard/viewport sweep passed.",
+                           "stage_5_result":  "Command checks passed and the final smoke confirmed the polished routes on desktop and mobile.",
+                           "current_step":  "Nenhuma; plano concluido",
+                           "next_step":  "Nenhuma; plano concluido"
+                       },
+    "verification_pause":  {
+                               "status":  "paused",
+                               "reason":  "User requested to save the current state before continuing simulated end-to-end validation.",
+                               "resume_point":  "Re-enter the seeded admin account, then continue with queue assignment and remaining smoke checks.",
+                               "already_verified":  [
+                                                        "Login with seeded admin account",
+                                                        "/mesas room creation, table creation, drag, merge, split, and vacate",
+                                                        "/reservas create, edit, cancel, and delete",
+                                                        "Outside-business-hours reservation blocked with HTTP 400",
+                                                        "Capacity overflow reservation blocked with HTTP 409"
+                                                    ],
+                               "pending":  [
+                                               "Fila assignment to table and queue refresh",
+                                               "/suporte, /whatsapp, /cupons, /clientes, /eventos, /configuracoes smoke validation",
+                                               "Final browser sweep on tablet/mobile where needed"
+                                           ],
+                               "browser_note":  "Fresh browser open returned to /login, so the next pass should log in again before continuing."
+                           },
+    "verification_pause_2":  {
+                                 "status":  "paused",
+                                 "reason":  "User requested another pause while the smoke validation was continuing on /cupons.",
+                                 "resume_point":  "Resume from /cupons after validating queue assignment, atendimento inbound/outbound, and suporte tools.",
+                                 "browser_note":  "The browser is currently on /cupons.",
+                                 "already_verified":  [
+                                                          "Queue item created in /fila",
+                                                          "Negative queue assignment to a 2-person table returned HTTP 409",
+                                                          "Positive queue assignment to the merged 4-person table returned HTTP 200",
+                                                          "The queue item disappeared after assignment and the reservation appeared in Reservas do dia",
+                                                          "/atendimento created a real conversation through the test button",
+                                                          "/atendimento accepted an outbound reply and persisted it in the thread",
+                                                          "/suporte ran Varredura do banco and Checklist abertura",
+                                                          "Support counts showed Mesas: 1, Reservas: 1, Fila: 1, Clientes: 3"
+                                                      ],
+                                 "pending":  [
+                                                 "Cupons smoke validation",
+                                                 "Clientes, Eventos, and Configuracoes smoke validation",
+                                                 "Responsive sweep on tablet/mobile if needed before final reporting"
+                                             ]
+                             },
+    "plano_refino_base_real":  {
+                                   "nome":  "Refino da base real do app",
+                                   "status":  "completed",
+                                   "saved_plan":  "D:\\\\\\\\HolywaterJundiai\\\\\\\\Docs\\\\\\\\Plans\\\\\\\\Holywater-Refino-Base-Real.md",
+                                   "completed_steps":  [
+                                                           "Etapa 1: padronizar a base white-label",
+                                                           "Etapa 2: melhorar o painel com status compacto dos canais",
+                                                           "Etapa 3: evoluir o mapa de mesas sem quebrar o fluxo atual",
+                                                           "Etapa 4: expor edicao e exclusao de reservas na interface",
+                                                           "Etapa 5: diferenciar canais na central de atendimento e permitir prompt por canal",
+                                                           "Etapa 6: validacao completa e fechamento do plano"
+                                                       ],
+                                   "next_step":  "nenhuma; plano concluido",
+                                   "scope":  "panel channel cards, table merge/split/vacate, reservation edit/delete, channel logos and prompts, and white-label branding"
+                               },
+    "meta_developers_docs":  {
+                                 "status":  "completed",
+                                 "folder":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta",
+                                 "files":  [
+                                               "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\README.md",
+                                               "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Guide.md",
+                                               "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Reference.md",
+                                               "D:\\\\HolywaterJundiai\\\\Docs\\\\Meta\\\\Meta-Developers-Checklist.md"
+                                           ],
+                                 "scope":  "Meta-facing setup, normalized Holywater ingress contract, WhatsApp Cloud API, Instagram webhooks, and go-live checklist",
+                                 "result":  "Meta documentation was consolidated into a dedicated Docs/Meta folder, the runbook and docs index were updated, and the context now points to the adapter/bridge model instead of raw Meta payload ingestion"
+                             },
+    "demo_data_seed":  {
+                           "status":  "completed",
+                           "database":  "holywater",
+                           "counts":  {
+                                          "customers":  9,
+                                          "reservations":  8,
+                                          "waitlist":  3
+                                      },
+                           "notes":  "Presentation data was seeded locally for customer demos, with reservations split across WhatsApp, Instagram, site chat, web, and manual sources."
+                       },
+    "demo_environment_ready":  {
+                                   "status":  "completed",
+                                   "hours":  "11:30-23:00",
+                                   "average_table_minutes":  90,
+                                   "tables":  24,
+                                   "messaging_counts":  {
+                                                            "contacts":  3,
+                                                            "conversations":  3,
+                                                            "messages":  6,
+                                                            "alerts":  3,
+                                                            "tasks":  1,
+                                                            "documents":  1,
+                                                            "managerContacts":  1
+                                                        },
+                                   "channel_status":  "all ready",
+                                   "result":  "The local demo environment is configured end to end for presentation and reservation testing."
+                               },
+    "customer_export":  {
+                            "status":  "completed",
+                            "page":  "Clientes",
+                            "format":  "Real .xlsx workbook",
+                            "scope":  "export of the current filtered list with name, phone, notes, and timestamps",
+                            "result":  "The customers page now provides a direct spreadsheet export button that downloads a real Excel workbook for the demo environment."
+                        },
+    "site_integration_plan":  {
+                                  "status":  "completed",
+                                  "name":  "Site Integracao Completa",
+                                  "saved_plan":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Integracao-Completa.md",
+                                  "checklist":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Integracao-Completa-checklist.md",
+                                  "scope":  "public home page, system login CTA, WhatsApp link to 11970207853, live events from the app, public reservations, and the site chat bridge aligned with the Holywater messaging engine",
+                                  "result":  "The public site now uses Holywater as the source of truth for the home page, login CTA, WhatsApp link, events, reservations and chat; the local preview was validated, the site was deployed to the VPS, HTTPS is active on the root domains, and the test reservation was cleaned up after verification.",
+                                  "next_step":  "Nenhuma; plano concluido"
+                              },
+    "operational_readiness_plan":  {
+                                       "status":  "completed",
+                                       "name":  "Fechamento Operacional Total",
+                                       "saved_plan":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Fechamento-Operacional-Total.md",
+                                       "checklist":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Fechamento-Operacional-Total-checklist.md",
+                                       "scope":  "site reservations, site chat, simulated WhatsApp, OpenAI key, login access, and full app smoke",
+                                       "validation_note":  "Use the admin account supplied by the user during runtime only; do not store credentials in Docs or Memory.",
+                                       "stage_2_result":  "The public site chat created and persisted a site_chat conversation, contact, and reply on the VPS, and the bundle was confirmed directly from the database.",
+                                       "stage_3_result":  "The WhatsApp simulation replayed the same externalId twice without duplicating contact, conversation, or message rows.",
+                                       "stage_4_result":  "The support endpoint answered with OpenAI mode, the runtime key was refreshed on the VPS, the session history persisted and reloaded correctly from the database, and public chat paths now fail closed instead of falling back to core replies.",
+                                       "stage_5_result":  "Authenticated smoke checks passed for auth me, settings, rooms, tables, reservations, waitlist, customers, events, coupons, messaging status, conversations, support tools, and the public site snapshot.",
+                                       "stage_6_result":  "The final checkpoint was consolidated, public HTTPS stayed green, the app service stayed active, and the verified operational state was saved as complete.",
+                                       "current_step":  "Nenhuma; plano concluido",
+                                       "next_step":  "Nenhuma; plano concluido"
+                                   },
+    "channel_validation_round_2026_04_08":  {
+                                                "status":  "completed",
+                                                "scope":  "site chat, reservation flow, WhatsApp simulated, Instagram simulated, support OpenAI, and central attendance visibility",
+                                                "results":  {
+                                                                "site_chat":  "Quick actions and manual messages returned humanized replies, and the reservation flow completed serially from reservation prompt to confirmation.",
+                                                                "whatsapp":  "The send-test route returned a humanized response and persisted the conversation bundle.",
+                                                                "instagram":  "The inbound test returned a humanized response and appeared in the central conversation list.",
+                                                                "support":  "The support endpoint returned mode=openai and persisted history."
+                                                            },
+                                                "caveat":  "The public home-page horizontal overflow on mobile/tablet remains non-blocking for chats and reservations."
+                                            },
+    "human_handoff_notifications_2026_04_08":  {
+                                                   "status":  "completed",
+                                                   "scope":  "mandatory name and phone for chat reservations, public customer persistence, human handoff badge in the dashboard, highlighted conversation in the central view, and Telegram notification for the manager",
+                                                   "notes":  "The handoff implementation was added to the code and then exercised live with the public site chat.",
+                                                   "result":  "The site session moved to needs_human, the Holywater conversation moved to needs_human, and the Telegram alert row was created with alert_type human_handoff and severity warn."
+                                               },
+    "chat_input_focus_2026_04_08":  {
+                                        "status":  "completed",
+                                        "scope":  "public site chat input refocus after send so the visitor does not need to click the widget again",
+                                        "notes":  "The chat widget now refocuses the input after successful sends, failed sends, and immediately after dispatch.",
+                                        "result":  "The public site bundle was rebuilt and redeployed with the new focus behavior."
+                                    },
+    "shopping_jundiai_location_2026_04_08":  {
+                                                 "status":  "completed",
+                                                 "scope":  "public site location wording and chat replies mentioning that the restaurant is inside Shopping Jundiai",
+                                                 "notes":  "The live snapshot and the live location reply were both updated to use the Shopping Jundiai",
+                                                 "result":  "A live location query returned the explicit Shopping Jundiai"
+                                             },
+    "conversation_persistence_2026_04_08":  {
+                                                "status":  "completed",
+                                                "scope":  "longer public chat threads, reservation context retention, input focus after send, full central thread history, and preventing the same site-chat session from splitting into multiple bundles",
+                                                "notes":  "Long public site-chat smoke on the live app kept a single conversation thread, preserved the customer identity, and did not split the session into multiple bundles.",
+                                                "result":  "The contact row now persists Cesar and 11970207853, and the confirmed reservation row is linked to the same thread."
+                                            },
+    "text_encoding_hygiene_2026_04_08":  {
+                                             "status":  "completed",
+                                             "scope":  "broken accented characters in UI and replies, and root-cause tracing through source encoding, build output, and deploy pipeline",
+                                             "notes":  "Root cause isolated to mojibake in source literals and previously persisted settings rows; MySQL connection/session remained utf8mb4.",
+                                             "result":  "Public snapshot and restaurant settings now render with correct UTF-8 accents after repair and redeploy."
+                                         },
+    "vps_target":  {
+                       "status":  "recorded",
+                       "name":  "klaus-vps-01",
+                       "public_ip":  "45.39.210.21",
+                       "region":  "S?o Paulo / Equinix SP-02",
+                       "status_detail":  "Em execu?o",
+                       "os":  "Ubuntu 24.04.4 LTS",
+                       "kernel":  "6.8.0-107-generic",
+                       "network_interface":  "ens3",
+                       "gateway":  "45.39.210.1",
+                       "netmask":  "255.255.255.128",
+                       "dns":  [
+                                   "1.1.1.1",
+                                   "8.8.8.8"
+                               ],
+                       "registered_ssh_key_alias":  "celsolholy",
+                       "ssh_user":  "root",
+                       "local_deploy_key_alias":  "holyoficialcelso_vps",
+                       "local_deploy_key_fingerprint":  "SHA256:1BRVKLMJOcG7vi21ZxNELNqAOxAZrrYEae7IqorMiBA",
+                       "local_deploy_key_path":  "C:\\Users\\tadas\\.ssh\\holyoficialcelso_vps",
+                       "access_note":  "SSH key already registered in the control panel; private keys stay outside Docs and Memory.",
+                       "deployment_note":  "Official target is the holyoficialcelso monorepo with the app at the root and the public site in site.",
+                       "public_domain":  "meugerenciador.pro",
+                       "public_site_urls":  [
+                                                "https://meugerenciador.pro",
+                                                "https://www.meugerenciador.pro"
+                                            ],
+                       "recommended_app_host":  "app.meugerenciador.pro",
+                       "app_host_dns_status":  "public A record created and the host responds on the VPS"
+                   },
+    "reservation_persistence_2026_04_08":  {
+                                               "status":  "completed",
+                                               "scope":  "site-chat reservation persistence, single-thread conversation continuity, and customer/contact sync across the live app and database",
+                                               "notes":  "The live smoke used a longer reservation flow with the same external session id and confirmed that the client name and phone survive the round trip.",
+                                               "result":  "The final contact row stores Cesar and 11970207853, the customer row mirrors those values, and the reservation row is confirmed under the same thread."
+                                           },
+    "home_overlay_pointer_events_2026_04_15":  {
+                                                   "status":  "completed",
+                                                   "scope":  "public home hero overlay should not block floating chat widget quick actions",
+                                                   "notes":  "The hero overlay was adjusted so the chat widget quick actions receive clicks normally in a live browser smoke.",
+                                                   "result":  "The public quick action opened the sales conversation without needing a forced click."
+                                               },
+    "reservation_flow_order_2026_04_15":  {
+                                              "status":  "completed",
+                                              "scope":  "public reservation chat ordering so the flow asks party size first, then name, then phone",
+                                              "notes":  "A longer live reservation smoke confirmed the sequence and avoided re-asking the party size after name and phone.",
+                                              "result":  "The admin panel received one completed reservation draft with partySize 4, the customer name, the phone number, and a linked reservation id."
+                                          },
+    "reservation_birth_without_table_2026_04_16":  {
+                                                       "status":  "completed",
+                                                       "scope":  "all new reservations must start with tableId null and be assigned later by the attendant",
+                                                       "notes":  "The create path was changed so it never auto-picks a table, and the live VPS smoke inserted a reservation without a table before the test row was removed.",
+                                                       "result":  "A live test reservation created through the public API returned tableAssigned null, status pending, and a reservation row with tableId null."
+                                                   },
+    "vps_persistence_sweep_2026_04_15":  {
+                                             "status":  "completed",
+                                             "scope":  "live VPS database persistence, thread continuity, and day-separated reservation buckets after the reservation flow fix",
+                                             "notes":  "The live database was queried directly on the VPS after the longer chat validation to confirm that the reservation, customer, and contact rows stayed linked.",
+                                             "result":  "The VPS now shows 86 customers, 19 reservations, 78 conversations, 336 messages, 3 open alerts, 24 tables, and 1 waitlist item, with the latest site_chat reservation stored as R-7WMJAM for Cesar Yukoyama."
+                                         },
+    "reservation_day_concurrency_lock_2026_04_15":  {
+                                                        "status":  "completed",
+                                                        "scope":  "per-day reservation locking, concurrent booking contention, and database persistence across VPS restarts",
+                                                        "notes":  "The reservation layer now wraps insert/update paths in a MySQL advisory lock keyed by reservation date, and a live VPS smoke ran two concurrent createReservationRecord calls for the same date, time, and table.",
+                                                        "result":  "The live smoke produced one fulfilled reservation and one rejected reservation with table_unavailable, while mysql and both holyoficialcelso systemd services remained active after rebuild/restart."
+                                                    },
+    "attendant_table_assignment_2026_04_15":  {
+                                                  "status":  "completed",
+                                                  "scope":  "reservation and assign flows should allow attendants to place parties on smaller tables when tables can be merged",
+                                                  "notes":  "The live rule now keeps reservations alive instead of rejecting them on a smaller selected table and appends a merge note for staff.",
+                                                  "result":  "The smaller-table path is covered by a unit test and the VPS rebuild completed successfully with the same code."
+                                              },
+    "route_consolidation_2026_04_15":  {
+                                           "status":  "draft",
+                                           "scope":  "consolidate duplicated site reservation UI and overlapping public route surfaces without breaking existing chat/reservation consumers",
+                                           "notes":  "Stage 1 will replace the inline reservation section in Home with the shared ReservationSection component; later stages will rationalize the overlapping public chat and reservation paths while keeping compatibility.",
+                                           "result":  "Plan registered and ready for stage-by-stage implementation and saves."
+                                       },
+    "route_consolidation_stage1_2026_04_15":  {
+                                                  "status":  "completed",
+                                                  "scope":  "public site reservation UI should use the shared ReservationSection component as the active implementation",
+                                                  "notes":  "Home now renders the shared component and the old inline copy was removed, leaving a single reservation implementation on the public site.",
+                                                  "result":  "Stage 1 passed check/build and the public reservation page now uses the shared component as the source of truth."
+                                              },
+    "route_consolidation_stage2_2026_04_15":  {
+                                                  "status":  "completed",
+                                                  "scope":  "public chat routes should share the same forwarding helper before sending to the Holywater backend",
+                                                  "notes":  "The helper is now shared by chat.sendMessage and sitePublic.sendMessage, while reservation routes remain explicit compatibility boundaries for a later review.",
+                                                  "result":  "Stage 2 passed check/build and the public chat layer now uses one forwarding implementation."
+                                              },
+    "encoding_sweep_2026_04_15":  {
+                                      "status":  "completed",
+                                      "scope":  "full UTF-8 sweep across source, build output, and workspace text files to separate real mojibake from console noise",
+                                      "notes":  "The sweep found no malformed source or build files. The only project-state mojibake found was in Memory/memory.json, and that entry was normalized to UTF-8. Legacy Playwright artifact logs still contain old mojibake but do not affect runtime.",
+                                      "result":  "Source and build artifacts are clean; the persisted state file was normalized and now stores the VPS region and status strings correctly."
+                                  },
+    "realtime_event_bus_stage1_2026_04_16":  {
+                                                 "status":  "completed",
+                                                 "scope":  "shared realtime contract, Socket.IO bus, central invalidation hook, and public site widget subscription",
+                                                 "notes":  "The realtime bus now emits from the real write points and the client side subscribes on both the central panel and the public widget.",
+                                                 "result":  "Root and site check/build passed after the realtime wiring, and the next active stage is outbound delivery adapters."
+                                             },
+    "outbound_delivery_stage2_2026_04_16":  {
+                                                "status":  "completed",
+                                                "scope":  "split persistence from transport and route central replies through the proper public-channel sender before final record keeping",
+                                                "notes":  "The new adapter layer covers site chat realtime delivery and webhook-based public channel transport for WhatsApp and Instagram when configured.",
+                                                "result":  "Root and site check/build passed after the adapter layer landed, and the next active stage is human override and AI coexistence."
+                                            },
+    "operational_reservation_controls_stage5_2026_04_17":  {
+                                                               "status":  "completed",
+                                                               "scope":  "explicit check-in action, table allocation timer, compact Mesas header, and UTF-8 source hygiene for the operational reservation surface",
+                                                               "notes":  "The reservations screen now exposes a direct check-in action, new reservations start without a table, allocated tables track elapsed time, and the compact Mesas layout reclaims the empty header space.",
+                                                               "result":  "cmd /c npm run check, cmd /c npm run build, and npx vitest run server/reservations/service.test.ts all passed after the Stage 5 changes."
+                                                           },
+    "agenda_view_stage5b_2026_04_17":  {
+                                           "status":  "in_progress",
+                                           "scope":  "new operational Agenda tab with a large calendar, bold days for reservations or events, and a day-click detail surface backed by real reservations and events data",
+                                           "notes":  "The page was added at /agenda, the sidebar and app routes were wired, and the calendar groups reservations plus events by date.",
+                                           "result":  "cmd /c npm run check and cmd /c npm run build passed after the Agenda page landed."
+                                       },
+    "cardapios_premium_unificados_2026_04_17":  {
+                                                    "status":  "in_progress",
+                                                    "scope":  "three public menus (restaurant, brewery, and S?o Caetano) unified under the first menu visual standard, with premium presentation and no customer-facing old-site links",
+                                                    "notes":  "Stage 1 shipped: the Home now uses a single premium shell with three modes, and the next pass is the image-quality audit.",
+                                                    "result":  "Stage 1 completed and deployed on the VPS; the menu family is now driven by one three-way toggle."
+                                                },
+    "etapa_cardapios_premium_unificados_2026_04_17":  {
+                                                          "step":  "Etapa 1: Shell ?nico e altern?ncia dos tr?s card?pios",
+                                                          "status":  "completed",
+                                                          "result":  "A Home agora usa uma vitrine ?nica com tr?s modos no mesmo shell premium, usando o card?pio da casa como base visual.",
+                                                          "next_step":  "Etapa 2: Imagens em alta qualidade."
+                                                      },
+    "site_profissionalizacao_2026_04_17":  {
+                                               "status":  "completed",
+                                               "name":  "Site Profissionalizacao SEO Infra Sociais",
+                                               "saved_plan":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Profissionalizacao-SEO-Infra-Sociais.md",
+                                               "checklist":  "D:\\\\HolywaterJundiai\\\\Docs\\\\Plans\\\\Holywater-Site-Profissionalizacao-SEO-Infra-Sociais-checklist.md",
+                                               "scope":  "technical SEO, Search Console setup, sitemap submission, professional social presence for Instagram/Facebook/WhatsApp, site-boundary hygiene, checkpointed execution, and documentation sync without touching email DNS",
+                                               "result":  "Stage 3 social presence, Stage 4 infra hygiene, and Stage 5 closure/sync are complete and deployed on the VPS; Search Console indexing was intentionally deferred by user request, the plan is closed, and email DNS was left untouched.",
+                                               "next_step":  "None; reopen only if Search Console indexing is reactivated"
+                                           },
+    "public_site_port_split_2026_04_18":  {
+                                              "status":  "completed",
+                                              "scope":  "restore the public site/app separation on the VPS by moving the site service to port 3001 while keeping the app on 3000",
+                                              "notes":  "The site environment on the VPS was corrected from PORT=3000 to PORT=3001, the app service was restarted on PORT=3000, and the public menu image asset now serves as image/jpeg from the restored wp-content/uploads path.",
+                                              "result":  "holywaterbeer.com returned 200 OK again, the sample menu image URL returned 200 OK with Content-Type image/jpeg, and app.meugerenciador.pro/login remained 200 OK after the port split was restored."
+                                          },
+    "jundiai_room_rename_2026_04_18":  {
+                                           "status":  "completed",
+                                           "scope":  "rename the default salon label from Salao principal to Jundiai in the Mesas source and on the live dining_rooms row for the Jundiai house",
+                                           "notes":  "The Mesas default room creator now seeds Jundiai, and the VPS dining_rooms row with house_key=jundiai was updated to Jundiai by SQL.",
+                                           "result":  "The Jundiai room now displays consistently and the default salon label no longer needs to be surfaced as Salao principal."
+                                       },
+    "access_vault_2026_04_18":  {
+                                    "status":  "completed",
+                                    "scope":  "consolidate all known access material into E:\\chaves, including local SSH, repo env, VPS env, TLS private keys, and operator credentials",
+                                    "notes":  "The vault now contains the local .ssh directory, the repository .env, both VPS .env files, both TLS privkeys, the session credential archive, and the SENHAS 21-11-24.docx file under E:\\chaves.",
+                                    "result":  "A single local backup point now exists for the operational secrets that were available in this workspace and on the VPS."
+                                },
+    "repo_docs_memory_mirroring_2026_04_18":  {
+                                                  "status":  "completed",
+                                                  "scope":  "mirror Docs and Memory into the repo root so they can be published to GitHub without altering the codebase itself",
+                                                  "notes":  "The repo now has Docs and Memory copies in place, desktop.ini was removed from those trees before publish, and the changes were pushed to GitHub main in commit 82c4c4f.",
+                                                  "result":  "Docs and Memory are now published in the GitHub repo and the local source memory is aligned with that state."
+                                              },
+    "waitlist_assign_phase_7_4_2026_04_30":  {
+                                                "status":  "completed",
+                                                "scope":  "waitlist/assign final closure, rollback consistency proof, facade closure and parity report",
+                                                "notes":  "Assign now carries rollback and consistency guards in the service layer, the transaction boundary is covered by a dedicated unit test, and the waitlist/assign facades remain explicit for compatibility.",
+                                                "result":  "Phase 7 closed with transactional assign proof, parity report published and no change to routes, payloads, deploy, VPS, banco or migrations."
+                                            }
 }

@@ -1316,6 +1316,170 @@ Bloqueia se alguma fachada ainda esconder comportamento nao documentado ou se o 
 - drag/drop continua
 - testes verdes
 
+### Fase 7.1 - Backend waitlist core/routes/schemas/service/repository
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Separar a fila de espera em um modulo backend claro, deixando assign para a proxima fatia segura.
+
+#### O que muda
+
+Extrai waitlist backend core/routes/schemas/service/repository, cria a fronteira `server/modules/waitlist/` e deixa `server/routes/waitlist.ts` e `server/waitlist/service.ts` como facades de compatibilidade.
+
+#### Como testar
+
+Executar os testes de waitlist e validar que criar, listar, atualizar e cancelar continuam respondendo com os mesmos payloads.
+
+#### Como validar
+
+Confirmar que `waitlist` continua com os mesmos estados e que `assign` nao foi mexido nesta subfase.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira nova de waitlist e a regra de que `assign` fica para a subfase seguinte.
+
+#### Criterio de conclusao
+
+O backend de waitlist fica modularizado, as facades continuam justificadas e os testes seguem verdes sem alterar o contrato.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de waiting, contacted, seated, cancelled, criacao manual, atualizacao, cancelamento e recuperacao por referencia de reserva.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a nova fronteira de waitlist alterar payloads, perder estados, esconder o caminho de compatibilidade ou tocar em assign antes da autorizacao.
+
+### Fase 7.2 - Assign transacional
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Separar a atribuicao/alocacao em um modulo dedicado com fronteira transacional explicita.
+
+#### O que muda
+
+Extrai `server/modules/assign/`, deixa `server/routes/assign.ts` como facade de compatibilidade e preserva a consistencia entre fila, mesa, reserva e cliente usando o lock de dia ja existente.
+
+#### Como testar
+
+Executar os testes de assign e validar sentar fila, atribuir reserva, retorno e validacao de estado.
+
+#### Como validar
+
+Confirmar que a operacao continua atomica com o lock de dia existente, sem mudar schema ou migration.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o modulo `assign` como fronteira transacional do fluxo fila -> mesa/reserva.
+
+#### Criterio de conclusao
+
+`assign` fica modularizado, as rotas continuam iguais e a consistencia operacional nao muda.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de sentar cliente da fila, atribuir reserva, compatibilidade com Mesas/Reservas/Waitlist/Customers e conversao fila -> mesa/reserva.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o assign perder atomicidade, quebrar estados, ou alterar payloads/rotas/contratos sem aprovacao.
+
+### Fase 7.3 - Frontend Fila page/features
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Fila.tsx` para componentes e feature dedicados, mantendo a pagina como fachada de compatibilidade.
+
+#### O que muda
+
+Cria `client/src/features/waitlist/` com shell, form, list e status badge, enquanto `Fila.tsx` passa a reexportar a pagina modular.
+
+#### Como testar
+
+Validar criacao manual, marcacao de contatado, cancelamento, filtragem por unidade, listagem e badges visuais sem alterar payloads ou chamadas API.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e `git status --short`.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira frontend de waitlist e a permanencia de `Fila.tsx` como wrapper.
+
+#### Criterio de conclusao
+
+Fila fica fina, a feature de waitlist passa a concentrar a composicao e a paridade funcional continua intacta.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de criacao manual, waiting, contacted, seated, cancelled, marcar contatado, cancelar, sentar em mesa, filtros, status visual, payloads, chamadas API e UX atual.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder compatibilidade, se a composicao nova alterar UX/payloads ou se o wrapper deixar de preservar a rota.
+
+### Fase 7.4 - Fechamento da fachada final e paridade
+
+#### Objetivo
+
+Fechar a Fase 7 com a prova de transacao do assign, o fechamento das fachadas de compatibilidade e o relatorio final de paridade do inventario.
+
+#### O que muda
+
+Documenta a consistencia entre fila, mesa, reserva e cliente, explicita o lock transacional do assign e registra que `server/routes/waitlist.ts`, `server/routes/assign.ts`, `server/waitlist/service.ts` e `client/src/pages/Fila.tsx` continuam como fachadas ou wrapper de compatibilidade.
+
+#### Como testar
+
+Rodar os testes de assign, a prova de rollback da conversao da fila e o teste unitario da fronteira transacional, alem da suite completa do repo.
+
+#### Como validar
+
+Confirmar que a transacao continua presa ao lock de dia da reserva, que uma falha intermediaria nao deixa reserva ou fila em estado parcial e que os payloads e rotas continuam iguais.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento da Fase 7, a prova de transacao do assign e a permanencia das fachadas de waitlist/assign/front-end fila.
+
+#### Criterio de conclusao
+
+Fase 7 fechada, prova transacional validada, fachadas documentadas e paridade final publicada.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de waiting, contacted, seated, cancelled, sentar em mesa, atribuir reserva, criacao manual, conversao fila -> mesa/reserva e compatibilidade com Mesas, Reservas e Customers.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a prova de transacao falhar, se fila/mesa/reserva ficarem inconsistentes ou se qualquer fachada de compatibilidade for removida sem aprovacao.
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch

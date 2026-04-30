@@ -276,6 +276,66 @@
 - [x] Stop after Phase 6.6
 - [x] Do not advance to Phase 7 without Architect approval
 
+## Fase 7 - Modularizar waitlist e assign
+
+### Phase 7.1 - Backend waitlist core/routes/schemas/service/repository
+
+- [x] `refactor/waitlist-assign-module` branch created from `origin/main`
+- [x] `server/modules/waitlist/README.md` created
+- [x] `server/modules/waitlist/routes.ts` created as the backend waitlist boundary
+- [x] `server/modules/waitlist/schemas.ts` created
+- [x] `server/modules/waitlist/status.ts` created
+- [x] `server/modules/waitlist/policies.ts` created
+- [x] `server/modules/waitlist/repository.ts` created
+- [x] `server/modules/waitlist/service.ts` created with the existing waitlist logic
+- [x] `server/routes/waitlist.ts` now re-exports the module router
+- [x] `server/waitlist/service.ts` now re-exports the module service and repository facade
+- [x] Phase 7.1 validations executed
+
+- [x] Stop after Phase 7.1
+- [x] Do not advance to Phase 7.2 without Architect approval
+
+### Phase 7.2 - Assign transacional
+
+- [x] `server/modules/assign/README.md` created
+- [x] `server/modules/assign/routes.ts` created as the assign boundary
+- [x] `server/modules/assign/schemas.ts` created
+- [x] `server/modules/assign/service.ts` created
+- [x] `server/modules/assign/transaction.ts` created
+- [x] `server/modules/assign/policies.ts` created
+- [x] `server/routes/assign.ts` now re-exports the module router
+- [x] Phase 7.2 validations executed
+
+- [x] Stop after Phase 7.2
+- [x] Do not advance to Phase 7.3 without Architect approval
+
+### Phase 7.3 - Frontend Fila page/features
+
+- [x] `client/src/features/waitlist/README.md` created
+- [x] `client/src/features/waitlist/index.ts` created
+- [x] `client/src/features/waitlist/types.ts` created
+- [x] `client/src/features/waitlist/WaitlistPage.tsx` created
+- [x] `client/src/features/waitlist/WaitlistForm.tsx` created
+- [x] `client/src/features/waitlist/WaitlistList.tsx` created
+- [x] `client/src/features/waitlist/WaitlistStatusBadge.tsx` created
+- [x] `client/src/pages/Fila.tsx` now re-exports the feature page
+- [x] Phase 7.3 validations executed
+
+- [x] Stop after Phase 7.3
+- [x] Do not advance to Phase 7.4 without Architect approval
+
+### Phase 7.4 - Facade closure, transaction proof and final parity
+
+- [x] `server/modules/assign/service.ts` now carries rollback and consistency guards for waitlist assignment
+- [x] `server/modules/assign/transaction.ts` explicitly delegates to the reservation-day lock helper
+- [x] `server/routes/waitlist.ts`, `server/routes/assign.ts` and `server/waitlist/service.ts` remain compatibility facades
+- [x] `client/src/pages/Fila.tsx` remains a thin compatibility wrapper
+- [x] Final Phase 7 parity report published
+- [x] Phase 7 validations executed and preserved
+
+- [x] Stop after Phase 7
+- [x] Do not advance to Phase 8 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
