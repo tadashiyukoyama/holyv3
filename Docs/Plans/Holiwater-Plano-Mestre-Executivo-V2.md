@@ -541,7 +541,8 @@ O arquivo antigo deve virar fachada temporaria ou ser removido.
 - Fase 4 iniciada no branch `refactor/telegram-manager-decomposition`
 - Fatia 4.1 concluida: helpers puras de formatting extraidas para `server/modules/channels/telegram-manager/formatting/`
 - Fatia 4.2 concluida: alertas gerenciais e notificacoes extraidos para `server/modules/channels/telegram-manager/alerts/`
-- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador para as proximas fatias seguras
+- Fatia 4.3 concluida: aprovacoes e clarificacoes extraidas para `server/modules/channels/telegram-manager/approvals/`
+- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador apenas para assistant, tasks, documents, media, reports e webhook
 
 #### Objetivo
 
@@ -634,6 +635,44 @@ Demonstrar preservacao dos alertas gerenciais, da severidade/prioridade, do rela
 ##### Ponto de veto do Guardiao
 
 Bloqueia se algum alerta inventariado perder severidade, prioridade, relay, auditoria ou aparencia executiva.
+
+#### 4.3 - Approvals and clarifications
+
+##### Objetivo
+
+Extrair aprovacoes, confirmacoes, negacoes e clarificacoes pendentes do Telegram gerencial sem alterar comportamento funcional, mensagens ou contratos existentes.
+
+##### O que muda
+
+Helpers de approval, clarification, guided context e confirmacao passam para `server/modules/channels/telegram-manager/approvals/`, enquanto `telegramAssistant.ts` fica com a fachada fina e o restante da orquestracao segura.
+
+##### Como testar
+
+Rodar os testes de Telegram executive flow, approvals, clarifications e formatting, cobrindo aprovacao, negacao, pending approval, pending clarification e apply guided context.
+
+##### Como validar
+
+Confirmar que comandos ambiguos continuam pedindo clarificacao, que a aprovacao continua obrigatoria para acoes criticas e que `telegramAssistant.ts` ficou menor sem mudar textos ou payloads.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a nova fronteira de aprovacoes/clarificacoes, a manutençao da auditoria e o estado residual da fachada Telegram.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, aprovacoes criticas ainda obrigatorias e clarificacoes preservadas.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de requiresTelegramApproval, confirmacao/negacao, pending approval, pending clarification, apply guided context, textos de aprovacao e auditabilidade.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se a fase permitir acao critica sem aprovacao, se a clarificacao deixar de funcionar ou se um texto/contrato inventariado for alterado sem prova.
 
 ### Fase 5 - Modularizar tables
 
@@ -1513,6 +1552,44 @@ Provar preservacao de alertas, tarefas, documentos, bot token/chat id/webhook, a
 
 #### Ponto de veto do Guardiao
 Bloqueia se Telegram perder obrigatoriedade no produto final, se o fluxo de aprovacao quebrar ou se a midia deixar de ser roteavel.
+
+#### 4.3 - Approvals and clarifications
+
+##### Objetivo
+
+Extrair aprovacoes, confirmacoes, negacoes e clarificacoes pendentes do Telegram gerencial sem alterar comportamento funcional, mensagens ou contratos existentes.
+
+##### O que muda
+
+Helpers de approval, clarification, guided context e confirmacao passam para `server/modules/channels/telegram-manager/approvals/`, enquanto `telegramAssistant.ts` fica com a fachada fina e o restante da orquestracao segura.
+
+##### Como testar
+
+Rodar os testes de Telegram executive flow, approvals, clarifications e formatting, cobrindo aprovacao, negacao, pending approval, pending clarification e apply guided context.
+
+##### Como validar
+
+Confirmar que comandos ambiguos continuam pedindo clarificacao, que a aprovacao continua obrigatoria para acoes criticas e que `telegramAssistant.ts` ficou menor sem mudar textos ou payloads.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a nova fronteira de aprovacoes/clarificacoes, a manutencao da auditoria e o estado residual da fachada Telegram.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, aprovacoes criticas ainda obrigatorias e clarificacoes preservadas.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de requiresTelegramApproval, confirmacao/negacao, pending approval, pending clarification, apply guided context, textos de aprovacao e auditabilidade.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se a fase permitir acao critica sem aprovacao, se a clarificacao deixar de funcionar ou se um texto/contrato inventariado for alterado sem prova.
 
 ### Fase 5 - Modularizar tables
 

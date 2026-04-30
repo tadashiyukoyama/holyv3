@@ -96,7 +96,14 @@
 - [x] Alert relay and inbox formatting moved to `server/modules/channels/telegram-manager/alerts/`
 - [x] `server/messaging/telegramAssistant.ts` now imports alert helpers from the new module
 - [x] Phase 4.2 validations executed
-- [ ] Assistant, approvals, tasks, documents, media, reports and webhook remain pending
+
+### Phase 4.3 - Approvals and clarifications
+
+- [x] `server/modules/channels/telegram-manager/approvals/` scaffold criado
+- [x] Approval, confirmation and clarification logic moved to `server/modules/channels/telegram-manager/approvals/`
+- [x] `server/messaging/telegramAssistant.ts` now imports approvals helpers from the new module
+- [x] Phase 4.3 validations executed
+- [ ] Assistant, tasks, documents, media, reports and webhook remain pending
 
 ## Stop point
 
