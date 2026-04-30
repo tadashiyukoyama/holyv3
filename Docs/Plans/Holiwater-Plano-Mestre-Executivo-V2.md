@@ -542,7 +542,8 @@ O arquivo antigo deve virar fachada temporaria ou ser removido.
 - Fatia 4.1 concluida: helpers puras de formatting extraidas para `server/modules/channels/telegram-manager/formatting/`
 - Fatia 4.2 concluida: alertas gerenciais e notificacoes extraidos para `server/modules/channels/telegram-manager/alerts/`
 - Fatia 4.3 concluida: aprovacoes e clarificacoes extraidas para `server/modules/channels/telegram-manager/approvals/`
-- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador apenas para assistant, tasks, documents, media, reports e webhook
+- `server/messaging/telegramAssistant.ts` permanece como fachada/orquestrador apenas para assistant, media, reports e webhook
+- `server/messaging/managerRecords.ts` permanece como facade de compatibilidade para tasks, documents e contacts
 
 #### Objetivo
 
@@ -560,6 +561,7 @@ Separar Telegram como modulo gerencial, nao canal comum.
   - `alerts/`
   - `tasks/`
   - `documents/`
+  - `contacts/`
   - `media/`
   - `reports/`
   - `webhook/`
@@ -673,6 +675,44 @@ Demonstrar preservacao de requiresTelegramApproval, confirmacao/negacao, pending
 ##### Ponto de veto do Guardiao
 
 Bloqueia se a fase permitir acao critica sem aprovacao, se a clarificacao deixar de funcionar ou se um texto/contrato inventariado for alterado sem prova.
+
+#### 4.4 - Tasks, documents and contacts
+
+##### Objetivo
+
+Extrair tarefas, documentos e contatos gerenciais para modulos dedicados e fechar a fronteira de manager records sem alterar comportamento funcional, payloads ou contratos existentes.
+
+##### O que muda
+
+`createManagerTask`, `createManagerDocument` e `createManagerContact` passam para `server/modules/channels/telegram-manager/tasks/`, `server/modules/channels/telegram-manager/documents/` e `server/modules/channels/telegram-manager/contacts/`, enquanto `server/messaging/managerRecords.ts` vira facade de compatibilidade.
+
+##### Como testar
+
+Rodar os testes de Telegram manager records, tasks, documents e contacts, alem do regression smoke para criacao de tarefas/documentos e supressao de relay quando a origem ja for Telegram.
+
+##### Como validar
+
+Confirmar que tarefas, documentos e contatos seguem persistindo, que o relay Telegram so ocorre quando deve e que `managerRecords.ts` e `telegramAssistant.ts` ficaram com residuo de facade justificado.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a nova fronteira de manager records, a supressao de relay preservada e o estado residual das fachadas.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, registros preservados e facade reduzida sem mudanca de comportamento.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de tasks, documents e contacts, dos links com sourceAlertId/sourceConversationId/sourceReservationId quando existirem, do status/prioridade, do payload/metadata, do historico/auditoria e da supressao de relay Telegram.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se uma tarefa, documento ou contato inventariado perder persistencia, auditoria, vinculo ou compatibilidade de chamada.
 
 ### Fase 5 - Modularizar tables
 
@@ -1590,6 +1630,44 @@ Demonstrar preservacao de requiresTelegramApproval, confirmacao/negacao, pending
 ##### Ponto de veto do Guardiao
 
 Bloqueia se a fase permitir acao critica sem aprovacao, se a clarificacao deixar de funcionar ou se um texto/contrato inventariado for alterado sem prova.
+
+#### 4.4 - Tasks, documents and contacts
+
+##### Objetivo
+
+Extrair tarefas, documentos e contatos gerenciais para modulos dedicados e fechar a fronteira de manager records sem alterar comportamento funcional, payloads ou contratos existentes.
+
+##### O que muda
+
+`createManagerTask`, `createManagerDocument` e `createManagerContact` passam para `server/modules/channels/telegram-manager/tasks/`, `server/modules/channels/telegram-manager/documents/` e `server/modules/channels/telegram-manager/contacts/`, enquanto `server/messaging/managerRecords.ts` vira facade de compatibilidade.
+
+##### Como testar
+
+Rodar os testes de Telegram manager records, tasks, documents e contacts, alem do regression smoke para criacao de tarefas/documentos e supressao de relay quando a origem ja for Telegram.
+
+##### Como validar
+
+Confirmar que tarefas, documentos e contatos seguem persistindo, que o relay Telegram so ocorre quando deve e que `managerRecords.ts` e `telegramAssistant.ts` ficaram com residuo de facade justificado.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar a nova fronteira de manager records, a supressao de relay preservada e o estado residual das fachadas.
+
+##### Criterio de conclusao
+
+Testes verdes, build verde, registros preservados e facade reduzida sem mudanca de comportamento.
+
+##### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de tasks, documents e contacts, dos links com sourceAlertId/sourceConversationId/sourceReservationId quando existirem, do status/prioridade, do payload/metadata, do historico/auditoria e da supressao de relay Telegram.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se uma tarefa, documento ou contato inventariado perder persistencia, auditoria, vinculo ou compatibilidade de chamada.
 
 ### Fase 5 - Modularizar tables
 

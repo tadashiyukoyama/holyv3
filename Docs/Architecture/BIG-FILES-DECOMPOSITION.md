@@ -12,6 +12,7 @@
 - The first safe slice for Phase 4 extracted pure formatting helpers into `server/modules/channels/telegram-manager/formatting/`.
 - Phase 4.2 extracted alert formatting and manager notification boundaries into `server/modules/channels/telegram-manager/alerts/`.
 - Phase 4.3 extracted approval and clarification boundaries into `server/modules/channels/telegram-manager/approvals/`.
+- Phase 4.4 extracted manager task, document and contact boundaries into `server/modules/channels/telegram-manager/tasks/`, `server/modules/channels/telegram-manager/documents/` and `server/modules/channels/telegram-manager/contacts/`.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
 - Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
@@ -24,16 +25,19 @@
 - `server/messaging/telegramAssistant.ts` now imports formatting helpers from `server/modules/channels/telegram-manager/formatting/`.
 - `server/messaging/telegramAssistant.ts` now imports alert helpers from `server/modules/channels/telegram-manager/alerts/`.
 - `server/messaging/telegramAssistant.ts` now imports approval and clarification helpers from `server/modules/channels/telegram-manager/approvals/`.
+- `server/messaging/managerRecords.ts` now acts as a compatibility facade over the Telegram manager record modules.
 - The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
-- The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because later slices still need assistant, tasks, documents, media, reports and webhook.
+- The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because later slices still need assistant, media, reports and webhook.
 - Telegram alert relay, inbox reports and executive alert summaries are now handled through the extracted alerts boundary, while approval and clarification flow now lives in the extracted approvals boundary.
+- Telegram manager records now keep their own task, document and contact modules, while the legacy managerRecords facade preserves compatibility for older imports.
 
 ## Priority list
 
 | File | Current responsibility | Target home | Extraction order | Validation | Risk | Reduced when |
 | --- | --- | --- | --- | --- | --- | --- |
 | `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts/identities 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade with only justified orchestration residue |
-| `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, clarifications, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) formatting 2) alerts 3) assistant 4) approvals 5) tasks 6) documents 7) media 8) reports 9) webhook | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
+| `server/messaging/managerRecords.ts` | Telegram manager task/document/contact persistence and relay suppression | `server/modules/channels/telegram-manager/tasks/`, `server/modules/channels/telegram-manager/documents/`, `server/modules/channels/telegram-manager/contacts/` | 1) contacts 2) tasks 3) documents 4) facade cleanup | Repo check/test/build plus Telegram manager record regression | Medium | Legacy manager record imports become a compatibility facade |
+| `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, clarifications, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) formatting 2) alerts 3) approvals 4) assistant 5) media 6) reports 7) webhook | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
 | `client/src/pages/Configuracoes.tsx` | All settings UI, channel diagnostics and secret masking | `client/src/features/settings/*` | 1) shell 2) cards 3) diagnostics 4) channel sections 5) secret redaction | Repo check/test/build plus settings UI smoke | Medium | Page becomes a thin composition layer |
 | `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
 | `client/src/pages/Mesas.tsx` | Tables shell, room selection, map, drag/drop and day reservations | `client/src/features/tables/*` | 1) page shell 2) room selector 3) table map 4) table cards 5) details panel 6) drag/drop helpers | Repo check/test/build plus tables smoke | Medium | Page is mostly composition and routing |

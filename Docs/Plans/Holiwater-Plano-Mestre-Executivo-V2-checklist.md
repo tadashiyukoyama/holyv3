@@ -103,7 +103,16 @@
 - [x] Approval, confirmation and clarification logic moved to `server/modules/channels/telegram-manager/approvals/`
 - [x] `server/messaging/telegramAssistant.ts` now imports approvals helpers from the new module
 - [x] Phase 4.3 validations executed
-- [ ] Assistant, tasks, documents, media, reports and webhook remain pending
+
+### Phase 4.4 - Tasks, documents and contacts
+
+- [x] `server/modules/channels/telegram-manager/tasks/` scaffold created
+- [x] `server/modules/channels/telegram-manager/documents/` scaffold created
+- [x] `server/modules/channels/telegram-manager/contacts/` scaffold created
+- [x] Manager task, document and contact logic moved into dedicated modules
+- [x] `server/messaging/managerRecords.ts` now imports the new facades
+- [x] Phase 4.4 validations executed
+- [ ] Assistant, media, reports and webhook remain pending
 
 ## Stop point
 
