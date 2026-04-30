@@ -1184,6 +1184,61 @@ Provar preservacao de lembretes, alerta de reserva grande, alerta de capacidade,
 ##### Ponto de veto do Guardiao
 Bloqueia se os alertas mudarem de texto/contrato, se os lembretes perderem compatibilidade, se o lock deixar de proteger o dia da reserva ou se a fase tentar avancar sem validar essas fronteiras.
 
+### Fase 6.5 - frontend Reservations page/features
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Reservas.tsx` para a feature de reservations, sem alterar comportamento funcional, rotas, payloads, chamadas API ou UX alem do minimo necessario para a extracao.
+
+#### Arquivos alvo
+
+- `client/src/pages/Reservas.tsx`
+- `client/src/features/reservations/*`
+
+#### Frontend destino
+
+- `client/src/features/reservations/ReservationsPage.tsx`
+- `client/src/features/reservations/ReservationForm.tsx`
+- `client/src/features/reservations/ReservationList.tsx`
+- `client/src/features/reservations/ReservationMetrics.tsx`
+- `client/src/features/reservations/ReservationStatusBadge.tsx`
+
+#### O que muda
+
+`ReservationsPage.tsx` assume a composicao visual, `ReservationForm` cuida do dialog create/edit, `ReservationList` concentra o painel selecionado + lista, `ReservationMetrics` concentra os cards e `ReservationStatusBadge` padroniza a aparencia do status, enquanto `client/src/pages/Reservas.tsx` vira uma fachada fina de compatibilidade.
+
+#### Como testar
+
+Validar criar, editar, cancelar, apagar, check-in e retorno para fila na tela de Reservas, incluindo filtros por data e unidade, lista, badges, metrics e dialog de edicao.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar que a pagina continua respondendo igual enquanto `Reservas.tsx` fica apenas como wrapper.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a extracao da fachada de Reservas e os novos componentes da feature.
+
+#### Criterio de conclusao
+
+Fase 6 fechada com a frontend shell extraida, a UX preservada e a pagina fina reduzida a compatibilidade.
+
+#### Relatorio de Paridade do Inventario
+
+Preservar criar/editar/cancelar/apagar/check-in/retornar para fila, filtros, metrics, status visual, chamadas API e payloads.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder compatibilidade, se o dialog/lista/metrics mudarem de comportamento ou se a UX inventariada quebrar sem necessidade.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch

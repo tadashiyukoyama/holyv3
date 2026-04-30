@@ -250,6 +250,19 @@
 - [x] Stop after Phase 6.4
 - [x] Do not advance to Phase 6.5 without Architect approval
 
+### Phase 6.5 - Frontend Reservations page/features
+
+- [x] `client/src/features/reservations/ReservationsPage.tsx` created
+- [x] `client/src/features/reservations/ReservationForm.tsx` created
+- [x] `client/src/features/reservations/ReservationList.tsx` created
+- [x] `client/src/features/reservations/ReservationMetrics.tsx` created
+- [x] `client/src/features/reservations/ReservationStatusBadge.tsx` created
+- [x] `client/src/pages/Reservas.tsx` now re-exports the feature page as a thin facade
+- [x] Phase 6.5 validations executed
+
+- [x] Stop after Phase 6.5
+- [x] Do not advance to Phase 7 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
