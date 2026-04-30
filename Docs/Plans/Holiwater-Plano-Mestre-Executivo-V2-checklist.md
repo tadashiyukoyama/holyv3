@@ -309,6 +309,21 @@
 - [x] Stop after Phase 7.2
 - [x] Do not advance to Phase 7.3 without Architect approval
 
+### Phase 7.3 - Frontend Fila page/features
+
+- [x] `client/src/features/waitlist/README.md` created
+- [x] `client/src/features/waitlist/index.ts` created
+- [x] `client/src/features/waitlist/types.ts` created
+- [x] `client/src/features/waitlist/WaitlistPage.tsx` created
+- [x] `client/src/features/waitlist/WaitlistForm.tsx` created
+- [x] `client/src/features/waitlist/WaitlistList.tsx` created
+- [x] `client/src/features/waitlist/WaitlistStatusBadge.tsx` created
+- [x] `client/src/pages/Fila.tsx` now re-exports the feature page
+- [x] Phase 7.3 validations executed
+
+- [x] Stop after Phase 7.3
+- [x] Do not advance to Phase 7.4 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

@@ -1400,6 +1400,48 @@ Demonstrar preservacao de sentar cliente da fila, atribuir reserva, compatibilid
 
 Bloqueia se o assign perder atomicidade, quebrar estados, ou alterar payloads/rotas/contratos sem aprovacao.
 
+### Fase 7.3 - Frontend Fila page/features
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Fila.tsx` para componentes e feature dedicados, mantendo a pagina como fachada de compatibilidade.
+
+#### O que muda
+
+Cria `client/src/features/waitlist/` com shell, form, list e status badge, enquanto `Fila.tsx` passa a reexportar a pagina modular.
+
+#### Como testar
+
+Validar criacao manual, marcacao de contatado, cancelamento, filtragem por unidade, listagem e badges visuais sem alterar payloads ou chamadas API.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e `git status --short`.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira frontend de waitlist e a permanencia de `Fila.tsx` como wrapper.
+
+#### Criterio de conclusao
+
+Fila fica fina, a feature de waitlist passa a concentrar a composicao e a paridade funcional continua intacta.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de criacao manual, waiting, contacted, seated, cancelled, marcar contatado, cancelar, sentar em mesa, filtros, status visual, payloads, chamadas API e UX atual.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder compatibilidade, se a composicao nova alterar UX/payloads ou se o wrapper deixar de preservar a rota.
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch
