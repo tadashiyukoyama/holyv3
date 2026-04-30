@@ -605,7 +605,7 @@ Telegram e:
 
 ##### Objetivo
 
-Extrair alertas gerenciais e notificacoes Telegram para um modulo dedicado sem alterar payloads, contratos ou formatação publica.
+Extrair alertas gerenciais e notificacoes Telegram para um modulo dedicado sem alterar payloads, contratos ou formatacao publica.
 
 ##### O que muda
 
@@ -663,7 +663,7 @@ Confirmar que comandos ambiguos continuam pedindo clarificacao, que a aprovacao 
 
 ##### Memoria a atualizar
 
-Registrar a nova fronteira de aprovacoes/clarificacoes, a manutençao da auditoria e o estado residual da fachada Telegram.
+Registrar a nova fronteira de aprovacoes/clarificacoes, a manutencao da auditoria e o estado residual da fachada Telegram.
 
 ##### Criterio de conclusao
 
@@ -727,7 +727,7 @@ Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e p
 
 ##### Como testar
 
-Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compativel.
 
 ##### Como validar
 
@@ -754,6 +754,152 @@ Demonstrar preservacao do assistente executivo, menu/keyboard, recebimento e uso
 Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidade, se a midia nao continuar roteavel ou se um contrato/texto inventariado mudar sem prova.
 
 ### Fase 5 - Modularizar tables
+
+#### Fase 5.1 - Backend core, routes, schemas, service and repository
+
+- `refactor/tables-module` branch created from `origin/main`
+- `server/modules/tables/README.md` scaffold created
+- `server/modules/tables/routes.ts` created as a thin facade
+- `server/modules/tables/schemas.ts` created
+- `server/modules/tables/repository.ts` created
+- `server/modules/tables/policies.ts` created
+- `server/modules/tables/service.ts` created with the existing tables router logic
+- `server/routes/tables.ts` now re-exports the module router
+- Phase 5.1 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Arquivos alvo
+
+- `server/routes/tables.ts`
+- `server/tables/*`
+- `client/src/pages/Mesas.tsx`
+
+#### Backend destino
+
+- `server/modules/tables/routes.ts`
+- `server/modules/tables/schemas.ts`
+- `server/modules/tables/service.ts`
+- `server/modules/tables/repository.ts`
+- `server/modules/tables/occupancy.ts`
+- `server/modules/tables/movement.ts`
+- `server/modules/tables/merge.ts`
+- `server/modules/tables/split.ts`
+- `server/modules/tables/vacate.ts`
+- `server/modules/tables/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/tables/TablesPage.tsx`
+- `client/src/features/tables/RoomSelector.tsx`
+- `client/src/features/tables/TableMap.tsx`
+- `client/src/features/tables/TableCard.tsx`
+- `client/src/features/tables/TableDetailsPanel.tsx`
+- `client/src/features/tables/AssignableItemsPanel.tsx`
+- `client/src/features/tables/DailyReservationsPanel.tsx`
+- `client/src/features/tables/tableTimers.ts`
+- `client/src/features/tables/tableDragDrop.ts`
+
+#### Preservar
+
+- saloes/unidades
+- mapa visual
+- mesa redonda/quadrada
+- posicao X/Y
+- status visual
+- cronometro
+- tempo medio
+- drag-and-drop
+- unir mesas
+- separar mesas
+- desocupar mesa
+- ocupacao automatica
+- reservas do dia
+- itens para alocar
+
+#### Criterio de aceite
+
+- criar mesa
+- mover mesa
+- unir/separar
+- desocupar
+- drag/drop reserva/fila
+- cronometro visivel
+- testes verdes
+- `Mesas.tsx` reduzido para pagina fina
+
+#### Fase 5.2 - occupancy / movement
+
+- `server/modules/tables/occupancy.ts` created
+- `server/modules/tables/movement.ts` created
+- `server/modules/tables/service.ts` now delegates movement and occupancy routes
+- `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- Phase 5.2 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de ocupacao e movimentacao de mesas para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/move`, merge/split/vacate occupancy checks and reservation completion logic now live in `server/modules/tables/movement.ts` and `server/modules/tables/occupancy.ts`.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente move, merge, split e vacate, e confirmar que salas, mapa, posicao, status e ocupacao continuam iguais.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valid e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de occupancy/movement, a permanencia do facade em `server/routes/tables.ts` e o estado residual da pagina de Mesas.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, occupancy/movement com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se ocupacao, status, cronometro, posicao, payloads ou compatibilidade com reservas/fila/assign mudarem sem prova.
+
+#### Objetivo
+Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
+
+#### O que muda
+Extrai routes, schemas, service, repository, occupancy, movement, merge, split, vacate e policies; a pagina `Mesas` vira apenas composicao de features.
+
+#### Como testar
+Rodar os testes de tables e validar criar, mover, unir, separar, desocupar e drag-and-drop com reservas ou fila.
+
+#### Como validar
+Confirmar que saloes, posicao X/Y, status visual, cronometro e itens para alocar continuam corretos e que a pagina ficou fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `client/src/features/tables/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a extracao das regras de mesa e qualquer ajuste de mapeamento visual preservado.
+
+#### Criterio de conclusao
+Testes verdes e fluxo de mesa sem regressao funcional ou visual.
+
+#### Relatorio de Paridade do Inventario
+Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocupar, ocupacao automatica e reservas do dia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
 
 #### Branch
 
@@ -1720,7 +1866,7 @@ Helpers de prompt/summary/fallback, ingestao de midia, relatorios gerenciais e p
 
 ##### Como testar
 
-Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compatível.
+Rodar os testes de Telegram assistant, media, reports e webhook, alem da regressao de executive flow, confirmando que a fachada segue compativel.
 
 ##### Como validar
 
@@ -1748,6 +1894,81 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 
 ### Fase 5 - Modularizar tables
 
+#### Fase 5.1 - Backend core, routes, schemas, service and repository
+
+- `refactor/tables-module` branch created from `origin/main`
+- `server/modules/tables/README.md` scaffold created
+- `server/modules/tables/routes.ts` created as a thin facade
+- `server/modules/tables/schemas.ts` created
+- `server/modules/tables/repository.ts` created
+- `server/modules/tables/policies.ts` created
+- `server/modules/tables/service.ts` created with the existing tables router logic
+- `server/routes/tables.ts` now re-exports the module router
+- Phase 5.1 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Arquivos alvo
+
+- `server/routes/tables.ts`
+- `server/tables/*`
+- `client/src/pages/Mesas.tsx`
+
+#### Backend destino
+
+- `server/modules/tables/routes.ts`
+- `server/modules/tables/schemas.ts`
+- `server/modules/tables/service.ts`
+- `server/modules/tables/repository.ts`
+- `server/modules/tables/occupancy.ts`
+- `server/modules/tables/movement.ts`
+- `server/modules/tables/merge.ts`
+- `server/modules/tables/split.ts`
+- `server/modules/tables/vacate.ts`
+- `server/modules/tables/policies.ts`
+
+#### Frontend destino
+
+- `client/src/features/tables/TablesPage.tsx`
+- `client/src/features/tables/RoomSelector.tsx`
+- `client/src/features/tables/TableMap.tsx`
+- `client/src/features/tables/TableCard.tsx`
+- `client/src/features/tables/TableDetailsPanel.tsx`
+- `client/src/features/tables/AssignableItemsPanel.tsx`
+- `client/src/features/tables/DailyReservationsPanel.tsx`
+- `client/src/features/tables/tableTimers.ts`
+- `client/src/features/tables/tableDragDrop.ts`
+
+#### Preservar
+
+- saloes/unidades
+- mapa visual
+- mesa redonda/quadrada
+- posicao X/Y
+- status visual
+- cronometro
+- tempo medio
+- drag-and-drop
+- unir mesas
+- separar mesas
+- desocupar mesa
+- ocupacao automatica
+- reservas do dia
+- itens para alocar
+
+#### Criterio de aceite
+
+- criar mesa
+- mover mesa
+- unir/separar
+- desocupar
+- drag/drop reserva/fila
+- cronometro visivel
+- testes verdes
+- `Mesas.tsx` reduzido para pagina fina
+
 #### Objetivo
 Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
 
@@ -1774,6 +1995,210 @@ Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocu
 
 #### Ponto de veto do Guardiao
 Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
+
+#### Objetivo
+Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
+
+#### O que muda
+Extrai routes, schemas, service, repository, occupancy, movement, merge, split, vacate e policies; a pagina `Mesas` vira apenas composicao de features.
+
+#### Como testar
+Rodar os testes de tables e validar criar, mover, unir, separar, desocupar e drag-and-drop com reservas ou fila.
+
+#### Como validar
+Confirmar que saloes, posicao X/Y, status visual, cronometro e itens para alocar continuam corretos e que a pagina ficou fina.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `client/src/features/tables/README.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar a extracao das regras de mesa e qualquer ajuste de mapeamento visual preservado.
+
+#### Criterio de conclusao
+Testes verdes e fluxo de mesa sem regressao funcional ou visual.
+
+#### Relatorio de Paridade do Inventario
+Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocupar, ocupacao automatica e reservas do dia.
+
+#### Ponto de veto do Guardiao
+Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
+
+#### Fase 5.2 - occupancy / movement
+
+- `server/modules/tables/occupancy.ts` created
+- `server/modules/tables/movement.ts` created
+- `server/modules/tables/service.ts` now delegates movement and occupancy routes
+- `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- Phase 5.2 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de ocupacao e movimentacao de mesas para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/move`, merge/split/vacate occupancy checks and reservation completion logic now live in `server/modules/tables/movement.ts` and `server/modules/tables/occupancy.ts`.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente move, merge, split e vacate, e confirmar que salas, mapa, posicao, status e ocupacao continuam iguais.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valid e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de occupancy/movement, a permanencia do facade em `server/routes/tables.ts` e o estado residual da pagina de Mesas.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, occupancy/movement com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se ocupacao, status, cronometro, posicao, payloads ou compatibilidade com reservas/fila/assign mudarem sem prova.
+
+#### Fase 5.3 - merge / split / vacate
+
+- `server/modules/tables/merge.ts` created
+- `server/modules/tables/split.ts` created
+- `server/modules/tables/vacate.ts` created
+- `server/modules/tables/service.ts` now delegates merge, split and vacate routes
+- `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- Phase 5.3 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de unir mesas, separar grupos e desocupar mesa para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/merge`, `/:id/split` e `/:id/vacate` passam a viver em `server/modules/tables/merge.ts`, `server/modules/tables/split.ts` e `server/modules/tables/vacate.ts`, enquanto o facade preserva os contratos existentes.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente merge, split, vacate e ocupacao relacionada, e confirmar que mesas ocupadas continuam protegidas.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valido e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira de merge/split/vacate, a permanencia do facade em `server/routes/tables.ts` e o estado residual das operacoes de mesa.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, merge/split/vacate com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de unir mesas, separar mesas, desocupar mesa, capacidade, status visual e compatibilidade com reservas ativas e fila/assign.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se merge, split ou vacate perderem capacidade, status, protecao de ocupacao ou compatibilidade inventariada.
+
+### Fase 5.4 - frontend table map/components
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Mesas.tsx` para `client/src/features/tables/` sem mudar comportamento funcional, rotas, payloads ou UX alem do minimo necessario para a extracao.
+
+#### O que muda
+
+`Mesas.tsx` vira uma fachada fina e a composicao visual real passa para `TablesPage.tsx`, `RoomSelector.tsx`, `TableMap.tsx`, `TableCard.tsx`, `TableDetailsPanel.tsx`, `DailyReservationsPanel.tsx`, `AssignableItemsPanel.tsx`, `PendingMergeNotice.tsx`, `tableTimers.ts` e `tableDragDrop.ts`.
+
+#### Como testar
+
+Validar selecao de salao, mapa visual, drag-and-drop, detalhes de mesa, reservas do dia e itens arrastaveis sem alterar o comportamento existente.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de frontend tables, a fachada de compatibilidade em `client/src/pages/Mesas.tsx` e os helpers puros extraidos para timers e drag/drop.
+
+#### Criterio de conclusao
+
+Page shell reduzido a fachada, componentes principais extraidos, comportamento visual preservado e checklist/memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de mapa visual, mesa redonda/quadrada, posicao X/Y, status visual, cronometro, tempo medio, drag-and-drop, selecao de salao, detalhes da mesa, reservas do dia e itens para alocar.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder qualquer capacidade inventariada, mudar UX sem necessidade ou quebrar os payloads e chamadas existentes.
+
+### Fase 5.5 - assignable items / daily reservations / fechamento da pagina fina
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Fechar a Fase 5 garantindo que os itens para alocar, as reservas do dia e a composicao final da pagina de Mesas fiquem dentro de `client/src/features/tables/`, com `Mesas.tsx` apenas como fachada fina.
+
+#### O que muda
+
+`AssignableItemsPanel.tsx`, `DailyReservationsPanel.tsx` e a composicao final de `TablesPage.tsx` ficam explicitamente consolidadas na feature de tables, enquanto `Mesas.tsx` permanece apenas como wrapper de compatibilidade.
+
+#### Como testar
+
+Validar o mapa, a selecao de salao, o drag-and-drop, os itens para alocar, as reservas do dia e a selecao/detalhe de mesa sem alterar payloads, chamadas API ou UX.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento da Fase 5, a permanencia de `Mesas.tsx` como fachada e a consolidacao final da composicao em `client/src/features/tables/`.
+
+#### Criterio de conclusao
+
+Fase 5 fechada, fachada fina preservada, assignable items e reservas do dia dentro da feature e docs/memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de itens para alocar, reservas do dia, drag-and-drop, selecao de mesa, mapa visual, status visual, cronometro, tempo medio, selecao de salao e chamadas API existentes.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a fachada de Mesas perder compatibilidade, se itens/reservas do dia sairem da feature ou se a UX/payloads mudarem sem necessidade.
 
 ### Fase 6 - Modularizar reservations
 
@@ -1900,7 +2325,7 @@ Separar Instagram como modulo multi-instancia com webhook assinado, diagnostico 
 Extrai instances, webhook, delivery, diagnostics e settings de Instagram para modulo proprio.
 
 #### Como testar
-Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expõe token.
+Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
 Confirmar que a instancia legado continua preservada e que a configuracao multi-instancia continua deterministica.
@@ -2045,7 +2470,7 @@ Tornar o LAB seguro para operacao sem tocar em VPS Klaus e sem expor runtime a d
 Formaliza reverse proxy, TLS, backup, restore, rollback, healthcheck e branch protection com exclusoes de runtime.
 
 #### Como testar
-Simular backup, restore e rollback no LAB, validando que os diretórios protegidos continuam intactos.
+Simular backup, restore e rollback no LAB, validando que os diretorios protegidos continuam intactos.
 
 #### Como validar
 Confirmar que o runbook, o workflow e o script remoto descrevem o mesmo fluxo seguro e que o healthcheck e real.

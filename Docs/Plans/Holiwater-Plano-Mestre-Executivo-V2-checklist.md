@@ -127,3 +127,85 @@
 
 - [x] Stop after Phase 4
 - [x] Do not advance to Phase 5 without Architect approval
+
+## Fase 5 - Modularizar tables
+
+### Phase 5.1 - Backend core, routes, schemas, service and repository
+
+- [x] `refactor/tables-module` branch created from `origin/main`
+- [x] `server/modules/tables/README.md` created
+- [x] `server/modules/tables/routes.ts` created as a thin facade
+- [x] `server/modules/tables/schemas.ts` created
+- [x] `server/modules/tables/repository.ts` created
+- [x] `server/modules/tables/policies.ts` created
+- [x] `server/modules/tables/service.ts` created with the existing tables router logic
+- [x] `server/routes/tables.ts` now re-exports the module router
+- [x] `client/src/features/tables/README.md` created as the frontend scaffold
+- [x] Phase 5.1 validations executed
+
+- [x] Stop after Phase 5.1
+- [x] Do not advance to Phase 5.2 without Architect approval
+
+### Phase 5.2 - occupancy / movement
+
+- [x] `server/modules/tables/occupancy.ts` created
+- [x] `server/modules/tables/movement.ts` created
+- [x] `server/modules/tables/service.ts` delegates move and occupancy routes
+- [x] `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- [x] Phase 5.2 validations executed
+
+- [x] Stop after Phase 5.2
+- [x] Do not advance to Phase 5.3 without Architect approval
+
+### Phase 5.3 - merge / split / vacate
+
+- [x] `server/modules/tables/merge.ts` created
+- [x] `server/modules/tables/split.ts` created
+- [x] `server/modules/tables/vacate.ts` created
+- [x] `server/modules/tables/service.ts` delegates merge, split and vacate routes
+- [x] `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- [x] Phase 5.3 validations executed
+
+- [x] Stop after Phase 5.3
+- [x] Do not advance to Phase 5.4 without Architect approval
+
+### Phase 5.4 - frontend table map/components
+
+- [x] `client/src/features/tables/TablesPage.tsx` created
+- [x] `client/src/features/tables/RoomSelector.tsx` created
+- [x] `client/src/features/tables/TableMap.tsx` created
+- [x] `client/src/features/tables/TableCard.tsx` created
+- [x] `client/src/features/tables/TableDetailsPanel.tsx` created
+- [x] `client/src/features/tables/DailyReservationsPanel.tsx` created
+- [x] `client/src/features/tables/AssignableItemsPanel.tsx` created
+- [x] `client/src/features/tables/PendingMergeNotice.tsx` created
+- [x] `client/src/features/tables/tableTimers.ts` created
+- [x] `client/src/features/tables/tableDragDrop.ts` created
+- [x] `client/src/pages/Mesas.tsx` now re-exports the feature page as a thin facade
+- [x] Phase 5.4 validations executed
+
+- [x] Stop after Phase 5.4
+- [x] Do not advance to Phase 5.5 without Architect approval
+
+### Phase 5.5 - assignable items / daily reservations / page closeout
+
+- [x] `client/src/features/tables/AssignableItemsPanel.tsx` created
+- [x] `client/src/features/tables/DailyReservationsPanel.tsx` created
+- [x] `client/src/features/tables/TablesPage.tsx` keeps the final composition inside the feature folder
+- [x] `client/src/pages/Mesas.tsx` remains a thin compatibility facade
+- [x] Phase 5.5 validations executed
+
+- [x] Stop after Phase 5.5
+- [x] Do not advance to Phase 6 without Architect approval
+
+### Archived Phase 5.3 - merge / split / vacate (historical copy)
+
+- [x] `server/modules/tables/merge.ts` created
+- [x] `server/modules/tables/split.ts` created
+- [x] `server/modules/tables/vacate.ts` created
+- [x] `server/modules/tables/service.ts` delegates merge, split and vacate routes
+- [x] `server/modules/tables/index.ts` exports merge, split and vacate boundaries
+- [x] Phase 5.3 validations executed
+
+- [x] Stop after Phase 5.3
+- [x] Do not advance to Phase 5.4 without Architect approval
