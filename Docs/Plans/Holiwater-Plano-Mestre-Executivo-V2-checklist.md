@@ -36,9 +36,29 @@
 - [x] Docs saved
 - [x] Memory saved
 - [x] Memory JSON saved
-- [x] PR opened or updated
+- [ ] PR opened or updated
+
+## Phase 3 - Reducao controlada de `server/messaging/service.ts`
+
+### Phase 3.1 - Core types and contracts
+
+- [x] Branch `refactor/messaging-service-decomposition` created
+- [x] `server/modules/messaging/README.md` scaffold created
+- [x] `server/modules/messaging/core/` scaffold created
+- [x] Shared messaging types and contracts moved to `server/modules/messaging/core/`
+- [x] `server/messaging/service.ts` now imports the shared core facade
+- [x] Compatibility exports for existing public messaging types preserved
+- [x] Phase 3.1 validations executed
+
+### Remaining slices
+
+- [ ] contacts and identities
+- [ ] conversations
+- [ ] messages
+- [ ] handoff and preferences
+- [ ] public chat and replies only if safe
 
 ## Stop point
 
-- [x] Stop after Phase 2.5
-- [x] Do not start Phase 3 without Architect authorization
+- [x] Stop after Phase 3
+- [x] Do not start Phase 4 without Architect authorization

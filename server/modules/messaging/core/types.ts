@@ -1,0 +1,122 @@
+import type { NormalizedAttachment } from "../../../messaging/channelContracts";
+import type { HouseKey } from "../../../messaging/houseDirectory";
+
+export type PublicChannelCode = "whatsapp" | "instagram" | "site_chat";
+export type MessagingChannelCode = PublicChannelCode | "telegram";
+
+export type ContactPreferences = Record<string, string | number | boolean | null | undefined>;
+
+export type ReservationDraftStep = "house" | "name" | "phone" | "date" | "time" | "partySize" | "completed";
+export type ServiceCaptureStep = "name" | "phone" | "company" | "completed";
+
+export type ReservationDraftState = {
+  flowId: string;
+  active: boolean;
+  pausedAt?: string | null;
+  step: ReservationDraftStep;
+  stepAttempts?: Partial<Record<Exclude<ReservationDraftStep, "completed">, number>>;
+  houseKey?: HouseKey | null;
+  roomId?: string | null;
+  name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  date?: string | null;
+  time?: string | null;
+  partySize?: number | null;
+  waitlistOfferPending?: boolean;
+  waitlistEntryId?: string | null;
+  waitlistRequestedAt?: string | null;
+  waitlistRequestedDate?: string | null;
+  waitlistRequestedTime?: string | null;
+  waitlistAvailableSeats?: number | null;
+  rescheduleOfferPending?: boolean;
+  rescheduleMode?: "date" | "time" | null;
+  rescheduleAskedAt?: string | null;
+  confirmationPending?: boolean;
+  confirmationAskedAt?: string | null;
+  reservationId?: string | null;
+  startedAt: string;
+  updatedAt: string;
+};
+
+export type ServiceCaptureDraftState = {
+  flowId: string;
+  active: boolean;
+  pausedAt?: string | null;
+  step: ServiceCaptureStep;
+  sector: import("../../../messaging/serviceTaxonomy").PublicServiceSector;
+  requiresCompany: boolean;
+  name?: string | null;
+  phone?: string | null;
+  company?: string | null;
+  taskId?: string | null;
+  alertId?: string | null;
+  startedAt: string;
+  updatedAt: string;
+};
+
+export interface PublicMessageInput {
+  channelCode: PublicChannelCode;
+  externalId: string;
+  messageId?: string;
+  displayName: string;
+  phone?: string | null;
+  email?: string | null;
+  message: string;
+  intent?: "reservation" | "faq" | "event" | "location" | "hours" | "chef" | "other" | null;
+  partySize?: number | null;
+  attachments?: NormalizedAttachment[] | null;
+  metadata?: Record<string, unknown> | null;
+  preferences?: ContactPreferences | null;
+}
+
+export interface ManagerTaskInput {
+  taskType?: string;
+  title: string;
+  description?: string | null;
+  priority?: string;
+  dueAt?: Date | string | null;
+  contact?: {
+    contactType?: string;
+    name: string;
+    company?: string | null;
+    role?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    notes?: string | null;
+    metadata?: Record<string, unknown> | null;
+  } | null;
+  payload?: Record<string, unknown> | null;
+}
+
+export interface ManagerDocumentInput {
+  title: string;
+  category?: string;
+  description?: string | null;
+  fileName?: string | null;
+  storagePath?: string | null;
+  tags?: string[] | null;
+  contactId?: string | null;
+  payload?: Record<string, unknown> | null;
+}
+
+export interface ManagerAlertInput {
+  alertType: string;
+  severity?: string;
+  title: string;
+  message: string;
+  deliveryChannel?: string;
+  contactId?: string | null;
+  conversationId?: string | null;
+  reservationId?: string | null;
+  payload?: Record<string, unknown> | null;
+}
+
+export type PublicReplyResult = {
+  reply: string | null;
+  handoffRequested?: boolean;
+  conversationStatus?: string;
+  conversationSummary?: string;
+  alertId?: string | null;
+  quickReplies?: Array<{ id: string; title: string }> | null;
+};

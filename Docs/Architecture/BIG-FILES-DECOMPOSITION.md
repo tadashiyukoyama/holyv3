@@ -3,11 +3,17 @@
 The files below are the current high-risk legacy surfaces for the architecture plan.
 Do not add new product behavior to them. Move logic out in small slices only.
 
+## Current phase
+
+- Phase 3.1 is in progress on branch `refactor/messaging-service-decomposition`.
+- Shared messaging contracts and types now live in `server/modules/messaging/core/`.
+- `server/messaging/service.ts` currently acts as a thinner facade for the extracted symbols.
+
 ## Priority list
 
 | File | Current responsibility | Target home | Extraction order | Validation | Risk | Reduced when |
 | --- | --- | --- | --- | --- | --- | --- |
-| `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) types/contracts 2) contacts 3) conversations 4) messages 5) handoff 6) preferences | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade or disappears |
+| `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade or disappears |
 | `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) assistant 2) approvals 3) alerts 4) tasks 5) documents 6) media 7) reports 8) webhook 9) formatting | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
 | `client/src/pages/Configuracoes.tsx` | All settings UI, channel diagnostics and secret masking | `client/src/features/settings/*` | 1) shell 2) cards 3) diagnostics 4) channel sections 5) secret redaction | Repo check/test/build plus settings UI smoke | Medium | Page becomes a thin composition layer |
 | `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
@@ -22,4 +28,3 @@ Do not add new product behavior to them. Move logic out in small slices only.
 - Routes keep the same public contract.
 - Any extracted module gets its own focused README and parity note.
 - The legacy file is reduced only after the target module is stable.
-

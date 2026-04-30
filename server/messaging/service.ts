@@ -50,9 +50,8 @@ import {
   normalizeReservationTimeValue,
   normalizeReservationDraftValues,
 } from "./reservationNormalization";
-import { getSaoPauloDateTimeLabel } from "./timeContext";
+import { SAO_PAULO_TIME_ZONE, getSaoPauloDateTimeLabel } from "./timeContext";
 import { normalizeInboundMessage, normalizeOutboundQuickReplies } from "./channelContracts";
-import type { NormalizedAttachment } from "./channelContracts";
 import { resolveReservationRoomId } from "../reservations/rooms";
 import { createWaitlistRecord } from "../waitlist/service";
 import { composePublicReply } from "./responseComposer";
@@ -78,6 +77,29 @@ import {
   registerTelegramWebhook,
   resolveTelegramRuntimeConfig,
 } from "./telegram";
+import {
+  DEFAULT_CHANNELS,
+  HUMAN_HANDOFF_AUTO_RELEASE_MS,
+  RESERVATION_DRAFT_KEY,
+  RESERVATION_DRAFT_TTL_MS,
+  SERVICE_CAPTURE_DRAFT_KEY,
+} from "../modules/messaging/core";
+import type {
+  ContactPreferences,
+  ManagerAlertInput,
+  ManagerDocumentInput,
+  ManagerTaskInput,
+  MessagingChannelCode,
+  PublicChannelCode,
+  PublicMessageInput,
+  PublicReplyResult,
+  ReservationDraftState,
+  ReservationDraftStep,
+  ServiceCaptureDraftState,
+  ServiceCaptureStep,
+} from "../modules/messaging/core";
+
+export type { PublicChannelCode, MessagingChannelCode, PublicMessageInput, ManagerTaskInput, ManagerDocumentInput, ManagerAlertInput } from "../modules/messaging/core";
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -90,137 +112,6 @@ export {
   isWaitlistAcceptanceReply,
   isWaitlistDeclineReply,
 } from "./reservationReplies";
-
-export type PublicChannelCode = "whatsapp" | "instagram" | "site_chat";
-export type MessagingChannelCode = PublicChannelCode | "telegram";
-
-const DEFAULT_CHANNELS = [
-  { code: "whatsapp", name: "WhatsApp", kind: "public", provider: "meta", enabled: false },
-  { code: "instagram", name: "Instagram", kind: "public", provider: "meta", enabled: false },
-  { code: "site_chat", name: "Chat do Site", kind: "public", provider: "web", enabled: true },
-  { code: "telegram", name: "Telegram", kind: "internal", provider: "telegram", enabled: true },
-] as const;
-
-type ContactPreferences = Record<string, string | number | boolean | null | undefined>;
-type ReservationDraftStep = "house" | "name" | "phone" | "date" | "time" | "partySize" | "completed";
-type ServiceCaptureStep = "name" | "phone" | "company" | "completed";
-
-type ReservationDraftState = {
-  flowId: string;
-  active: boolean;
-  pausedAt?: string | null;
-  step: ReservationDraftStep;
-  stepAttempts?: Partial<Record<Exclude<ReservationDraftStep, "completed">, number>>;
-  houseKey?: HouseKey | null;
-  roomId?: string | null;
-  name?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  date?: string | null;
-  time?: string | null;
-  partySize?: number | null;
-  waitlistOfferPending?: boolean;
-  waitlistEntryId?: string | null;
-  waitlistRequestedAt?: string | null;
-  waitlistRequestedDate?: string | null;
-  waitlistRequestedTime?: string | null;
-  waitlistAvailableSeats?: number | null;
-  rescheduleOfferPending?: boolean;
-  rescheduleMode?: "date" | "time" | null;
-  rescheduleAskedAt?: string | null;
-  confirmationPending?: boolean;
-  confirmationAskedAt?: string | null;
-  reservationId?: string | null;
-  startedAt: string;
-  updatedAt: string;
-};
-
-type ServiceCaptureDraftState = {
-  flowId: string;
-  active: boolean;
-  pausedAt?: string | null;
-  step: ServiceCaptureStep;
-  sector: PublicServiceSector;
-  requiresCompany: boolean;
-  name?: string | null;
-  phone?: string | null;
-  company?: string | null;
-  taskId?: string | null;
-  alertId?: string | null;
-  startedAt: string;
-  updatedAt: string;
-};
-
-const SAO_PAULO_TIME_ZONE = "America/Sao_Paulo";
-const RESERVATION_DRAFT_KEY = "reservation_draft";
-const SERVICE_CAPTURE_DRAFT_KEY = "service_capture_draft";
-const RESERVATION_DRAFT_TTL_MS = 6 * 60 * 60 * 1000;
-
-export interface PublicMessageInput {
-  channelCode: PublicChannelCode;
-  externalId: string;
-  messageId?: string;
-  displayName: string;
-  phone?: string | null;
-  email?: string | null;
-  message: string;
-  intent?: "reservation" | "faq" | "event" | "location" | "hours" | "chef" | "other" | null;
-  partySize?: number | null;
-  attachments?: NormalizedAttachment[] | null;
-  metadata?: Record<string, unknown> | null;
-  preferences?: ContactPreferences | null;
-}
-
-export interface ManagerTaskInput {
-  taskType?: string;
-  title: string;
-  description?: string | null;
-  priority?: string;
-  dueAt?: Date | string | null;
-  contact?: {
-    contactType?: string;
-    name: string;
-    company?: string | null;
-    role?: string | null;
-    phone?: string | null;
-    email?: string | null;
-    notes?: string | null;
-    metadata?: Record<string, unknown> | null;
-  } | null;
-  payload?: Record<string, unknown> | null;
-}
-
-export interface ManagerDocumentInput {
-  title: string;
-  category?: string;
-  description?: string | null;
-  fileName?: string | null;
-  storagePath?: string | null;
-  tags?: string[] | null;
-  contactId?: string | null;
-  payload?: Record<string, unknown> | null;
-}
-
-export interface ManagerAlertInput {
-  alertType: string;
-  severity?: string;
-  title: string;
-  message: string;
-  deliveryChannel?: string;
-  contactId?: string | null;
-  conversationId?: string | null;
-  reservationId?: string | null;
-  payload?: Record<string, unknown> | null;
-}
-
-type PublicReplyResult = {
-  reply: string | null;
-  handoffRequested?: boolean;
-  conversationStatus?: string;
-  conversationSummary?: string;
-  alertId?: string | null;
-  quickReplies?: Array<{ id: string; title: string }> | null;
-};
 
 function slugify(value: string) {
   return value
@@ -1078,9 +969,6 @@ function formatReservationReplyDate(dateValue: string) {
 function formatReservationReplyTime(timeValue: string) {
   return timeValue.slice(0, 5).replace(":", "h");
 }
-
-const HUMAN_HANDOFF_AUTO_RELEASE_MINUTES = 10;
-const HUMAN_HANDOFF_AUTO_RELEASE_MS = HUMAN_HANDOFF_AUTO_RELEASE_MINUTES * 60 * 1000;
 
 type HumanHandoffAutoReleaseInput = {
   status?: string | null;
