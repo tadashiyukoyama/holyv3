@@ -218,6 +218,35 @@ The public-site login/realtime bridge was corrected in the workspace so browser-
 - The next focus is still the reduction and isolation of deterministic fallback surfaces in the public orchestration layer.
 - Keep saving between stages and continue in one flow unless a real product decision or missing information blocks the work.
 - The manager notification path now uses a persistent outbox table (`messaging_action_outbox`) so Telegram side effects are queued, processed and retried instead of being sent directly from the write path.
+
+## Session checkpoint 2026-04-30
+- PR #19 was merged.
+- The current branch for the controlled architecture flow is `docs/architecture-master-plan`.
+- Phase 1, Phase 2 and Phase 2.5 are the only authorized phases in this continuous run.
+- Stop after Phase 2.5.
+- Do not start Phase 3 without Architect authorization.
+- No product code, deploy or VPS work is part of this flow.
+- Phase 1 architecture docs, Phase 2 LAB smoke, and Phase 2.5 schema/data snapshot were saved for the controlled flow.
+- The checklist and memory now reflect the stop-before-Phase-3 rule for the controlled architecture run.
+- Phase 3.1 has now started on `refactor/messaging-service-decomposition` with the `server/modules/messaging/core/` scaffold and a thinner `server/messaging/service.ts` facade.
+- Phase 3.1 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 is open as the draft bundle for the Phase 3.1 core types/contracts extraction.
+- Phase 3.2 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/contacts/` boundary extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.2 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the contacts and identities extraction bundle.
+- Phase 3.3 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/conversations/` boundary extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.3 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the conversations extraction bundle.
+- Phase 3.4 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/messages/` boundary extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.4 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the messages extraction bundle.
+- Phase 3.5 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` boundaries extracted and `server/messaging/service.ts` trimmed further.
+- Phase 3.5 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the handoff and preferences extraction bundle.
+- Phase 3.6 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/public-chat/` and `server/modules/messaging/replies/` boundaries extracted, while the remaining public-chat orchestration stayed in `server/messaging/service.ts` as intentional facade residue.
+- Phase 3.6 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the public-chat and replies extraction bundle plus the final phase 3 closure report.
+- Phase 3 is closed; later messaging slices remain blocked until the Architect explicitly authorizes a new phase.
 - Settings loading for messaging was extracted into `server/messaging/settings.ts` and manager notifications now live in `server/messaging/managerNotifications.ts`.
 - The messaging startup path now flushes the manager-notification outbox after channel sync so queued items also retry on boot.
 - Shared conversation helpers, manager records, manager alerts, service context and service case handling were extracted into dedicated modules to keep `service.ts` thinner.

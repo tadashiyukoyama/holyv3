@@ -1,0 +1,85 @@
+# Holiwater Plano Mestre Executivo V2 - Checklist
+
+## Fase 0 - Fechamento documental atual
+
+- [x] Inventario Mestre alinhado com o Patch 1
+- [x] Docs de deploy alinhados com a estrategia segura
+- [x] Telegram classificado sem ambiguidade
+- [x] Risco de `rsync --delete` documentado e bloqueado para runtime sensivel
+
+## Fase 1 - Plano arquitetural dentro do repo
+
+- [x] `Docs/Architecture/README.md` criado
+- [x] `Docs/Architecture/MODULES.md` criado
+- [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md` criado
+- [x] `Docs/Architecture/MODULE-BOUNDARIES.md` criado
+- [x] `Docs/Architecture/PARITY-MATRIX.md` criado
+- [x] `Docs/Architecture/CODEX-EXECUTION-RULES.md` criado
+
+## Fase 2 - Smoke LAB contra inventario
+
+- [x] `Docs/Operations/LAB-SMOKE-INVENTORY-PARITY.md` criado
+- [x] Fluxos principais validados com dados fake
+- [x] Bugs convertidos em backlog
+
+## Fase 2.5 - Snapshot de schema e dados criticos
+
+- [x] `Docs/Operations/LAB-SCHEMA-DATA-SNAPSHOT.md` criado
+- [x] Baseline de schema e dados criticos registrado
+- [x] Snapshot sem dados reais sensiveis
+
+## Fase 3 - Reducao controlada de `server/messaging/service.ts`
+
+### Phase 3.1 - Core types and contracts
+
+- [x] Branch `refactor/messaging-service-decomposition` criada
+- [x] `server/modules/messaging/README.md` scaffold criada
+- [x] `server/modules/messaging/core/` scaffold criado
+- [x] Shared messaging types and contracts moved to `server/modules/messaging/core/`
+- [x] `server/messaging/service.ts` now imports the shared core facade
+- [x] Phase 3.1 validations executed
+
+### Phase 3.2 - Contacts and identities
+
+- [x] `server/modules/messaging/contacts/` scaffold criado
+- [x] Contact and identity logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the contacts facade
+- [x] Phase 3.2 validations executed
+
+### Phase 3.3 - Conversations
+
+- [x] `server/modules/messaging/conversations/` scaffold criado
+- [x] Conversation list, detail, bundle and status logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the conversations facade
+- [x] Phase 3.3 validations executed
+
+### Phase 3.4 - Messages
+
+- [x] `server/modules/messaging/messages/` scaffold created
+- [x] Message persistence, dedupe and delivery-status logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the messages facade
+- [x] Phase 3.4 validations executed
+
+### Phase 3.5 - Handoff and preferences
+
+- [x] `server/modules/messaging/handoff/` scaffold created
+- [x] Handoff/status logic moved out of `server/messaging/service.ts`
+- [x] `server/modules/messaging/preferences/` scaffold created
+- [x] Preference/memory logic moved out of `server/messaging/service.ts`
+- [x] `server/messaging/service.ts` now imports the handoff and preferences facades
+- [x] Phase 3.5 validations executed
+
+### Phase 3.6 - Public chat, replies and facade closure
+
+- [x] `server/modules/messaging/public-chat/` scaffold created
+- [x] `server/modules/messaging/replies/` scaffold created
+- [x] Public-chat metadata/session normalization moved out of `server/messaging/service.ts`
+- [x] Reply helpers and public intent mapping moved out of `server/messaging/service.ts`
+- [x] Remaining public-chat orchestration kept in the facade and documented
+- [x] `server/messaging/service.ts` now imports the public-chat and replies facades
+- [x] Phase 3.6 validations executed
+
+## Stop point
+
+- [x] Stop after Phase 3
+- [x] Do not start Phase 4 without Architect authorization

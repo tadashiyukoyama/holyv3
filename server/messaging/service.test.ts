@@ -26,6 +26,19 @@ const { dbMock, realtimeMock, outboundMock } = vi.hoisted(() => {
   return { dbMock, realtimeMock, outboundMock };
 });
 
+function createSelectResult(rows: unknown[]) {
+  const result: Record<string, unknown> & { then: (resolve: (value: unknown[]) => unknown, reject?: (reason: unknown) => unknown) => unknown } = {
+    where: vi.fn(() => result),
+    orderBy: vi.fn(() => result),
+    leftJoin: vi.fn(() => result),
+    limit: vi.fn(() => result),
+    then: (resolve, reject) => Promise.resolve(rows).then(resolve, reject),
+  };
+  return {
+    from: vi.fn(() => result),
+  };
+}
+
 vi.mock("../db", () => ({
   db: dbMock,
   schema,
@@ -62,6 +75,7 @@ import {
 
 beforeEach(() => {
   dbMock.select.mockReset();
+  dbMock.select.mockImplementation(() => createSelectResult([]));
   dbMock.insert.mockReset();
   dbMock.update.mockReset();
   dbMock.$count.mockReset();
@@ -70,24 +84,11 @@ beforeEach(() => {
 });
 
 function mockSelectRowsOnce(rows: unknown[]) {
-  const terminal = {
-    limit: vi.fn(async () => rows),
-    orderBy: vi.fn(async () => rows),
-  };
-  const fromResult = {
-    where: vi.fn(() => terminal),
-    orderBy: vi.fn(() => terminal),
-    limit: vi.fn(async () => rows),
-  };
-  dbMock.select.mockReturnValueOnce({
-    from: vi.fn(() => fromResult),
-  });
+  dbMock.select.mockReturnValueOnce(createSelectResult(rows));
 }
 
 function mockSelectDirectRowsOnce(rows: unknown[]) {
-  dbMock.select.mockReturnValueOnce({
-    from: vi.fn(async () => rows),
-  });
+  dbMock.select.mockReturnValueOnce(createSelectResult(rows));
 }
 
 describe("isReservationStepAnswerValid", () => {
@@ -1097,6 +1098,8 @@ describe("messaging channel diagnostics", () => {
     mockSelectRowsOnce([]);
     mockSelectRowsOnce([updatedMessage]);
     mockSelectRowsOnce([conversation]);
+    mockSelectRowsOnce([updatedMessage]);
+    mockSelectRowsOnce([updatedMessage]);
 
     const whereMock = vi.fn(async () => []);
     const setMock = vi.fn(() => ({ where: whereMock }));
@@ -1268,6 +1271,29 @@ describe("messaging channel diagnostics", () => {
             publicSessionId: "hw_test",
           },
           reservationId: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: "msg-1",
+          conversationId: "conv-1",
+          direction: "outbound",
+          role: "restaurant",
+          externalMessageId: null,
+          content: "Mensagem de teste",
+          payload: {
+            channelCode: "whatsapp",
+            deliveryState: "sent",
+            deliveryProvider: "synthetic",
+            deliveryReason: "synthetic_test_message",
+            deliveryAck: null,
+            deliveryProviderError: null,
+            deliveryRetryCount: 0,
+            source: "whatsapp_test",
+            synthetic: true,
+            testMode: "send_test",
+          },
+          status: "sent",
         },
       ]);
 

@@ -1,0 +1,30 @@
+# Parity Matrix
+
+## Annex legend
+
+- `A` routes/API
+- `B` data schemas and migrations
+- `C` state and lifecycle
+- `D` policies and routing decisions
+- `E` realtime and events
+- `F` UI and page shells
+- `G` persistence and repository behavior
+- `H` public site and content
+- `I` tooling and validation
+- `J` external integrations and side effects
+
+## Matrix
+
+| Inventory area | Module target | Main files | Annexes | Parity note |
+| --- | --- | --- | --- | --- |
+| Central de atendimento | `messaging-core + contacts + conversations + messages + handoff + preferences + public-chat + replies` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/`, `server/modules/messaging/messages/`, `server/modules/messaging/handoff/`, `server/modules/messaging/preferences/`, `server/modules/messaging/public-chat/`, `server/modules/messaging/replies/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing, message persistence, handoff status transitions, preference memory, public-chat metadata/session normalization and public reply helpers while the facade keeps compatibility |
+| Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
+| WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
+| Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |
+| Telegram gerencial | `telegram-manager` | `server/messaging/telegramAssistant.ts`, `/menu-real/telegram/*` | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve manager approvals, alerts and media |
+| Site chat | `site-chat` | public chat bridge and site flow | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `J` | Preserve public chat and routing |
+| IA publica / concierge | `ai-concierge` | reply composer and AI routing | `A`, `B`, `D`, `E`, `F`, `G`, `J` | Preserve governed AI and handoff |
+| Suporte interno | `support-agent` | `/api/support/*` and support UI | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve tools, scan and approvals |
+| Site publico / snapshot | `public-site-api` | public site routes and snapshot APIs | `A`, `C`, `F`, `G`, `H` | Preserve public entrypoints |
+| Conteudo publico | `content` | menus, media and public copy | `A`, `C`, `F`, `G`, `H` | Preserve content and media surfaces |
+| Manutencao | `maintenance` | cleanup and maintenance routes | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve dry-run and protected cleanup |

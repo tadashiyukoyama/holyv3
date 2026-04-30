@@ -1,0 +1,58 @@
+# Big Files Decomposition
+
+## Current phase
+
+- Phase 3.1 is complete on branch `refactor/messaging-service-decomposition`.
+- Phase 3.2 is complete on the same branch with `server/modules/messaging/contacts/` extracted.
+- Phase 3.3 is complete on the same branch with `server/modules/messaging/conversations/` extracted.
+- Phase 3.4 is complete on the same branch with `server/modules/messaging/messages/` extracted.
+- Phase 3.5 is complete on the same branch with `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` extracted.
+- Phase 3.6 is complete on the same branch with `server/modules/messaging/public-chat/` and `server/modules/messaging/replies/` extracted.
+- Shared messaging contracts and types now live in `server/modules/messaging/core/`.
+- Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
+- Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
+- Shared message persistence, dedupe and delivery-status logic now live in `server/modules/messaging/messages/`.
+- Shared handoff/status rules now live in `server/modules/messaging/handoff/`.
+- Shared preference memory and draft cleanup now live in `server/modules/messaging/preferences/`.
+- Shared public-chat metadata/session normalization now lives in `server/modules/messaging/public-chat/`.
+- Shared quick replies, compound public leads and public intent mapping now live in `server/modules/messaging/replies/`.
+- `server/messaging/service.ts` now acts as a thinner facade over core, contacts, conversations, messages, handoff, preferences, public-chat and replies.
+- The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
+
+## Priority list
+
+| File | Current responsibility | Target home | Extraction order | Validation | Risk | Reduced when |
+| --- | --- | --- | --- | --- | --- | --- |
+| `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts/identities 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade with only justified orchestration residue |
+| `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) assistant 2) approvals 3) alerts 4) tasks 5) documents 6) media 7) reports 8) webhook 9) formatting | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
+| `client/src/pages/Configuracoes.tsx` | All settings UI, channel diagnostics and secret masking | `client/src/features/settings/*` | 1) shell 2) cards 3) diagnostics 4) channel sections 5) secret redaction | Repo check/test/build plus settings UI smoke | Medium | Page becomes a thin composition layer |
+| `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
+| `client/src/pages/Mesas.tsx` | Tables shell, room selection, map, drag/drop and day reservations | `client/src/features/tables/*` | 1) page shell 2) room selector 3) table map 4) table cards 5) details panel 6) drag/drop helpers | Repo check/test/build plus tables smoke | Medium | Page is mostly composition and routing |
+| `server/routes/tables.ts` | Tables API, occupancy, merge/split, vacate and motion routes | `server/modules/tables/*` | 1) schemas 2) service 3) repository 4) occupancy 5) movement 6) merge/split/vacate 7) policies | Repo check/test/build plus tables API regression | High | Route file shrinks to routing only |
+
+## Annex legend
+
+- `A` routes/API
+- `B` data schemas and migrations
+- `C` state and lifecycle
+- `D` policies and routing decisions
+- `E` realtime and events
+- `F` UI and page shells
+- `G` persistence and repository behavior
+- `H` public site and content
+- `I` tooling and validation
+- `J` external integrations and side effects
+
+| Inventory area | Module target | Main files | Annexes | Parity note |
+| --- | --- | --- | --- | --- |
+| Central de atendimento | `messaging-core + contacts + conversations + messages + handoff + preferences` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/`, `server/modules/messaging/messages/`, `server/modules/messaging/handoff/`, `server/modules/messaging/preferences/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing, message persistence, handoff status transitions and preference memory while the facade keeps compatibility |
+| Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
+| WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
+| Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |
+| Telegram gerencial | `telegram-manager` | `server/messaging/telegramAssistant.ts`, `/menu-real/telegram/*` | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve manager approvals, alerts and media |
+| Site chat | `site-chat` | public chat bridge and site flow | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `J` | Preserve public chat and routing |
+| IA publica / concierge | `ai-concierge` | reply composer and AI routing | `A`, `B`, `D`, `E`, `F`, `G`, `J` | Preserve governed AI and handoff |
+| Suporte interno | `support-agent` | `/api/support/*` and support UI | `A`, `B`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve tools, scan and approvals |
+| Site publico / snapshot | `public-site-api` | public site routes and snapshot APIs | `A`, `C`, `F`, `G`, `H` | Preserve public entrypoints |
+| Conteudo publico | `content` | menus, media and public copy | `A`, `C`, `F`, `G`, `H` | Preserve content and media surfaces |
+| Manutencao | `maintenance` | cleanup and maintenance routes | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve dry-run and protected cleanup |

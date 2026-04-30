@@ -6,22 +6,18 @@ import { analyzePublicMessage, isLikelyUnconfirmedOperationalQuestion, type Publ
 import { buildClosedConversationMetadata, buildConversationDialogState, extractConversationDialogState, mapPublicIntentToConversationIntentKey, mergeConversationDialogState, upsertConversationIntentState, type ConversationDialogState, type ConversationIntentKey } from "./conversationState";
 import { buildConversationDecisionAudit, logConversationDecision } from "./conversationAudit";
 import { getBirthdayCoupon, summarizeCouponPolicy, type PublicCoupon } from "./replyGeneration";
-import { buildBreweryBeerReply, buildPublicAssistantKnowledgeBlock, type AssistantEventSummary } from "./assistantKnowledge";
+import { buildPublicAssistantKnowledgeBlock } from "./assistantKnowledge";
 import { buildPublicConversationPlan } from "./publicConversationOrchestrator";
-import type { PublicReplyRouteTag } from "./publicReplyRouting";
 import { extractReservationBridgeContext, parseReservationBridgeContext } from "./reservationBridgeContext";
 import {
   appendHistoryEntry,
   buildCustomerHistoryEntry,
-  buildLatestPreferenceMap,
-  clearPreferences,
   extractReservationPhoneDigits,
   detectPreferredReplyLanguage,
   isGenericDisplayName,
   isTruthlike,
   normalizeFlowText,
   normalizePhone,
-  savePreferences,
 } from "./conversationHelpers";
 import { createTelegramAlert, createTelegramAlertSafe } from "./managerAlerts";
 import { createManagerContact, createManagerDocument, createManagerTask, hasTelegramSource } from "./managerRecords";
@@ -32,7 +28,7 @@ import { buildPremiumUnknownInfoFallbackReply } from "./fallbackReplies";
 import { maybeHandleCareerConversation } from "./careerConversation";
 import { maybeHandleReservationConversation } from "./reservationConversation";
 import { maybeHandleServiceSectorConversation } from "./serviceSectorConversation";
-import { buildPublicGeneralHelpReply, buildPublicInformationReply, type PublicInformationIntent } from "./publicResponseTools";
+import { buildPublicGeneralHelpReply } from "./publicResponseTools";
 import { shouldRotateConversationSession } from "./conversationLifecycle";
 import { buildTelegramManagerAlertText, flushTelegramManagerNotificationOutbox } from "./managerNotifications";
 import { getSettingsMap } from "./settings";
@@ -41,7 +37,6 @@ import {
   isServiceSectorUrgent,
   serviceSectorLabel,
   serviceSectorRequiresCompany,
-  serviceSectorRequiresHuman,
   type PublicServiceSector,
 } from "./serviceTaxonomy";
 import {
@@ -50,9 +45,8 @@ import {
   normalizeReservationTimeValue,
   normalizeReservationDraftValues,
 } from "./reservationNormalization";
-import { getSaoPauloDateTimeLabel } from "./timeContext";
+import { SAO_PAULO_TIME_ZONE, getSaoPauloDateTimeLabel } from "./timeContext";
 import { normalizeInboundMessage, normalizeOutboundQuickReplies } from "./channelContracts";
-import type { NormalizedAttachment } from "./channelContracts";
 import { resolveReservationRoomId } from "../reservations/rooms";
 import { createWaitlistRecord } from "../waitlist/service";
 import { composePublicReply } from "./responseComposer";
@@ -78,6 +72,102 @@ import {
   registerTelegramWebhook,
   resolveTelegramRuntimeConfig,
 } from "./telegram";
+import {
+  DEFAULT_CHANNELS,
+  RESERVATION_DRAFT_KEY,
+  RESERVATION_DRAFT_TTL_MS,
+  SERVICE_CAPTURE_DRAFT_KEY,
+} from "../modules/messaging/core";
+import {
+  ensureCustomerAndContact,
+  listMessagingContacts,
+  loadContactContext,
+} from "../modules/messaging/contacts";
+import {
+  findOrCreateConversation,
+  getConversationBundle,
+  listMessagingConversations,
+  mergeConversationMetadata,
+  emitConversationSnapshot,
+  resolveConversationPublicSessionId,
+  updateConversationStatus,
+} from "../modules/messaging/conversations";
+import {
+  appendMessage,
+  isDuplicateMessageError,
+  isSyntheticTestOutboundPayload,
+  getOutboundMessageRetryState,
+  loadConversationMessages,
+  loadMessageByExternalId,
+  loadMessageById,
+  recordPublicOutboundMessage as persistPublicOutboundMessage,
+  retryPublicOutboundMessage as persistRetryPublicOutboundMessage,
+  stripDeliveryMetadata,
+} from "../modules/messaging/messages";
+import {
+  buildLatestPreferenceMap,
+  clearPreferences,
+  clearPublicConversationDrafts,
+  savePreferences,
+} from "../modules/messaging/preferences";
+import {
+  isConversationCloseIntent,
+  shouldAutoReleaseHumanHandoff,
+  shouldBypassHumanHandoffForMessage,
+} from "../modules/messaging/handoff";
+import {
+  buildPublicConversationMetadataPatch,
+  normalizeServiceSectorFromMetadata,
+} from "../modules/messaging/public-chat";
+import {
+  buildCompoundInformationLead,
+  buildPublicQuickReplies,
+  mapAnalysisIntentToComposerIntent,
+} from "../modules/messaging/replies";
+import type { MessageDeliveryContext } from "../modules/messaging/messages";
+import type {
+  ContactPreferences,
+  ManagerAlertInput,
+  ManagerDocumentInput,
+  ManagerTaskInput,
+  MessagingChannelCode,
+  PublicChannelCode,
+  PublicMessageInput,
+  PublicReplyResult,
+  ReservationDraftState,
+  ReservationDraftStep,
+  ServiceCaptureDraftState,
+  ServiceCaptureStep,
+} from "../modules/messaging/core";
+
+export type { PublicChannelCode, MessagingChannelCode, PublicMessageInput, ManagerTaskInput, ManagerDocumentInput, ManagerAlertInput } from "../modules/messaging/core";
+export {
+  ensureCustomerAndContact,
+  listMessagingContacts,
+  loadContactContext,
+} from "../modules/messaging/contacts";
+export {
+  emitConversationSnapshot,
+  findOrCreateConversation,
+  getConversationBundle,
+  listMessagingConversations,
+  mergeConversationMetadata,
+  resolveConversationPublicSessionId,
+  updateConversationStatus,
+} from "../modules/messaging/conversations";
+export {
+  appendMessage,
+  isDuplicateMessageError,
+  isSyntheticTestOutboundPayload,
+  loadConversationMessages,
+  loadMessageByExternalId,
+  loadMessageById,
+} from "../modules/messaging/messages";
+export {
+  shouldAutoReleaseHumanHandoff,
+  shouldBypassHumanHandoffForMessage,
+} from "../modules/messaging/handoff";
+export { buildCompoundInformationLead };
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -90,137 +180,6 @@ export {
   isWaitlistAcceptanceReply,
   isWaitlistDeclineReply,
 } from "./reservationReplies";
-
-export type PublicChannelCode = "whatsapp" | "instagram" | "site_chat";
-export type MessagingChannelCode = PublicChannelCode | "telegram";
-
-const DEFAULT_CHANNELS = [
-  { code: "whatsapp", name: "WhatsApp", kind: "public", provider: "meta", enabled: false },
-  { code: "instagram", name: "Instagram", kind: "public", provider: "meta", enabled: false },
-  { code: "site_chat", name: "Chat do Site", kind: "public", provider: "web", enabled: true },
-  { code: "telegram", name: "Telegram", kind: "internal", provider: "telegram", enabled: true },
-] as const;
-
-type ContactPreferences = Record<string, string | number | boolean | null | undefined>;
-type ReservationDraftStep = "house" | "name" | "phone" | "date" | "time" | "partySize" | "completed";
-type ServiceCaptureStep = "name" | "phone" | "company" | "completed";
-
-type ReservationDraftState = {
-  flowId: string;
-  active: boolean;
-  pausedAt?: string | null;
-  step: ReservationDraftStep;
-  stepAttempts?: Partial<Record<Exclude<ReservationDraftStep, "completed">, number>>;
-  houseKey?: HouseKey | null;
-  roomId?: string | null;
-  name?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  date?: string | null;
-  time?: string | null;
-  partySize?: number | null;
-  waitlistOfferPending?: boolean;
-  waitlistEntryId?: string | null;
-  waitlistRequestedAt?: string | null;
-  waitlistRequestedDate?: string | null;
-  waitlistRequestedTime?: string | null;
-  waitlistAvailableSeats?: number | null;
-  rescheduleOfferPending?: boolean;
-  rescheduleMode?: "date" | "time" | null;
-  rescheduleAskedAt?: string | null;
-  confirmationPending?: boolean;
-  confirmationAskedAt?: string | null;
-  reservationId?: string | null;
-  startedAt: string;
-  updatedAt: string;
-};
-
-type ServiceCaptureDraftState = {
-  flowId: string;
-  active: boolean;
-  pausedAt?: string | null;
-  step: ServiceCaptureStep;
-  sector: PublicServiceSector;
-  requiresCompany: boolean;
-  name?: string | null;
-  phone?: string | null;
-  company?: string | null;
-  taskId?: string | null;
-  alertId?: string | null;
-  startedAt: string;
-  updatedAt: string;
-};
-
-const SAO_PAULO_TIME_ZONE = "America/Sao_Paulo";
-const RESERVATION_DRAFT_KEY = "reservation_draft";
-const SERVICE_CAPTURE_DRAFT_KEY = "service_capture_draft";
-const RESERVATION_DRAFT_TTL_MS = 6 * 60 * 60 * 1000;
-
-export interface PublicMessageInput {
-  channelCode: PublicChannelCode;
-  externalId: string;
-  messageId?: string;
-  displayName: string;
-  phone?: string | null;
-  email?: string | null;
-  message: string;
-  intent?: "reservation" | "faq" | "event" | "location" | "hours" | "chef" | "other" | null;
-  partySize?: number | null;
-  attachments?: NormalizedAttachment[] | null;
-  metadata?: Record<string, unknown> | null;
-  preferences?: ContactPreferences | null;
-}
-
-export interface ManagerTaskInput {
-  taskType?: string;
-  title: string;
-  description?: string | null;
-  priority?: string;
-  dueAt?: Date | string | null;
-  contact?: {
-    contactType?: string;
-    name: string;
-    company?: string | null;
-    role?: string | null;
-    phone?: string | null;
-    email?: string | null;
-    notes?: string | null;
-    metadata?: Record<string, unknown> | null;
-  } | null;
-  payload?: Record<string, unknown> | null;
-}
-
-export interface ManagerDocumentInput {
-  title: string;
-  category?: string;
-  description?: string | null;
-  fileName?: string | null;
-  storagePath?: string | null;
-  tags?: string[] | null;
-  contactId?: string | null;
-  payload?: Record<string, unknown> | null;
-}
-
-export interface ManagerAlertInput {
-  alertType: string;
-  severity?: string;
-  title: string;
-  message: string;
-  deliveryChannel?: string;
-  contactId?: string | null;
-  conversationId?: string | null;
-  reservationId?: string | null;
-  payload?: Record<string, unknown> | null;
-}
-
-type PublicReplyResult = {
-  reply: string | null;
-  handoffRequested?: boolean;
-  conversationStatus?: string;
-  conversationSummary?: string;
-  alertId?: string | null;
-  quickReplies?: Array<{ id: string; title: string }> | null;
-};
 
 function slugify(value: string) {
   return value
@@ -418,128 +377,6 @@ export function isReservationDraftExpired(draft: Pick<ReservationDraftState, "up
   return now.getTime() - updatedAt.getTime() > RESERVATION_DRAFT_TTL_MS;
 }
 
-function isConversationCloseIntent(message: string) {
-  const normalized = normalizeFlowText(message);
-  if (!normalized) return false;
-  return [
-    "encerrar",
-    "encerrar conversa",
-    "finalizar",
-    "finalizar conversa",
-    "fechar conversa",
-    "fim",
-    "era isso",
-    "so isso",
-    "só isso",
-  ].includes(normalized);
-}
-
-async function clearPublicConversationDrafts(contactId: string) {
-  await clearPreferences(contactId, [RESERVATION_DRAFT_KEY, SERVICE_CAPTURE_DRAFT_KEY, "career_application_draft"]);
-}
-
-function buildPublicQuickReplies(input: {
-  channelCode: PublicChannelCode;
-  intent: string | null;
-  routeTag: PublicReplyRouteTag | null;
-  conversationStatus?: string | null;
-  handoffRequested?: boolean;
-  responseText?: string | null;
-  language?: "pt" | "en";
-}) {
-  if (input.channelCode !== "whatsapp" && input.channelCode !== "site_chat") return null;
-  const language = input.language ?? "pt";
-  if (input.handoffRequested || input.conversationStatus === "needs_human") {
-    return [{ id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" }];
-  }
-
-  const text = normalizeFlowText(input.responseText ?? "");
-  const confirmationPending =
-    text.includes("posso confirmar a reserva") ||
-    text.includes("voce confirma a reserva") ||
-    text.includes("você confirma a reserva") ||
-    text.includes("can i confirm the reservation") ||
-    text.includes("reply yes to confirm");
-
-  const suggestions = confirmationPending
-    ? [
-        { id: "reservation_confirm_yes", title: language === "en" ? "Yes, confirm" : "Sim, confirmar" },
-        { id: "reservation_confirm_edit", title: language === "en" ? "I want to edit" : "Quero ajustar" },
-        { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-      ]
-    : input.intent === "reservation"
-      ? [
-          { id: "reservation_continue", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-          { id: "show_hours", title: language === "en" ? "See hours" : "Ver horarios" },
-          { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-        ]
-      : input.intent === "menu" || input.routeTag === "information"
-        ? [
-            { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-            { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-            { id: "show_location", title: language === "en" ? "Where is it" : "Onde fica" },
-          ]
-        : input.intent === "location" || input.routeTag === "location"
-          ? [
-              { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-              { id: "show_hours", title: language === "en" ? "See hours" : "Ver horarios" },
-              { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-            ]
-          : input.intent === "hours"
-            ? [
-                { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                { id: "show_location", title: language === "en" ? "Where is it" : "Onde fica" },
-              ]
-            : input.intent === "events"
-              ? [
-                  { id: "show_events", title: language === "en" ? "See events" : "Ver eventos" },
-                  { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                  { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                ]
-              : [
-                  { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                  { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                  { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-                ];
-
-  return suggestions.slice(0, 3);
-}
-
-export function buildCompoundInformationLead(input: {
-  message: string;
-  primaryIntent?: string | null;
-  houseKey: HouseKey | null;
-  events: AssistantEventSummary[];
-  language?: "pt" | "en";
-}) {
-  const normalized = normalizeFlowText(input.message);
-  const isReservationPrimary = input.primaryIntent === "reservation" || /\b(reserva|reservar|mesa)\b/.test(normalized);
-  if (!isReservationPrimary) return null;
-
-  if (/\b(cerveja|cervejas|chopp|chope|rotulo|rotulos|ipa|lager|pilsen|stout)\b/.test(normalized)) {
-    return buildBreweryBeerReply();
-  }
-
-  const informationIntent: PublicInformationIntent | null =
-    /\b(cardapio|cardápio|menu|prato|comida|bebida|drinks?)\b/.test(normalized)
-      ? "menu"
-      : /\b(horario|horarios|horário|horários|abre|fecha|funcionamento)\b/.test(normalized)
-        ? "hours"
-        : /\b(onde fica|endereco|endereço|localizacao|localização|mapa|rota)\b/.test(normalized)
-          ? "location"
-          : /\b(evento|eventos|show|agenda)\b/.test(normalized)
-            ? "events"
-            : null;
-
-  if (!informationIntent) return null;
-  return buildPublicInformationReply({
-    intent: informationIntent,
-    houseKey: input.houseKey,
-    events: input.events,
-    language: input.language ?? "pt",
-  });
-}
 
 export function buildPausedReservationDraft(draft: ReservationDraftState, nowIso: string) {
   return {
@@ -771,58 +608,10 @@ function extractPublicSessionIdFromValue(value: unknown) {
   return null;
 }
 
-async function resolveConversationPublicSessionId(conversationId: string) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, conversation.contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-
-  if (contact) {
-    const identityRows = await db
-      .select()
-      .from(schema.messagingChannelIdentities)
-      .where(and(eq(schema.messagingChannelIdentities.contactId, contact.id), eq(schema.messagingChannelIdentities.channelCode, conversation.channelCode)))
-      .limit(1);
-    const identity = identityRows[0] ?? null;
-
-    return (
-      getPublicSessionId(conversation.metadata ?? null) ||
-      extractPublicSessionIdFromValue(contact.profile ?? null) ||
-      extractPublicSessionIdFromValue(contact.notes ?? null) ||
-      extractPublicSessionIdFromValue(identity?.metadata ?? null) ||
-      extractPublicSessionIdFromValue(identity?.externalId ?? null)
-    );
-  }
-
-  return getPublicSessionId(conversation.metadata ?? null);
-}
-
 function resolveRealtimeSource(channelCode: PublicChannelCode, fallback: RealtimeSource = "system"): RealtimeSource {
   if (channelCode === "site_chat") return "site";
   if (channelCode === "whatsapp" || channelCode === "instagram") return "provider";
   return fallback;
-}
-
-async function emitConversationSnapshot(conversationId: string, source: RealtimeSource) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-  const publicSessionId = await resolveConversationPublicSessionId(conversation.id);
-
-  emitRealtimeEvent(REALTIME_EVENTS.conversationUpdated, {
-    ...createRealtimeEnvelope(source),
-    conversationId: conversation.id,
-    contactId: conversation.contactId,
-    channelCode: conversation.channelCode,
-    status: conversation.status,
-    summary: conversation.summary,
-    reservationId: conversation.reservationId ?? null,
-    publicSessionId,
-  });
-
-  return conversation;
 }
 
 async function emitHandoffRequestedEvent(params: {
@@ -844,22 +633,6 @@ async function emitHandoffRequestedEvent(params: {
   });
 }
 
-async function emitDeliveryChangedEvent(params: {
-  conversationId: string;
-  contactId: string;
-  channelCode: PublicChannelCode;
-  messageId: string;
-  deliveryState: string;
-  deliveryProvider: string | null;
-  deliveryReason: string | null;
-  publicSessionId: string | null;
-}) {
-  emitRealtimeEvent(REALTIME_EVENTS.deliveryChanged, {
-    ...createRealtimeEnvelope("central"),
-    ...params,
-  });
-}
-
 function buildNameFirstPrompt(contactName: string, language: "pt" | "en" = "pt") {
   if (isGenericDisplayName(contactName)) {
     return language === "en"
@@ -869,26 +642,6 @@ function buildNameFirstPrompt(contactName: string, language: "pt" | "en" = "pt")
   return language === "en"
     ? `Perfect, ${contactName}! Which house do you prefer: Jundiaí or São Caetano do Sul?`
     : `Perfeito, ${contactName}! Qual unidade voce prefere: Jundiai ou Sao Caetano do Sul?`;
-}
-
-function mapAnalysisIntentToComposerIntent(intent: PublicAssistantAnalysis["intent"]): PublicMessageInput["intent"] {
-  switch (intent) {
-    case "menu":
-      return "faq";
-    case "events":
-      return "event";
-    case "hours":
-      return "hours";
-    case "location":
-      return "location";
-    case "reservation":
-      return "reservation";
-    case "human_handoff":
-    case "faq":
-    case "other":
-    default:
-      return "other";
-  }
 }
 
 export function isReservationSignal(message: string) {
@@ -1077,87 +830,6 @@ function formatReservationReplyDate(dateValue: string) {
 
 function formatReservationReplyTime(timeValue: string) {
   return timeValue.slice(0, 5).replace(":", "h");
-}
-
-const HUMAN_HANDOFF_AUTO_RELEASE_MINUTES = 10;
-const HUMAN_HANDOFF_AUTO_RELEASE_MS = HUMAN_HANDOFF_AUTO_RELEASE_MINUTES * 60 * 1000;
-
-type HumanHandoffAutoReleaseInput = {
-  status?: string | null;
-  metadata?: Record<string, unknown> | null;
-  updatedAt?: Date | string | null;
-  lastIncomingAt?: Date | string | null;
-};
-
-type HumanHandoffAutoReleaseResult =
-  | {
-      shouldRelease: true;
-      requestedAt: string;
-      elapsedMs: number;
-      remainingMs: 0;
-    }
-  | {
-      shouldRelease: false;
-      requestedAt: string | null;
-      elapsedMs: number | null;
-      remainingMs: number | null;
-      reason: "not_needs_human" | "missing_timestamp" | "still_active";
-    };
-
-function toValidDate(value: unknown) {
-  if (!value) return null;
-  const date = value instanceof Date ? value : new Date(String(value));
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-export function shouldAutoReleaseHumanHandoff(input: HumanHandoffAutoReleaseInput, now = new Date()): HumanHandoffAutoReleaseResult {
-  if (input.status?.trim() !== "needs_human") {
-    return {
-      shouldRelease: false,
-      requestedAt: null,
-      elapsedMs: null,
-      remainingMs: null,
-      reason: "not_needs_human",
-    };
-  }
-
-  const metadata = input.metadata ?? {};
-  const requestedAt = [
-    metadata.handoffRequestedAt,
-    metadata.statusUpdatedAt,
-    input.updatedAt,
-    input.lastIncomingAt,
-  ]
-    .map(toValidDate)
-    .find((date): date is Date => Boolean(date));
-
-  if (!requestedAt) {
-    return {
-      shouldRelease: false,
-      requestedAt: null,
-      elapsedMs: null,
-      remainingMs: null,
-      reason: "missing_timestamp",
-    };
-  }
-
-  const elapsedMs = now.getTime() - requestedAt.getTime();
-  if (elapsedMs >= HUMAN_HANDOFF_AUTO_RELEASE_MS) {
-    return {
-      shouldRelease: true,
-      requestedAt: requestedAt.toISOString(),
-      elapsedMs,
-      remainingMs: 0,
-    };
-  }
-
-  return {
-    shouldRelease: false,
-    requestedAt: requestedAt.toISOString(),
-    elapsedMs,
-    remainingMs: HUMAN_HANDOFF_AUTO_RELEASE_MS - elapsedMs,
-    reason: "still_active",
-  };
 }
 
 function normalizeChannelCode(raw: string): MessagingChannelCode {
@@ -1390,379 +1062,6 @@ export function shouldPauseReservationDraftForMessage(message: string, intent?: 
   if (isTruthlike(message)) return false;
   if (hasReservationDetailSignal(message)) return false;
   return true;
-}
-
-export function shouldBypassHumanHandoffForMessage(message: string, intent?: PublicMessageInput["intent"] | null) {
-  const sector = detectServiceSectorFromMessage(message, intent ?? null);
-  return sector === "general" || !serviceSectorRequiresHuman(sector);
-}
-
-async function ensureCustomerAndContact(input: PublicMessageInput) {
-  const phone = normalizePhone(input.phone);
-  const externalId = input.externalId.trim();
-  const channelCode = input.channelCode;
-
-  const identity = await db
-    .select({
-      identityId: schema.messagingChannelIdentities.id,
-      contactId: schema.messagingChannelIdentities.contactId,
-      externalId: schema.messagingChannelIdentities.externalId,
-    })
-    .from(schema.messagingChannelIdentities)
-    .where(and(eq(schema.messagingChannelIdentities.channelCode, channelCode), eq(schema.messagingChannelIdentities.externalId, externalId)))
-    .limit(1);
-
-  if (identity.length) {
-    const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, identity[0].contactId)).limit(1);
-    const contact = contactRows[0];
-    if (!contact) throw new Error("contact_not_found");
-
-    const nextDisplayName = isGenericDisplayName(input.displayName) ? contact.displayName : input.displayName;
-    await db
-      .update(schema.messagingContacts)
-      .set({
-        displayName: nextDisplayName,
-        phone: phone ?? contact.phone,
-        email: input.email ?? contact.email,
-        sourceChannel: channelCode,
-        lastSeenAt: new Date(),
-        updatedAt: new Date(),
-        notes: contact.notes,
-        profile: input.metadata ?? contact.profile,
-      })
-      .where(eq(schema.messagingContacts.id, contact.id));
-
-    if (contact.customerId) {
-      await db
-        .update(schema.customers)
-        .set({
-          name: nextDisplayName,
-          phone: phone ?? null,
-          lastContactAt: new Date(),
-          lastChannel: channelCode,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.customers.id, contact.customerId));
-    }
-
-    return contact;
-  }
-
-  const existingByPhone = phone
-    ? await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.phone, phone)).limit(1)
-    : [];
-  let contact = existingByPhone[0] ?? null;
-
-  let customerId: string | null = contact?.customerId ?? null;
-  if (!customerId && phone) {
-    const customerRows = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-    const customer = customerRows[0] ?? null;
-    if (customer) {
-      customerId = customer.id;
-      await db
-        .update(schema.customers)
-        .set({
-          name: input.displayName || customer.name,
-          phone,
-          lastContactAt: new Date(),
-          lastChannel: channelCode,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.customers.id, customer.id));
-    }
-  }
-
-  if (!customerId) {
-    const customerInsert = await db
-      .insert(schema.customers)
-      .values({
-        name: isGenericDisplayName(input.displayName) ? "Visitante do site" : input.displayName,
-        company: null,
-        phone,
-        notes: `Contato criado via ${channelCode}`,
-        historySummary: `Contato criado via ${channelCode}`,
-        lastContactAt: new Date(),
-        lastChannel: channelCode,
-      })
-      .$returningId();
-    customerId = customerInsert[0]?.id ?? null;
-  }
-
-  const existingByCustomer = customerId
-    ? await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.customerId, customerId)).limit(1)
-    : [];
-  const customerContact = existingByCustomer[0] ?? null;
-  if (customerContact && (!contact || customerContact.id !== contact.id)) {
-    contact = customerContact;
-  }
-
-  if (!contact) {
-    const contactInsert = await db
-      .insert(schema.messagingContacts)
-      .values({
-        customerId,
-        contactType: "customer",
-        displayName: isGenericDisplayName(input.displayName) ? "Visitante do site" : input.displayName,
-        phone,
-        email: input.email ?? null,
-        notes: input.metadata ? JSON.stringify(input.metadata) : null,
-        profile: input.metadata ? { ...input.metadata, sourceChannel: channelCode } : null,
-        lastSeenAt: new Date(),
-        sourceChannel: channelCode,
-      })
-      .$returningId();
-    const contactId = contactInsert[0]?.id;
-    if (!contactId) throw new Error("contact_insert_failed");
-    const rows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, contactId)).limit(1);
-    contact = rows[0] ?? null;
-  } else {
-    await db
-      .update(schema.messagingContacts)
-      .set({
-        customerId,
-        displayName: isGenericDisplayName(input.displayName) ? contact.displayName : input.displayName,
-        phone,
-        email: input.email ?? contact.email,
-        notes: input.metadata ? JSON.stringify(input.metadata) : contact.notes,
-        profile: input.metadata
-          ? {
-              ...(contact.profile ?? {}),
-              ...input.metadata,
-              sourceChannel: channelCode,
-            }
-          : contact.profile,
-        lastSeenAt: new Date(),
-        sourceChannel: channelCode,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.messagingContacts.id, contact.id));
-  }
-
-  if (!contact) throw new Error("contact_not_found");
-
-  await db
-    .insert(schema.messagingChannelIdentities)
-    .values({
-      contactId: contact.id,
-      channelCode,
-      externalId,
-      externalHandle: input.displayName,
-      externalPhone: phone,
-      isPrimary: true,
-      metadata: input.metadata ?? null,
-      lastSeenAt: new Date(),
-    })
-    .onDuplicateKeyUpdate({
-      set: {
-        contactId: contact.id,
-        externalHandle: input.displayName,
-        externalPhone: phone,
-        isPrimary: true,
-        metadata: input.metadata ?? null,
-        lastSeenAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-
-  return contact;
-}
-
-async function findOrCreateConversation(
-  contactId: string,
-  channelCode: PublicChannelCode,
-  options?: { freshSessionOnStale?: boolean }
-) {
-  const conversationRows = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(and(eq(schema.messagingConversations.contactId, contactId), eq(schema.messagingConversations.channelCode, channelCode)))
-    .orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.createdAt))
-    .limit(1);
-
-  const existing = conversationRows[0] ?? null;
-  if (existing) {
-    const staleReservationRows = existing.reservationId
-      ? await db
-          .select({
-            status: schema.reservations.status,
-            reservationDate: schema.reservations.reservationDate,
-            reservationTime: schema.reservations.reservationTime,
-          })
-          .from(schema.reservations)
-          .where(eq(schema.reservations.id, existing.reservationId))
-          .limit(1)
-      : [];
-    const shouldRotate = options?.freshSessionOnStale !== false && shouldRotateConversationSession({
-      conversation: {
-        id: existing.id,
-        status: existing.status,
-        metadata: existing.metadata ?? null,
-        reservationId: existing.reservationId ?? null,
-      },
-      reservation: staleReservationRows[0] ?? null,
-      now: new Date(),
-    });
-
-    if (!shouldRotate) return existing;
-
-    const closedAt = new Date().toISOString();
-    const rotatedMetadata = buildClosedConversationMetadata(existing.metadata ?? null, closedAt, "session_rotated");
-    await db
-      .update(schema.messagingConversations)
-      .set({
-        status: "resolved",
-        metadata: rotatedMetadata,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.messagingConversations.id, existing.id));
-  }
-
-  const inserted = await db
-    .insert(schema.messagingConversations)
-    .values({
-      contactId,
-      channelCode,
-      status: "open",
-      summary: "",
-      metadata: null,
-    })
-    .$returningId();
-
-  const conversationId = inserted[0]?.id;
-  if (!conversationId) throw new Error("conversation_insert_failed");
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) throw new Error("conversation_not_found");
-  return conversation;
-}
-
-export async function mergeConversationMetadata(conversationId: string, metadataPatch: Record<string, unknown>) {
-  const rows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = rows[0] ?? null;
-  if (!conversation) return null;
-
-  const nextMetadata = {
-    ...(conversation.metadata ?? {}),
-    ...metadataPatch,
-  };
-
-  await db
-    .update(schema.messagingConversations)
-    .set({
-      metadata: nextMetadata,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.messagingConversations.id, conversationId));
-
-  return nextMetadata;
-}
-
-async function loadMessageByExternalId(externalMessageId: string) {
-  const normalizedExternalId = externalMessageId.trim();
-  if (!normalizedExternalId) return null;
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.externalMessageId, normalizedExternalId))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export function isDuplicateMessageError(error: unknown, depth = 0): boolean {
-  if (!error || depth > 4) return false;
-  if (typeof error !== "object") return false;
-  const candidate = error as {
-    code?: unknown;
-    errno?: unknown;
-    cause?: unknown;
-    message?: unknown;
-    sqlMessage?: unknown;
-  };
-  if (candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062) return true;
-  const message = `${typeof candidate.message === "string" ? candidate.message : ""} ${typeof candidate.sqlMessage === "string" ? candidate.sqlMessage : ""}`;
-  if (message.includes("Duplicate entry") || message.includes("ER_DUP_ENTRY")) return true;
-  return isDuplicateMessageError(candidate.cause, depth + 1);
-}
-
-async function appendMessage(params: {
-  conversationId: string;
-  direction: "inbound" | "outbound" | "internal";
-  role: string;
-  content: string;
-  payload?: Record<string, unknown> | null;
-  externalMessageId?: string | null;
-  status?: string;
-  realtimeSource?: RealtimeSource;
-  publicSessionId?: string | null;
-}) {
-  const externalMessageId = params.externalMessageId?.trim() ?? null;
-
-  try {
-    const inserted = await db
-      .insert(schema.messagingMessages)
-      .values({
-        conversationId: params.conversationId,
-        direction: params.direction,
-        role: params.role,
-        externalMessageId,
-        content: params.content,
-        payload: params.payload ?? null,
-        status: params.status ?? (params.direction === "outbound" ? "sent" : "received"),
-      })
-      .$returningId();
-
-    const messageId = inserted[0]?.id;
-    if (!messageId) throw new Error("message_insert_failed");
-    const rows = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.id, messageId)).limit(1);
-    const message = rows[0] ?? null;
-    if (!message) throw new Error("message_not_found");
-
-    const now = new Date();
-    const updatePayload: Record<string, unknown> = { lastMessageAt: now, updatedAt: now };
-    if (params.direction === "inbound") updatePayload.lastIncomingAt = now;
-    if (params.direction === "outbound") updatePayload.lastOutgoingAt = now;
-    await db.update(schema.messagingConversations).set(updatePayload).where(eq(schema.messagingConversations.id, params.conversationId));
-
-    const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, params.conversationId)).limit(1);
-    const conversation = conversationRows[0] ?? null;
-    const publicSessionId = params.publicSessionId ? getPublicSessionId(conversation?.metadata ?? null) : null;
-    const source = params.realtimeSource ?? "system";
-
-    if (conversation) {
-      emitRealtimeEvent(REALTIME_EVENTS.messageCreated, {
-        ...createRealtimeEnvelope(source),
-        conversationId: conversation.id,
-        contactId: conversation.contactId,
-        channelCode: conversation.channelCode,
-        messageId: message.id,
-        direction: message.direction as "inbound" | "outbound" | "internal",
-        role: message.role,
-        content: message.content,
-        status: message.status,
-        externalMessageId: message.externalMessageId ?? null,
-        publicSessionId,
-      });
-
-      emitRealtimeEvent(REALTIME_EVENTS.conversationUpdated, {
-        ...createRealtimeEnvelope(source),
-        conversationId: conversation.id,
-        contactId: conversation.contactId,
-        channelCode: conversation.channelCode,
-        status: conversation.status,
-        summary: conversation.summary,
-        reservationId: conversation.reservationId ?? null,
-        publicSessionId,
-      });
-    }
-
-    return message;
-  } catch (error) {
-    if (externalMessageId && isDuplicateMessageError(error)) {
-      const existing = await loadMessageByExternalId(externalMessageId);
-      if (existing) return existing;
-    }
-    throw error;
-  }
 }
 
 function getRequiredOutboundConfigKeys(channelCode: PublicChannelCode, config?: Record<string, unknown> | null) {
@@ -2073,37 +1372,6 @@ async function resolveOutboundDeliveryState(conversationId: string) {
   } as const;
 }
 
-async function loadContactContext(contactId: string) {
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-  if (!contact) throw new Error("contact_not_found");
-  const customerRows = contact.customerId
-    ? await db.select().from(schema.customers).where(eq(schema.customers.id, contact.customerId)).limit(1)
-    : [];
-  const customer = customerRows[0] ?? null;
-
-  const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
-  const conversations = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(eq(schema.messagingConversations.contactId, contactId))
-    .orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt))
-    .limit(3);
-
-  return { contact, customer, identities, preferences, conversations };
-}
-
-async function loadConversationMessages(conversationId: string, limit = 8) {
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.conversationId, conversationId))
-    .orderBy(desc(schema.messagingMessages.createdAt))
-    .limit(limit);
-  return rows.reverse();
-}
-
 export async function syncTelegramWebhookFromSettings(settingsInput?: Record<string, string | undefined>) {
   try {
     const settings = settingsInput ?? (await getSettingsMap());
@@ -2148,88 +1416,6 @@ export async function syncTelegramWebhookFromSettings(settingsInput?: Record<str
     });
     return { status: "failed" as const, reason: error instanceof Error ? error.message : String(error) };
   }
-}
-
-async function loadMessageById(messageId: string) {
-  const normalizedMessageId = messageId.trim();
-  if (!normalizedMessageId) return null;
-  const rows = await db
-    .select()
-    .from(schema.messagingMessages)
-    .where(eq(schema.messagingMessages.id, normalizedMessageId))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-function stripDeliveryMetadata(payload?: Record<string, unknown> | null) {
-  if (!payload) return null;
-  const next = { ...payload };
-  delete next.deliveryState;
-  delete next.deliveryProvider;
-  delete next.deliveryReason;
-  delete next.deliveryAck;
-  delete next.deliveryProviderError;
-  delete next.deliveryRetryNextAvailableAt;
-  delete next.deliveryRetryBackoffMs;
-  delete next.deliveryPermanentFailure;
-  delete next.deliveryRetriedAt;
-  delete next.deliveryRetryCount;
-  delete next.retryOfMessageId;
-  return next;
-}
-
-function isSyntheticTestOutboundPayload(payload?: Record<string, unknown> | null) {
-  const source = typeof payload?.source === "string" ? payload.source.trim() : "";
-  return source === "whatsapp_test" || payload?.synthetic === true;
-}
-
-const OUTBOUND_RETRY_BASE_BACKOFF_MS = 60_000;
-const OUTBOUND_RETRY_MAX_BACKOFF_MS = 15 * 60_000;
-const OUTBOUND_RETRY_MAX_ATTEMPTS = 5;
-
-function readDeliveryRetryCount(payload?: Record<string, unknown> | null) {
-  const raw = payload?.deliveryRetryCount;
-  const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : 0;
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-}
-
-function isTransientDeliveryFailure(reason: string | null) {
-  if (!reason) return false;
-  if (reason === "transport_unreachable") return true;
-  const match = reason.match(/^transport_http_(\d{3})$/);
-  if (!match) return false;
-  const status = Number(match[1]);
-  return status === 429 || status >= 500;
-}
-
-function isRetryableOutboundStatus(status: unknown) {
-  const normalized = `${status ?? ""}`.trim().toLowerCase();
-  return normalized === "failed" || normalized === "queued";
-}
-
-function buildRetryBackoffMetadata(params: {
-  deliveryState: string;
-  deliveryReason: string | null;
-  retryCount: number;
-  now: Date;
-}) {
-  if (!isRetryableOutboundStatus(params.deliveryState)) return {};
-  const transient = isTransientDeliveryFailure(params.deliveryReason);
-  if (!transient) {
-    return {
-      deliveryPermanentFailure: true,
-    };
-  }
-
-  const backoffMs = Math.min(
-    OUTBOUND_RETRY_BASE_BACKOFF_MS * 2 ** Math.max(0, params.retryCount - 1),
-    OUTBOUND_RETRY_MAX_BACKOFF_MS
-  );
-  return {
-    deliveryRetryBackoffMs: backoffMs,
-    deliveryRetryNextAvailableAt: new Date(params.now.getTime() + backoffMs).toISOString(),
-    deliveryPermanentFailure: false,
-  };
 }
 
 type WaitlistReplyDecision = "accept" | "decline" | "unknown";
@@ -2370,69 +1556,6 @@ async function maybeHandleReservationCancellation(params: {
     reservationCancelled: true,
     reservationId: reservation.id,
   } as const;
-}
-
-function normalizeServiceSectorFromMetadata(metadata?: Record<string, unknown> | null): PublicServiceSector | null {
-  const candidate = metadata?.serviceSector;
-  if (typeof candidate !== "string") return null;
-  if (candidate === "reservation" || candidate === "complaint" || candidate === "suggestion" || candidate === "financial" || candidate === "purchases" || candidate === "commercial" || candidate === "human" || candidate === "general") {
-    return candidate;
-  }
-  return null;
-}
-
-export async function updateConversationStatus(input: {
-  conversationId: string;
-  status: string;
-  summary?: string | null;
-  clearReservationDraft?: boolean;
-  source?: RealtimeSource;
-}) {
-  const conversationRows = await db
-    .select()
-    .from(schema.messagingConversations)
-    .where(eq(schema.messagingConversations.id, input.conversationId))
-    .limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (!conversation) throw new Error("conversation_not_found");
-
-  const shouldClearDraft = input.clearReservationDraft ? input.status !== "needs_human" : false;
-  if (shouldClearDraft) {
-    await clearPreferences(conversation.contactId, [RESERVATION_DRAFT_KEY]);
-    await clearPreferences(conversation.contactId, [SERVICE_CAPTURE_DRAFT_KEY]);
-  }
-
-  const nextMetadata = {
-    ...(conversation.metadata ?? {}),
-    statusUpdatedAt: new Date().toISOString(),
-    statusUpdatedSource: input.source ?? "central",
-    ...(input.status === "needs_human"
-      ? {
-          handoffRequestedAt: new Date().toISOString(),
-        }
-      : shouldClearDraft
-        ? {
-            handbackAt: new Date().toISOString(),
-          }
-        : {}),
-  };
-
-  await db
-    .update(schema.messagingConversations)
-    .set({
-      status: input.status,
-      summary: input.summary ?? conversation.summary,
-      metadata: nextMetadata,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.messagingConversations.id, conversation.id));
-
-  await emitConversationSnapshot(conversation.id, input.source ?? "central");
-
-  return {
-    conversationId: conversation.id,
-    status: input.status,
-  };
 }
 
 async function buildReplyForPublicMessage(
@@ -3223,114 +2346,6 @@ export async function upsertInstagramChannelConfig(input: { config: Record<strin
   return rows[0] ?? null;
 }
 
-export async function listMessagingContacts(limit = 50, q?: string) {
-  const query = q?.trim();
-  if (query) {
-    return db
-      .select()
-      .from(schema.messagingContacts)
-      .where(
-        or(
-          like(schema.messagingContacts.displayName, `%${query}%`),
-          like(schema.messagingContacts.phone, `%${query}%`),
-          like(schema.messagingContacts.email, `%${query}%`),
-          like(schema.messagingContacts.notes, `%${query}%`)
-        )
-      )
-      .orderBy(desc(schema.messagingContacts.updatedAt))
-      .limit(limit);
-  }
-
-  return db.select().from(schema.messagingContacts).orderBy(desc(schema.messagingContacts.updatedAt)).limit(limit);
-}
-
-export async function listMessagingConversations(limit = 50, filters?: { channelCode?: MessagingChannelCode; status?: string; q?: string }) {
-  const query = filters?.q?.trim();
-  const channelCode = filters?.channelCode;
-  const status = filters?.status;
-  const operationalStatus = status === "unread" || status === "delivery_failed" || status === "delivery_queued" ? status : null;
-  const conversationStatus = operationalStatus ? null : status;
-
-  const clauses = [] as any[];
-  if (channelCode) clauses.push(eq(schema.messagingConversations.channelCode, channelCode));
-  if (conversationStatus) clauses.push(eq(schema.messagingConversations.status, conversationStatus));
-  if (query) {
-    clauses.push(
-      or(
-        like(schema.messagingConversations.summary, `%${query}%`),
-        like(schema.messagingConversations.channelCode, `%${query}%`),
-        like(schema.messagingContacts.displayName, `%${query}%`)
-      )
-    );
-  }
-
-  const selection = {
-    id: schema.messagingConversations.id,
-    contactId: schema.messagingConversations.contactId,
-    channelCode: schema.messagingConversations.channelCode,
-    status: schema.messagingConversations.status,
-    summary: schema.messagingConversations.summary,
-    lastMessageAt: schema.messagingConversations.lastMessageAt,
-    lastIncomingAt: schema.messagingConversations.lastIncomingAt,
-    lastOutgoingAt: schema.messagingConversations.lastOutgoingAt,
-    updatedAt: schema.messagingConversations.updatedAt,
-    reservationId: schema.messagingConversations.reservationId,
-    contactDisplayName: schema.messagingContacts.displayName,
-    contactPhone: schema.messagingContacts.phone,
-    contactEmail: schema.messagingContacts.email,
-  };
-
-  const queryBuilder = db
-    .select(selection)
-    .from(schema.messagingConversations)
-    .leftJoin(schema.messagingContacts, eq(schema.messagingConversations.contactId, schema.messagingContacts.id));
-
-  const fetchLimit = operationalStatus ? Math.max(limit * 4, 100) : limit;
-  const rows = clauses.length
-    ? await queryBuilder.where(and(...clauses)).orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt)).limit(fetchLimit)
-    : await queryBuilder.orderBy(desc(schema.messagingConversations.lastMessageAt), desc(schema.messagingConversations.updatedAt)).limit(fetchLimit);
-
-  const conversationIds = rows.map(row => row.id).filter(Boolean);
-  const deliveryRows = conversationIds.length
-    ? await db
-        .select({
-          conversationId: schema.messagingMessages.conversationId,
-          status: schema.messagingMessages.status,
-        })
-        .from(schema.messagingMessages)
-        .where(
-          and(
-            inArray(schema.messagingMessages.conversationId, conversationIds),
-            eq(schema.messagingMessages.direction, "outbound"),
-            inArray(schema.messagingMessages.status, ["failed", "queued"])
-          )
-        )
-    : [];
-  const failedConversationIds = new Set(deliveryRows.filter(row => row.status === "failed").map(row => row.conversationId));
-  const queuedConversationIds = new Set(deliveryRows.filter(row => row.status === "queued").map(row => row.conversationId));
-
-  const enrichedRows = rows.map(row => {
-    const lastIncomingAt = toIsoTimestamp(row.lastIncomingAt);
-    const lastOutgoingAt = toIsoTimestamp(row.lastOutgoingAt);
-    return {
-      ...row,
-      hasUnreadInbound: Boolean(lastIncomingAt && (!lastOutgoingAt || lastIncomingAt > lastOutgoingAt)),
-      hasFailedOutbound: failedConversationIds.has(row.id),
-      hasQueuedOutbound: queuedConversationIds.has(row.id),
-    };
-  });
-
-  const filteredRows = operationalStatus === "unread"
-    ? enrichedRows.filter(row => row.hasUnreadInbound)
-    : operationalStatus === "delivery_failed"
-      ? enrichedRows.filter(row => row.hasFailedOutbound)
-      : operationalStatus === "delivery_queued"
-        ? enrichedRows.filter(row => row.hasQueuedOutbound)
-        : enrichedRows;
-
-  return filteredRows.slice(0, limit);
-}
-
 export async function listMessagingAlerts(limit = 20) {
   return db.select().from(schema.messagingAlerts).orderBy(desc(schema.messagingAlerts.createdAt)).limit(limit);
 }
@@ -3345,21 +2360,6 @@ export async function listManagerDocuments(limit = 20) {
 
 export async function listManagerContacts(limit = 20) {
   return db.select().from(schema.managerContacts).orderBy(desc(schema.managerContacts.updatedAt)).limit(limit);
-}
-
-export async function getConversationBundle(conversationId: string) {
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (!conversation) return null;
-
-  const contactRows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.id, conversation.contactId)).limit(1);
-  const contact = contactRows[0] ?? null;
-  const identities = await db.select().from(schema.messagingChannelIdentities).where(eq(schema.messagingChannelIdentities.contactId, conversation.contactId)).orderBy(desc(schema.messagingChannelIdentities.updatedAt));
-  const preferences = await db.select().from(schema.messagingPreferences).where(eq(schema.messagingPreferences.contactId, conversation.contactId)).orderBy(desc(schema.messagingPreferences.updatedAt));
-  const messages = await db.select().from(schema.messagingMessages).where(eq(schema.messagingMessages.conversationId, conversation.id)).orderBy(schema.messagingMessages.createdAt);
-  const alerts = await db.select().from(schema.messagingAlerts).where(eq(schema.messagingAlerts.conversationId, conversation.id)).orderBy(desc(schema.messagingAlerts.createdAt));
-
-  return { conversation, contact, identities, preferences, messages, alerts };
 }
 
 export async function ingestPublicMessage(input: PublicMessageInput) {
@@ -3410,31 +2410,12 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
   const contact = await ensureCustomerAndContact(normalizedInput);
   const conversation = await findOrCreateConversation(contact.id, normalizedInput.channelCode);
   const publicSessionId = getPublicSessionId(normalizedInput.metadata ?? null);
-  const instagramConversationMetadata =
-    normalizedInput.channelCode === "instagram" && normalizedInput.metadata ? normalizedInput.metadata : null;
-  const instagramConversationInstanceKey =
-    typeof instagramConversationMetadata?.instagramInstanceKey === "string" ? instagramConversationMetadata.instagramInstanceKey.trim() : "";
-  const instagramConversationHouseKey =
-    typeof instagramConversationMetadata?.instagramHouseKey === "string" ? instagramConversationMetadata.instagramHouseKey.trim() : "";
-  const instagramConversationBusinessAccountId =
-    typeof instagramConversationMetadata?.instagramBusinessAccountId === "string" ? instagramConversationMetadata.instagramBusinessAccountId.trim() : "";
-  const instagramConversationSenderId =
-    typeof instagramConversationMetadata?.instagramSenderId === "string" ? instagramConversationMetadata.instagramSenderId.trim() : "";
-  const instagramConversationSenderUsername =
-    typeof instagramConversationMetadata?.instagramSenderUsername === "string" ? instagramConversationMetadata.instagramSenderUsername.trim() : "";
-  const instagramConversationRecipientId =
-    typeof instagramConversationMetadata?.instagramRecipientId === "string" ? instagramConversationMetadata.instagramRecipientId.trim() : "";
-  const conversationMetadataPatch: Record<string, unknown> = {
-    publicChannelCode: normalizedInput.channelCode,
-    publicExternalId: normalizedInput.externalId,
-  };
-  if (publicSessionId) conversationMetadataPatch.publicSessionId = publicSessionId;
-  if (instagramConversationInstanceKey) conversationMetadataPatch.instagramInstanceKey = instagramConversationInstanceKey;
-  if (instagramConversationHouseKey) conversationMetadataPatch.instagramHouseKey = instagramConversationHouseKey;
-  if (instagramConversationBusinessAccountId) conversationMetadataPatch.instagramBusinessAccountId = instagramConversationBusinessAccountId;
-  if (instagramConversationSenderId) conversationMetadataPatch.instagramSenderId = instagramConversationSenderId;
-  if (instagramConversationSenderUsername) conversationMetadataPatch.instagramSenderUsername = instagramConversationSenderUsername;
-  if (instagramConversationRecipientId) conversationMetadataPatch.instagramRecipientId = instagramConversationRecipientId;
+  const conversationMetadataPatch = buildPublicConversationMetadataPatch({
+    channelCode: normalizedInput.channelCode,
+    externalId: normalizedInput.externalId,
+    metadata: normalizedInput.metadata ?? null,
+    publicSessionId,
+  });
   if (Object.keys(conversationMetadataPatch).length) {
     await mergeConversationMetadata(conversation.id, conversationMetadataPatch);
     conversation.metadata = {
@@ -3582,50 +2563,14 @@ export async function recordPublicOutboundMessage(input: {
         content: input.content,
         payload: input.payload ?? null,
       });
-  const payload = {
-    ...(input.payload ?? {}),
-    channelCode: delivery.conversation.channelCode,
-    deliveryState: transport.deliveryState,
-    deliveryProvider: transport.deliveryProvider,
-    deliveryReason: transport.deliveryReason,
-    deliveryAck: transport.transportAck,
-    deliveryProviderError: transport.providerError,
-    deliveryRetryCount: 0,
-    ...buildRetryBackoffMetadata({
-      deliveryState: transport.deliveryState,
-      deliveryReason: transport.deliveryReason,
-      retryCount: 1,
-      now: new Date(),
-    }),
-  };
-
-  const message = await appendMessage({
+  return persistPublicOutboundMessage({
     conversationId: input.conversationId,
-    direction: "outbound",
-    role: "restaurant",
     content: input.content,
-    payload,
+    payload: input.payload ?? null,
     externalMessageId,
-    status: transport.deliveryState,
-    realtimeSource: "central",
-    publicSessionId: delivery.publicSessionId,
+    delivery: delivery as MessageDeliveryContext,
+    transport,
   });
-
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, input.conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (conversation) {
-    await emitDeliveryChangedEvent({
-      conversationId: conversation.id,
-      contactId: conversation.contactId,
-      channelCode: conversation.channelCode as PublicChannelCode,
-      messageId: message.id,
-      deliveryState: transport.deliveryState,
-      deliveryProvider: transport.deliveryProvider,
-      deliveryReason: transport.deliveryReason,
-      publicSessionId: getPublicSessionId(conversation.metadata ?? null),
-    });
-  }
-  return message;
 }
 
 export async function sendPublicOutboundMessage(input: {
@@ -3685,30 +2630,12 @@ export async function sendPublicOutboundMessage(input: {
   });
   const conversation = await findOrCreateConversation(contact.id, channelCode);
   const publicSessionId = getPublicSessionId(input.metadata ?? null);
-  const instagramConversationMetadata = channelCode === "instagram" && input.metadata ? input.metadata : null;
-  const instagramConversationInstanceKey =
-    typeof instagramConversationMetadata?.instagramInstanceKey === "string" ? instagramConversationMetadata.instagramInstanceKey.trim() : "";
-  const instagramConversationHouseKey =
-    typeof instagramConversationMetadata?.instagramHouseKey === "string" ? instagramConversationMetadata.instagramHouseKey.trim() : "";
-  const instagramConversationBusinessAccountId =
-    typeof instagramConversationMetadata?.instagramBusinessAccountId === "string" ? instagramConversationMetadata.instagramBusinessAccountId.trim() : "";
-  const instagramConversationSenderId =
-    typeof instagramConversationMetadata?.instagramSenderId === "string" ? instagramConversationMetadata.instagramSenderId.trim() : "";
-  const instagramConversationSenderUsername =
-    typeof instagramConversationMetadata?.instagramSenderUsername === "string" ? instagramConversationMetadata.instagramSenderUsername.trim() : "";
-  const instagramConversationRecipientId =
-    typeof instagramConversationMetadata?.instagramRecipientId === "string" ? instagramConversationMetadata.instagramRecipientId.trim() : "";
-  const conversationMetadataPatch: Record<string, unknown> = {
-    publicChannelCode: channelCode,
-    publicExternalId: resolvedExternalId,
-  };
-  if (publicSessionId) conversationMetadataPatch.publicSessionId = publicSessionId;
-  if (instagramConversationInstanceKey) conversationMetadataPatch.instagramInstanceKey = instagramConversationInstanceKey;
-  if (instagramConversationHouseKey) conversationMetadataPatch.instagramHouseKey = instagramConversationHouseKey;
-  if (instagramConversationBusinessAccountId) conversationMetadataPatch.instagramBusinessAccountId = instagramConversationBusinessAccountId;
-  if (instagramConversationSenderId) conversationMetadataPatch.instagramSenderId = instagramConversationSenderId;
-  if (instagramConversationSenderUsername) conversationMetadataPatch.instagramSenderUsername = instagramConversationSenderUsername;
-  if (instagramConversationRecipientId) conversationMetadataPatch.instagramRecipientId = instagramConversationRecipientId;
+  const conversationMetadataPatch = buildPublicConversationMetadataPatch({
+    channelCode,
+    externalId: resolvedExternalId,
+    metadata: input.metadata ?? null,
+    publicSessionId,
+  });
   if (Object.keys(conversationMetadataPatch).length) {
     await mergeConversationMetadata(conversation.id, conversationMetadataPatch);
     conversation.metadata = {
@@ -3740,26 +2667,13 @@ export async function sendPublicOutboundMessage(input: {
 export async function retryPublicOutboundMessage(input: { messageId: string }) {
   const existing = await loadMessageById(input.messageId);
   if (!existing) throw new Error("message_not_found");
-  if (existing.direction !== "outbound" || existing.role !== "restaurant") {
-    throw new Error("message_not_retryable");
-  }
-  if (!isRetryableOutboundStatus(existing.status)) {
-    throw new Error("message_not_retryable");
-  }
-
-  const existingPayload = existing.payload as Record<string, unknown> | null;
-  const retryCount = readDeliveryRetryCount(existingPayload);
-  if (retryCount >= OUTBOUND_RETRY_MAX_ATTEMPTS) {
+  const retryState = getOutboundMessageRetryState(existing);
+  if (retryState.retryCount >= retryState.maxAttempts) {
     throw new Error("message_retry_limit_reached");
   }
 
-  const nextAvailableAtRaw = existingPayload?.deliveryRetryNextAvailableAt;
-  const nextAvailableAt =
-    typeof nextAvailableAtRaw === "string" && nextAvailableAtRaw.trim()
-      ? new Date(nextAvailableAtRaw)
-      : null;
   const now = new Date();
-  if (nextAvailableAt && !Number.isNaN(nextAvailableAt.getTime()) && nextAvailableAt.getTime() > now.getTime()) {
+  if (retryState.nextAvailableAt && !Number.isNaN(retryState.nextAvailableAt.getTime()) && retryState.nextAvailableAt.getTime() > now.getTime()) {
     throw new Error("message_retry_backoff_active");
   }
 
@@ -3776,53 +2690,11 @@ export async function retryPublicOutboundMessage(input: { messageId: string }) {
     content: existing.content,
     payload: stripDeliveryMetadata(existing.payload) ?? null,
   });
-
-  const payload = {
-    ...(stripDeliveryMetadata(existing.payload) ?? {}),
-    channelCode: delivery.conversation.channelCode,
-    deliveryState: transport.deliveryState,
-    deliveryProvider: transport.deliveryProvider,
-    deliveryReason: transport.deliveryReason,
-    deliveryAck: transport.transportAck,
-    deliveryProviderError: transport.providerError,
-    deliveryRetriedAt: now.toISOString(),
-    deliveryRetryCount: retryCount + 1,
-    retryOfMessageId: existing.id,
-    ...buildRetryBackoffMetadata({
-      deliveryState: transport.deliveryState,
-      deliveryReason: transport.deliveryReason,
-      retryCount: retryCount + 1,
-      now,
-    }),
-  };
-
-  await db
-    .update(schema.messagingMessages)
-    .set({
-      status: transport.deliveryState,
-      payload,
-    })
-    .where(eq(schema.messagingMessages.id, existing.id));
-
-  const updated = await loadMessageById(existing.id);
-  if (!updated) throw new Error("message_not_found");
-
-  const conversationRows = await db.select().from(schema.messagingConversations).where(eq(schema.messagingConversations.id, updated.conversationId)).limit(1);
-  const conversation = conversationRows[0] ?? null;
-  if (conversation) {
-    await emitDeliveryChangedEvent({
-      conversationId: conversation.id,
-      contactId: conversation.contactId,
-      channelCode: conversation.channelCode as PublicChannelCode,
-      messageId: updated.id,
-      deliveryState: transport.deliveryState,
-      deliveryProvider: transport.deliveryProvider,
-      deliveryReason: transport.deliveryReason,
-      publicSessionId: getPublicSessionId(conversation.metadata ?? null),
-    });
-  }
-
-  return updated;
+  return persistRetryPublicOutboundMessage({
+    existing,
+    delivery: delivery as MessageDeliveryContext,
+    transport,
+  });
 }
 
 export async function createTelegramTask(input: ManagerTaskInput) {
