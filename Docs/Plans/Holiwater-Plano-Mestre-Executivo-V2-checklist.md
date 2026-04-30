@@ -36,7 +36,7 @@
 - [x] Docs saved
 - [x] Memory saved
 - [x] Memory JSON saved
-- [ ] PR opened or updated
+- [x] PR opened or updated
 
 ## Stop point
 
