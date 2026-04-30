@@ -1109,6 +1109,48 @@ Provar que regras de horario, abertura/fechamento, duracao, bloqueio por unidade
 
 Bloqueia se o calculo de horario/capacidade mudar comportamento, se alguma regra inventariada sumir, se as fachadas perderem compatibilidade ou se a fase tentar avancar para check-in/cancel sem validar a fronteira de rules/capacity.
 
+#### Fase 6.3 - check-in/cancel/return-to-queue
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Extrair check-in, cancelamento e retorno para fila para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/checkIn.ts`, `server/modules/reservations/cancel.ts` e `server/modules/reservations/returnToQueue.ts` passam a concentrar os fluxos de status, mesa, waitlist e retorno para fila, enquanto `server/modules/reservations/routes.ts` apenas orquestra a resposta HTTP.
+
+##### Como testar
+
+Rodar os testes de check-in, cancelamento, retorno para fila, waitlist, mesas, customers e messaging que toquem esses fluxos.
+
+##### Como validar
+
+Confirmar que os códigos de erro, payloads e estados de reserva continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.3 extraiu check-in, cancelamento e retorno para fila para modulos dedicados, mantendo a compatibilidade com mesas, fila, customers e messaging.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/modules/reservations/routes.ts` mais fino, check-in/cancel/return-to-queue preservados e contratos/payloads iguais.
+
+##### Relatorio de Paridade do Inventario
+
+Provar preservacao de check-in, cancelar reserva, apagar reserva, retornar para fila, estados atuais, vinculo com mesa, vinculo com cliente, compatibilidade com fila, mesas e atendimento/messaging.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se algum estado de reserva mudar, se o retorno para fila perder compatibilidade, se o cancelamento/check-in ficar diferente ou se a fase tentar avancar para a proxima extracao sem validar essas fronteiras.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch

@@ -14,6 +14,12 @@ Phase 6.2:
 - rules
 - capacity
 
+Phase 6.3:
+
+- checkIn
+- cancel
+- returnToQueue
+
 Legacy check-in/return-to-queue/cancel flow remains in `server/reservations/*` for later slices.
 
 Annexes covered:

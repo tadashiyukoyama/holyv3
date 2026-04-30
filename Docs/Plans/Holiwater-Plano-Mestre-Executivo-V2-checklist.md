@@ -225,6 +225,18 @@
 - [x] Stop after Phase 6.2
 - [x] Do not advance to Phase 6.3 without Architect approval
 
+### Phase 6.3 - Check-in, cancel and return-to-queue
+
+- [x] `server/modules/reservations/checkIn.ts` created
+- [x] `server/modules/reservations/cancel.ts` created
+- [x] `server/modules/reservations/returnToQueue.ts` created
+- [x] `server/modules/reservations/routes.ts` now delegates check-in, cancel and return-to-queue
+- [x] `server/reservations/rules.ts` still acts as a compatibility facade for remaining legacy imports
+- [x] Phase 6.3 validations executed
+
+- [x] Stop after Phase 6.3
+- [x] Do not advance to Phase 6.4 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
