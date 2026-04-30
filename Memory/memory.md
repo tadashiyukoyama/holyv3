@@ -243,7 +243,10 @@ The public-site login/realtime bridge was corrected in the workspace so browser-
 - Phase 3.5 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` boundaries extracted and `server/messaging/service.ts` trimmed further.
 - Phase 3.5 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
 - PR #21 now also carries the handoff and preferences extraction bundle.
-- Later messaging slices stay pending until the controlled PR sequence advances them.
+- Phase 3.6 completed on `refactor/messaging-service-decomposition` with the `server/modules/messaging/public-chat/` and `server/modules/messaging/replies/` boundaries extracted, while the remaining public-chat orchestration stayed in `server/messaging/service.ts` as intentional facade residue.
+- Phase 3.6 validations passed locally with `npm.cmd run check`, `npm.cmd test` and `npm.cmd run build`.
+- PR #21 now also carries the public-chat and replies extraction bundle plus the final phase 3 closure report.
+- Phase 3 is closed; later messaging slices remain blocked until the Architect explicitly authorizes a new phase.
 - Settings loading for messaging was extracted into `server/messaging/settings.ts` and manager notifications now live in `server/messaging/managerNotifications.ts`.
 - The messaging startup path now flushes the manager-notification outbox after channel sync so queued items also retry on boot.
 - Shared conversation helpers, manager records, manager alerts, service context and service case handling were extracted into dedicated modules to keep `service.ts` thinner.

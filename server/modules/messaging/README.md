@@ -3,7 +3,8 @@
 This folder contains the incremental decomposition of `server/messaging/service.ts`.
 
 Phase 3.1 introduces the shared `core/` slice first.
-The remaining slices stay as planned boundaries for later PRs:
+Phase 3.6 now adds `public-chat/` and `replies/` as extracted boundaries.
+The remaining slice in this folder stays as a planned boundary for later PRs:
 
 - `conversations/`
 - `contacts/`
@@ -11,6 +12,3 @@ The remaining slices stay as planned boundaries for later PRs:
 - `handoff/`
 - `preferences/`
 - `service-sectors/`
-- `public-chat/`
-- `replies/`
-

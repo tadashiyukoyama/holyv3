@@ -69,9 +69,15 @@
 - [x] `server/messaging/service.ts` now imports the handoff and preferences facades
 - [x] Phase 3.5 validations executed
 
-### Remaining slices
+### Phase 3.6 - Public chat, replies and facade closure
 
-- [ ] public chat and replies only if safe
+- [x] `server/modules/messaging/public-chat/` scaffold created
+- [x] `server/modules/messaging/replies/` scaffold created
+- [x] Public-chat metadata/session normalization moved out of `server/messaging/service.ts`
+- [x] Reply helpers and public intent mapping moved out of `server/messaging/service.ts`
+- [x] Remaining public-chat orchestration kept in the facade and documented
+- [x] `server/messaging/service.ts` now imports the public-chat and replies facades
+- [x] Phase 3.6 validations executed
 
 ## Stop point
 

@@ -6,9 +6,8 @@ import { analyzePublicMessage, isLikelyUnconfirmedOperationalQuestion, type Publ
 import { buildClosedConversationMetadata, buildConversationDialogState, extractConversationDialogState, mapPublicIntentToConversationIntentKey, mergeConversationDialogState, upsertConversationIntentState, type ConversationDialogState, type ConversationIntentKey } from "./conversationState";
 import { buildConversationDecisionAudit, logConversationDecision } from "./conversationAudit";
 import { getBirthdayCoupon, summarizeCouponPolicy, type PublicCoupon } from "./replyGeneration";
-import { buildBreweryBeerReply, buildPublicAssistantKnowledgeBlock, type AssistantEventSummary } from "./assistantKnowledge";
+import { buildPublicAssistantKnowledgeBlock } from "./assistantKnowledge";
 import { buildPublicConversationPlan } from "./publicConversationOrchestrator";
-import type { PublicReplyRouteTag } from "./publicReplyRouting";
 import { extractReservationBridgeContext, parseReservationBridgeContext } from "./reservationBridgeContext";
 import {
   appendHistoryEntry,
@@ -29,7 +28,7 @@ import { buildPremiumUnknownInfoFallbackReply } from "./fallbackReplies";
 import { maybeHandleCareerConversation } from "./careerConversation";
 import { maybeHandleReservationConversation } from "./reservationConversation";
 import { maybeHandleServiceSectorConversation } from "./serviceSectorConversation";
-import { buildPublicGeneralHelpReply, buildPublicInformationReply, type PublicInformationIntent } from "./publicResponseTools";
+import { buildPublicGeneralHelpReply } from "./publicResponseTools";
 import { shouldRotateConversationSession } from "./conversationLifecycle";
 import { buildTelegramManagerAlertText, flushTelegramManagerNotificationOutbox } from "./managerNotifications";
 import { getSettingsMap } from "./settings";
@@ -116,6 +115,15 @@ import {
   shouldAutoReleaseHumanHandoff,
   shouldBypassHumanHandoffForMessage,
 } from "../modules/messaging/handoff";
+import {
+  buildPublicConversationMetadataPatch,
+  normalizeServiceSectorFromMetadata,
+} from "../modules/messaging/public-chat";
+import {
+  buildCompoundInformationLead,
+  buildPublicQuickReplies,
+  mapAnalysisIntentToComposerIntent,
+} from "../modules/messaging/replies";
 import type { MessageDeliveryContext } from "../modules/messaging/messages";
 import type {
   ContactPreferences,
@@ -159,6 +167,7 @@ export {
   shouldAutoReleaseHumanHandoff,
   shouldBypassHumanHandoffForMessage,
 } from "../modules/messaging/handoff";
+export { buildCompoundInformationLead };
 
 export {
   buildReservationHouseSelectionPrompt,
@@ -368,108 +377,6 @@ export function isReservationDraftExpired(draft: Pick<ReservationDraftState, "up
   return now.getTime() - updatedAt.getTime() > RESERVATION_DRAFT_TTL_MS;
 }
 
-function buildPublicQuickReplies(input: {
-  channelCode: PublicChannelCode;
-  intent: string | null;
-  routeTag: PublicReplyRouteTag | null;
-  conversationStatus?: string | null;
-  handoffRequested?: boolean;
-  responseText?: string | null;
-  language?: "pt" | "en";
-}) {
-  if (input.channelCode !== "whatsapp" && input.channelCode !== "site_chat") return null;
-  const language = input.language ?? "pt";
-  if (input.handoffRequested || input.conversationStatus === "needs_human") {
-    return [{ id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" }];
-  }
-
-  const text = normalizeFlowText(input.responseText ?? "");
-  const confirmationPending =
-    text.includes("posso confirmar a reserva") ||
-    text.includes("voce confirma a reserva") ||
-    text.includes("você confirma a reserva") ||
-    text.includes("can i confirm the reservation") ||
-    text.includes("reply yes to confirm");
-
-  const suggestions = confirmationPending
-    ? [
-        { id: "reservation_confirm_yes", title: language === "en" ? "Yes, confirm" : "Sim, confirmar" },
-        { id: "reservation_confirm_edit", title: language === "en" ? "I want to edit" : "Quero ajustar" },
-        { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-      ]
-    : input.intent === "reservation"
-      ? [
-          { id: "reservation_continue", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-          { id: "show_hours", title: language === "en" ? "See hours" : "Ver horarios" },
-          { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-        ]
-      : input.intent === "menu" || input.routeTag === "information"
-        ? [
-            { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-            { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-            { id: "show_location", title: language === "en" ? "Where is it" : "Onde fica" },
-          ]
-        : input.intent === "location" || input.routeTag === "location"
-          ? [
-              { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-              { id: "show_hours", title: language === "en" ? "See hours" : "Ver horarios" },
-              { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-            ]
-          : input.intent === "hours"
-            ? [
-                { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                { id: "show_location", title: language === "en" ? "Where is it" : "Onde fica" },
-              ]
-            : input.intent === "events"
-              ? [
-                  { id: "show_events", title: language === "en" ? "See events" : "Ver eventos" },
-                  { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                  { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                ]
-              : [
-                  { id: "show_menu", title: language === "en" ? "See menu" : "Ver cardapio" },
-                  { id: "reservation_start", title: language === "en" ? "I want to reserve" : "Quero reservar" },
-                  { id: "close_conversation", title: language === "en" ? "Close" : "Encerrar" },
-                ];
-
-  return suggestions.slice(0, 3);
-}
-
-export function buildCompoundInformationLead(input: {
-  message: string;
-  primaryIntent?: string | null;
-  houseKey: HouseKey | null;
-  events: AssistantEventSummary[];
-  language?: "pt" | "en";
-}) {
-  const normalized = normalizeFlowText(input.message);
-  const isReservationPrimary = input.primaryIntent === "reservation" || /\b(reserva|reservar|mesa)\b/.test(normalized);
-  if (!isReservationPrimary) return null;
-
-  if (/\b(cerveja|cervejas|chopp|chope|rotulo|rotulos|ipa|lager|pilsen|stout)\b/.test(normalized)) {
-    return buildBreweryBeerReply();
-  }
-
-  const informationIntent: PublicInformationIntent | null =
-    /\b(cardapio|cardápio|menu|prato|comida|bebida|drinks?)\b/.test(normalized)
-      ? "menu"
-      : /\b(horario|horarios|horário|horários|abre|fecha|funcionamento)\b/.test(normalized)
-        ? "hours"
-        : /\b(onde fica|endereco|endereço|localizacao|localização|mapa|rota)\b/.test(normalized)
-          ? "location"
-          : /\b(evento|eventos|show|agenda)\b/.test(normalized)
-            ? "events"
-            : null;
-
-  if (!informationIntent) return null;
-  return buildPublicInformationReply({
-    intent: informationIntent,
-    houseKey: input.houseKey,
-    events: input.events,
-    language: input.language ?? "pt",
-  });
-}
 
 export function buildPausedReservationDraft(draft: ReservationDraftState, nowIso: string) {
   return {
@@ -735,26 +642,6 @@ function buildNameFirstPrompt(contactName: string, language: "pt" | "en" = "pt")
   return language === "en"
     ? `Perfect, ${contactName}! Which house do you prefer: Jundiaí or São Caetano do Sul?`
     : `Perfeito, ${contactName}! Qual unidade voce prefere: Jundiai ou Sao Caetano do Sul?`;
-}
-
-function mapAnalysisIntentToComposerIntent(intent: PublicAssistantAnalysis["intent"]): PublicMessageInput["intent"] {
-  switch (intent) {
-    case "menu":
-      return "faq";
-    case "events":
-      return "event";
-    case "hours":
-      return "hours";
-    case "location":
-      return "location";
-    case "reservation":
-      return "reservation";
-    case "human_handoff":
-    case "faq":
-    case "other":
-    default:
-      return "other";
-  }
 }
 
 export function isReservationSignal(message: string) {
@@ -1671,15 +1558,6 @@ async function maybeHandleReservationCancellation(params: {
   } as const;
 }
 
-function normalizeServiceSectorFromMetadata(metadata?: Record<string, unknown> | null): PublicServiceSector | null {
-  const candidate = metadata?.serviceSector;
-  if (typeof candidate !== "string") return null;
-  if (candidate === "reservation" || candidate === "complaint" || candidate === "suggestion" || candidate === "financial" || candidate === "purchases" || candidate === "commercial" || candidate === "human" || candidate === "general") {
-    return candidate;
-  }
-  return null;
-}
-
 async function buildReplyForPublicMessage(
   input: PublicMessageInput,
   context: Awaited<ReturnType<typeof loadContactContext>>,
@@ -2532,31 +2410,12 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
   const contact = await ensureCustomerAndContact(normalizedInput);
   const conversation = await findOrCreateConversation(contact.id, normalizedInput.channelCode);
   const publicSessionId = getPublicSessionId(normalizedInput.metadata ?? null);
-  const instagramConversationMetadata =
-    normalizedInput.channelCode === "instagram" && normalizedInput.metadata ? normalizedInput.metadata : null;
-  const instagramConversationInstanceKey =
-    typeof instagramConversationMetadata?.instagramInstanceKey === "string" ? instagramConversationMetadata.instagramInstanceKey.trim() : "";
-  const instagramConversationHouseKey =
-    typeof instagramConversationMetadata?.instagramHouseKey === "string" ? instagramConversationMetadata.instagramHouseKey.trim() : "";
-  const instagramConversationBusinessAccountId =
-    typeof instagramConversationMetadata?.instagramBusinessAccountId === "string" ? instagramConversationMetadata.instagramBusinessAccountId.trim() : "";
-  const instagramConversationSenderId =
-    typeof instagramConversationMetadata?.instagramSenderId === "string" ? instagramConversationMetadata.instagramSenderId.trim() : "";
-  const instagramConversationSenderUsername =
-    typeof instagramConversationMetadata?.instagramSenderUsername === "string" ? instagramConversationMetadata.instagramSenderUsername.trim() : "";
-  const instagramConversationRecipientId =
-    typeof instagramConversationMetadata?.instagramRecipientId === "string" ? instagramConversationMetadata.instagramRecipientId.trim() : "";
-  const conversationMetadataPatch: Record<string, unknown> = {
-    publicChannelCode: normalizedInput.channelCode,
-    publicExternalId: normalizedInput.externalId,
-  };
-  if (publicSessionId) conversationMetadataPatch.publicSessionId = publicSessionId;
-  if (instagramConversationInstanceKey) conversationMetadataPatch.instagramInstanceKey = instagramConversationInstanceKey;
-  if (instagramConversationHouseKey) conversationMetadataPatch.instagramHouseKey = instagramConversationHouseKey;
-  if (instagramConversationBusinessAccountId) conversationMetadataPatch.instagramBusinessAccountId = instagramConversationBusinessAccountId;
-  if (instagramConversationSenderId) conversationMetadataPatch.instagramSenderId = instagramConversationSenderId;
-  if (instagramConversationSenderUsername) conversationMetadataPatch.instagramSenderUsername = instagramConversationSenderUsername;
-  if (instagramConversationRecipientId) conversationMetadataPatch.instagramRecipientId = instagramConversationRecipientId;
+  const conversationMetadataPatch = buildPublicConversationMetadataPatch({
+    channelCode: normalizedInput.channelCode,
+    externalId: normalizedInput.externalId,
+    metadata: normalizedInput.metadata ?? null,
+    publicSessionId,
+  });
   if (Object.keys(conversationMetadataPatch).length) {
     await mergeConversationMetadata(conversation.id, conversationMetadataPatch);
     conversation.metadata = {
@@ -2771,30 +2630,12 @@ export async function sendPublicOutboundMessage(input: {
   });
   const conversation = await findOrCreateConversation(contact.id, channelCode);
   const publicSessionId = getPublicSessionId(input.metadata ?? null);
-  const instagramConversationMetadata = channelCode === "instagram" && input.metadata ? input.metadata : null;
-  const instagramConversationInstanceKey =
-    typeof instagramConversationMetadata?.instagramInstanceKey === "string" ? instagramConversationMetadata.instagramInstanceKey.trim() : "";
-  const instagramConversationHouseKey =
-    typeof instagramConversationMetadata?.instagramHouseKey === "string" ? instagramConversationMetadata.instagramHouseKey.trim() : "";
-  const instagramConversationBusinessAccountId =
-    typeof instagramConversationMetadata?.instagramBusinessAccountId === "string" ? instagramConversationMetadata.instagramBusinessAccountId.trim() : "";
-  const instagramConversationSenderId =
-    typeof instagramConversationMetadata?.instagramSenderId === "string" ? instagramConversationMetadata.instagramSenderId.trim() : "";
-  const instagramConversationSenderUsername =
-    typeof instagramConversationMetadata?.instagramSenderUsername === "string" ? instagramConversationMetadata.instagramSenderUsername.trim() : "";
-  const instagramConversationRecipientId =
-    typeof instagramConversationMetadata?.instagramRecipientId === "string" ? instagramConversationMetadata.instagramRecipientId.trim() : "";
-  const conversationMetadataPatch: Record<string, unknown> = {
-    publicChannelCode: channelCode,
-    publicExternalId: resolvedExternalId,
-  };
-  if (publicSessionId) conversationMetadataPatch.publicSessionId = publicSessionId;
-  if (instagramConversationInstanceKey) conversationMetadataPatch.instagramInstanceKey = instagramConversationInstanceKey;
-  if (instagramConversationHouseKey) conversationMetadataPatch.instagramHouseKey = instagramConversationHouseKey;
-  if (instagramConversationBusinessAccountId) conversationMetadataPatch.instagramBusinessAccountId = instagramConversationBusinessAccountId;
-  if (instagramConversationSenderId) conversationMetadataPatch.instagramSenderId = instagramConversationSenderId;
-  if (instagramConversationSenderUsername) conversationMetadataPatch.instagramSenderUsername = instagramConversationSenderUsername;
-  if (instagramConversationRecipientId) conversationMetadataPatch.instagramRecipientId = instagramConversationRecipientId;
+  const conversationMetadataPatch = buildPublicConversationMetadataPatch({
+    channelCode,
+    externalId: resolvedExternalId,
+    metadata: input.metadata ?? null,
+    publicSessionId,
+  });
   if (Object.keys(conversationMetadataPatch).length) {
     await mergeConversationMetadata(conversation.id, conversationMetadataPatch);
     conversation.metadata = {

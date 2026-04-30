@@ -7,20 +7,23 @@
 - Phase 3.3 is complete on the same branch with `server/modules/messaging/conversations/` extracted.
 - Phase 3.4 is complete on the same branch with `server/modules/messaging/messages/` extracted.
 - Phase 3.5 is complete on the same branch with `server/modules/messaging/handoff/` and `server/modules/messaging/preferences/` extracted.
+- Phase 3.6 is complete on the same branch with `server/modules/messaging/public-chat/` and `server/modules/messaging/replies/` extracted.
 - Shared messaging contracts and types now live in `server/modules/messaging/core/`.
 - Shared contacts and identity resolution now live in `server/modules/messaging/contacts/`.
 - Shared conversation list, detail, bundle and status logic now live in `server/modules/messaging/conversations/`.
 - Shared message persistence, dedupe and delivery-status logic now live in `server/modules/messaging/messages/`.
 - Shared handoff/status rules now live in `server/modules/messaging/handoff/`.
 - Shared preference memory and draft cleanup now live in `server/modules/messaging/preferences/`.
-- `server/messaging/service.ts` now acts as a thinner facade over core, contacts, conversations, messages, handoff and preferences.
-- Remaining slices on the approved branch are public chat and replies, only if safe.
+- Shared public-chat metadata/session normalization now lives in `server/modules/messaging/public-chat/`.
+- Shared quick replies, compound public leads and public intent mapping now live in `server/modules/messaging/replies/`.
+- `server/messaging/service.ts` now acts as a thinner facade over core, contacts, conversations, messages, handoff, preferences, public-chat and replies.
+- The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
 
 ## Priority list
 
 | File | Current responsibility | Target home | Extraction order | Validation | Risk | Reduced when |
 | --- | --- | --- | --- | --- | --- | --- |
-| `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts/identities 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade or disappears |
+| `server/messaging/service.ts` | Central public messaging orchestration, inbox policy, conversation handling and legacy reply flow | `server/modules/messaging/*` | 1) core/types/contracts 2) contacts/identities 3) conversations 4) messages 5) handoff 6) preferences 7) service-sectors 8) public-chat 9) replies | Repo check/test/build plus messaging regression smoke | High | The file becomes a thin facade with only justified orchestration residue |
 | `server/messaging/telegramAssistant.ts` | Executive Telegram assistant, alerts, approvals, media relay and manager flows | `server/modules/channels/telegram-manager/*` | 1) assistant 2) approvals 3) alerts 4) tasks 5) documents 6) media 7) reports 8) webhook 9) formatting | Repo check/test/build plus Telegram regression smoke | High | Manager Telegram behavior moves into dedicated submodules |
 | `client/src/pages/Configuracoes.tsx` | All settings UI, channel diagnostics and secret masking | `client/src/features/settings/*` | 1) shell 2) cards 3) diagnostics 4) channel sections 5) secret redaction | Repo check/test/build plus settings UI smoke | Medium | Page becomes a thin composition layer |
 | `client/src/pages/WhatsApp.tsx` | WhatsApp operational panel, status, send-test and diagnostics | `client/src/features/channels/whatsapp/*` | 1) status card 2) send-test 3) diagnostics 4) outbound hooks | Repo check/test/build plus WhatsApp smoke | Medium | The page only assembles feature cards |
