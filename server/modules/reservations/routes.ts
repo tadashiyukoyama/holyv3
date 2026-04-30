@@ -1,0 +1,269 @@
+import { Router } from "express";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { requirePermission } from "../../auth/permissions";
+import { db, schema } from "../../db";
+import { getTableAvailability } from "./capacity";
+import {
+  notifyReservationUpdatedCapacityWarning,
+  notifyReservationUpdatedLargeReservation,
+} from "./alerts";
+import { cancelReservation } from "./cancel";
+import { checkInReservation } from "./checkIn";
+import {
+  isReservationEndingWithinOperatingHours,
+  isWithinOperatingHours,
+  loadReservationEffectiveMinutes,
+  loadReservationOperatingHours,
+  ReservationSlotBusyError,
+  upsertReservationCustomer,
+  withReservationDayLock,
+} from "./rules";
+import { returnReservationToQueue } from "./returnToQueue";
+import {
+  ReservationCreateInputSchema,
+  ReservationRouteError,
+  ReservationStatus,
+  createReservationRecord,
+} from "../../reservations/service";
+import { getDiningRoomById, getReservationById, getTableById, joinNotes } from "./repository";
+
+const ReservationUpdate = ReservationCreateInputSchema.partial().extend({
+  status: ReservationStatus.optional(),
+});
+
+const ReservationListQuerySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  roomId: z.string().uuid().optional(),
+});
+
+const ReservationCheckInBodySchema = z.object({});
+
+export function reservationsRouter() {
+  const r = Router();
+
+  r.get("/", requirePermission("reservations:read"), async (req, res) => {
+    const query = ReservationListQuerySchema.safeParse(req.query);
+    if (!query.success) return res.status(400).json({ error: "invalid_query", issues: query.error.issues });
+
+    const date = query.data.date;
+    const roomId = query.data.roomId;
+    const rows = date
+      ? await db
+          .select()
+          .from(schema.reservations)
+          .where(roomId ? and(eq(schema.reservations.reservationDate, date), eq(schema.reservations.roomId, roomId)) : eq(schema.reservations.reservationDate, date))
+          .orderBy(schema.reservations.reservationTime)
+      : roomId
+        ? await db
+            .select()
+            .from(schema.reservations)
+            .where(eq(schema.reservations.roomId, roomId))
+            .orderBy(schema.reservations.createdAt)
+      : await db.select().from(schema.reservations).orderBy(schema.reservations.createdAt);
+
+    return res.json({ reservations: rows });
+  });
+
+  r.post("/", requirePermission("reservations:write"), async (req, res) => {
+    const body = ReservationCreateInputSchema.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
+    try {
+      const result = await createReservationRecord(body.data);
+      return res.json(result);
+    } catch (error) {
+      if (error instanceof ReservationRouteError) {
+        const payload =
+          error.code === "outside_business_hours" && error.details
+            ? { error: error.code, ...(error.details as Record<string, unknown>) }
+            : { error: error.code };
+        return res.status(error.status).json(payload);
+      }
+      throw error;
+    }
+  });
+
+  r.put("/:id", requirePermission("reservations:write"), async (req, res) => {
+    const id = req.params.id;
+    const existing = await getReservationById(id);
+    if (!existing) return res.status(404).json({ error: "not_found" });
+    const currentTable = existing.tableId ? await getTableById(existing.tableId) : null;
+
+    const body = ReservationUpdate.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
+
+    const nextDate = body.data.reservationDate ?? existing.reservationDate;
+    const nextTime = body.data.reservationTime ? body.data.reservationTime.slice(0, 5) : existing.reservationTime;
+    const nextPartySize = body.data.partySize ?? existing.partySize;
+    const nextCustomerName = body.data.customerName ?? existing.customerName;
+    const nextCustomerPhone = body.data.customerPhone ?? existing.customerPhone;
+    const requestedTable = body.data.tableId ? await getTableById(body.data.tableId) : null;
+    const nextRoomId = body.data.roomId ?? existing.roomId ?? currentTable?.roomId ?? requestedTable?.roomId ?? null;
+    const nextRoom = await getDiningRoomById(nextRoomId);
+    const hours = await loadReservationOperatingHours(nextDate, nextRoom?.houseKey === "jundiai" || nextRoom?.houseKey === "scs" ? nextRoom.houseKey : null);
+    if (!hours) return res.status(409).json({ error: "hours_not_configured" });
+    if (!isWithinOperatingHours(nextTime, hours)) {
+      return res.status(400).json({ error: "outside_business_hours", open: hours.openTime, close: hours.closeTime, label: hours.label ?? null });
+    }
+    const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+    if (!isReservationEndingWithinOperatingHours(nextTime, hours, effectiveDurationMinutes)) {
+      return res.status(400).json({
+        error: "outside_business_hours",
+        open: hours.openTime,
+        close: hours.closeTime,
+        label: hours.label ?? null,
+        effectiveDurationMinutes,
+      });
+    }
+    if (existing.tableId && currentTable?.roomId && nextRoomId && currentTable.roomId !== nextRoomId) {
+      return res.status(409).json({ error: "different_room" });
+    }
+    if (body.data.tableId && requestedTable?.roomId && nextRoomId && requestedTable.roomId !== nextRoomId) {
+      return res.status(409).json({ error: "different_room" });
+    }
+
+    try {
+      const reservation = await withReservationDayLock(nextDate, async () => {
+        const customer = await upsertReservationCustomer(nextCustomerName, nextCustomerPhone, body.data.notes ?? existing.notes);
+        const availability = await getTableAvailability(nextDate, nextTime, nextRoomId);
+
+        let selectedTable = existing.tableId
+          ? availability.availability.find(item => item.table.id === existing.tableId)?.table ?? null
+          : null;
+        if (existing.tableId) {
+          const currentSlot = availability.availability.find(item => item.table.id === existing.tableId) ?? null;
+          if (currentSlot?.activeReservation && currentSlot.activeReservation.id !== existing.id) {
+            throw new ReservationRouteError("table_unavailable", 409);
+          }
+        }
+
+        if (body.data.tableId) {
+          const requested = availability.availability.find(item => item.table.id === body.data.tableId) ?? null;
+          selectedTable = requested?.table.status === "available" && (!requested.activeReservation || requested.activeReservation.id === existing.id)
+            ? requested.table
+            : null;
+          if (!selectedTable) throw new ReservationRouteError("table_unavailable", 409);
+        }
+
+        const tableChanged = Boolean(body.data.tableId && body.data.tableId !== existing.tableId);
+        const needsTableMerge = Boolean(selectedTable && selectedTable.capacity < nextPartySize);
+        const nextStatus = body.data.status ?? (selectedTable ? "confirmed" : existing.status);
+        const nextTableAssignedAt = selectedTable
+          ? tableChanged
+            ? new Date()
+            : (existing.tableAssignedAt ?? existing.updatedAt ?? new Date())
+          : null;
+        const nextNotes = joinNotes([
+          body.data.notes ?? existing.notes,
+          needsTableMerge ? "Mesa menor que o grupo - juntar mesas manualmente" : null,
+          nextPartySize > 10 ? "Reserva grande - gerente acionado" : null,
+        ]);
+
+        await db
+          .update(schema.reservations)
+          .set({
+            customerId: customer?.id ?? existing.customerId,
+            customerName: nextCustomerName,
+            customerPhone: customer?.phone ?? nextCustomerPhone,
+            roomId: nextRoomId,
+            reservationDate: nextDate,
+            reservationTime: nextTime,
+            partySize: nextPartySize,
+            status: nextStatus,
+            tableId: selectedTable?.id ?? null,
+            tableAssignedAt: nextTableAssignedAt,
+            notes: nextNotes,
+            source: body.data.source ?? existing.source,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.reservations.id, id));
+
+        const updatedReservation = await getReservationById(id);
+        if (!updatedReservation) throw new ReservationRouteError("not_found", 404);
+
+        if (nextPartySize > 10) {
+          await notifyReservationUpdatedLargeReservation({
+            reservationId: updatedReservation.id,
+            source: body.data.source ?? existing.source,
+            houseKey: nextRoom?.houseKey ?? null,
+            roomId: nextRoomId,
+            partySize: nextPartySize,
+            reservationDate: nextDate,
+            reservationTime: nextTime,
+          });
+        }
+
+        if (!selectedTable) {
+          await notifyReservationUpdatedCapacityWarning({
+            reservationId: updatedReservation.id,
+            source: body.data.source ?? existing.source,
+            houseKey: nextRoom?.houseKey ?? null,
+            roomId: nextRoomId,
+            partySize: nextPartySize,
+            reservationDate: nextDate,
+            reservationTime: nextTime,
+          });
+        }
+
+        return updatedReservation;
+      });
+
+      return res.json({ reservation });
+    } catch (error) {
+      if (error instanceof ReservationSlotBusyError) {
+        return res.status(409).json({ error: "reservation_slot_busy" });
+      }
+      if (error instanceof ReservationRouteError) {
+        const payload =
+          error.code === "outside_business_hours" && error.details
+            ? { error: error.code, ...(error.details as Record<string, unknown>) }
+            : { error: error.code };
+        return res.status(error.status).json(payload);
+      }
+      throw error;
+    }
+  });
+
+  r.post("/:id/return-to-queue", requirePermission("reservations:write"), async (req, res) => {
+    const result = await returnReservationToQueue(req.params.id);
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
+  });
+
+  r.post("/:id/check-in", requirePermission("reservations:write"), async (req, res) => {
+    const id = req.params.id;
+    const existing = await getReservationById(id);
+    if (!existing) return res.status(404).json({ error: "not_found" });
+    if (["cancelled", "completed", "no_show"].includes(existing.status)) {
+      return res.status(409).json({ error: "reservation_closed" });
+    }
+    if (existing.tableId) {
+      return res.status(409).json({ error: "reservation_already_allocated" });
+    }
+
+    const body = ReservationCheckInBodySchema.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
+
+    const result = await checkInReservation(id);
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
+  });
+
+  r.post("/:id/cancel", requirePermission("reservations:write"), async (req, res) => {
+    const id = req.params.id;
+    const result = await cancelReservation(id);
+    if (result.status !== 200) return res.status(result.status).json(result.body);
+    return res.json(result.body);
+  });
+
+  r.delete("/:id", requirePermission("reservations:delete"), async (req, res) => {
+    const id = req.params.id;
+    const existing = await getReservationById(id);
+    if (!existing) return res.status(404).json({ error: "not_found" });
+
+    await db.delete(schema.reservations).where(eq(schema.reservations.id, id));
+    return res.json({ ok: true, reservation: existing });
+  });
+
+  return r;
+}

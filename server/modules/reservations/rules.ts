@@ -1,0 +1,215 @@
+import { eq, inArray } from "drizzle-orm";
+import { db, schema } from "../../db";
+import { findActiveHoursOverride, loadSiteContentState } from "../../content/siteContent";
+export { ReservationSlotBusyError, withReservationDayLock } from "./concurrency";
+
+export interface OperatingHours {
+  openTime: string;
+  closeTime: string;
+  openMinutes: number;
+  closeMinutes: number;
+  label?: string | null;
+  notes?: string | null;
+  isClosed?: boolean;
+}
+
+const SCS_RESERVATION_WEEKDAYS = new Set(["thursday", "friday", "saturday", "sunday"]);
+const SCS_SUNDAY_OPERATING_HOURS = {
+  openTime: "12:00",
+  closeTime: "17:00",
+  label: "Domingo · 12h às 17h",
+} as const;
+
+function toMinutes(time: string) {
+  const [h, m] = time.split(":").map(v => Number.parseInt(v, 10));
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return NaN;
+  return h * 60 + m;
+}
+
+function normalizeTime(value: string) {
+  return value.slice(0, 5);
+}
+
+function toOperatingWindowMinutes(minutes: number, hours: OperatingHours, boundary: "time" | "open" | "close") {
+  if (hours.closeMinutes > hours.openMinutes) return minutes;
+  if (boundary === "close") return hours.closeMinutes + 1440;
+  if (boundary === "open") return hours.openMinutes;
+  return minutes < hours.closeMinutes ? minutes + 1440 : minutes;
+}
+
+function appendHistoryEntry(existing: string | null | undefined, entry: string, maxLength = 1800) {
+  const cleanEntry = entry.trim();
+  if (!cleanEntry) return existing ?? null;
+  const base = existing?.trim() ? `${existing.trim()}\n${cleanEntry}` : cleanEntry;
+  if (base.length <= maxLength) return base;
+  return base.slice(base.length - maxLength);
+}
+
+function normalizePhone(phone?: string | null) {
+  const normalized = phone?.replace(/\D+/g, "") ?? "";
+  return normalized.length ? normalized : null;
+}
+
+function getSaoPauloDate(base = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(base);
+}
+
+function getSaoPauloWeekday(date: string) {
+  const parsed = new Date(`${date}T12:00:00-03:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "long",
+  }).format(parsed).toLowerCase();
+}
+
+function formatOperatingWindowLabel(openTime: string, closeTime: string) {
+  return `${openTime.replace(":", "h")} às ${closeTime.replace(":", "h")}`;
+}
+
+export function isSCSReservationDateAllowed(date: string) {
+  const weekday = getSaoPauloWeekday(date);
+  if (!weekday) return false;
+  return SCS_RESERVATION_WEEKDAYS.has(weekday);
+}
+
+export async function loadOperatingHours(date: string = getSaoPauloDate()): Promise<OperatingHours | null> {
+  const rows = await db.select().from(schema.settings).where(inArray(schema.settings.key, ["horario_abertura", "horario_fechamento"]));
+  const map = new Map(rows.map(row => [row.key, row.value ?? ""]));
+  const openTime = normalizeTime(map.get("horario_abertura") || "");
+  const closeTime = normalizeTime(map.get("horario_fechamento") || "");
+  if (!openTime || !closeTime) return null;
+
+  try {
+    const siteContent = await loadSiteContentState();
+    const override = findActiveHoursOverride(siteContent.published, date);
+    if (override) {
+      const overrideOpen = normalizeTime(override.openTime || openTime);
+      const overrideClose = normalizeTime(override.closeTime || closeTime);
+      const isClosed = Boolean(override.closed);
+      return {
+        openTime: overrideOpen,
+        closeTime: overrideClose,
+        openMinutes: isClosed ? toMinutes("00:00") : toMinutes(overrideOpen),
+        closeMinutes: isClosed ? toMinutes("00:00") : toMinutes(overrideClose),
+        label: override.label?.trim() || null,
+        notes: override.notes?.trim() || null,
+        isClosed,
+      };
+    }
+  } catch {
+    // Fall back to fixed settings below when the content state is unavailable.
+  }
+
+  const openMinutes = toMinutes(openTime);
+  const closeMinutes = toMinutes(closeTime);
+  if (!Number.isFinite(openMinutes) || !Number.isFinite(closeMinutes)) return null;
+
+  return { openTime, closeTime, openMinutes, closeMinutes, isClosed: false };
+}
+
+export async function loadReservationOperatingHours(
+  date: string = getSaoPauloDate(),
+  houseKey?: "jundiai" | "scs" | null
+): Promise<OperatingHours | null> {
+  const hours = await loadOperatingHours(date);
+  if (!hours) return null;
+
+  if (houseKey === "scs" && getSaoPauloWeekday(date) === "sunday") {
+    const openMinutes = toMinutes(SCS_SUNDAY_OPERATING_HOURS.openTime);
+    const closeMinutes = toMinutes(SCS_SUNDAY_OPERATING_HOURS.closeTime);
+    return {
+      ...hours,
+      openTime: SCS_SUNDAY_OPERATING_HOURS.openTime,
+      closeTime: SCS_SUNDAY_OPERATING_HOURS.closeTime,
+      openMinutes,
+      closeMinutes,
+      label: SCS_SUNDAY_OPERATING_HOURS.label,
+      notes: hours.notes ?? `Reservas aos domingos em São Caetano do Sul: ${formatOperatingWindowLabel(SCS_SUNDAY_OPERATING_HOURS.openTime, SCS_SUNDAY_OPERATING_HOURS.closeTime)}.`,
+      isClosed: false,
+    };
+  }
+
+  return hours;
+}
+
+export function isWithinOperatingHours(time: string, hours: OperatingHours) {
+  if (hours.isClosed) return false;
+  const minutes = toMinutes(normalizeTime(time));
+  if (!Number.isFinite(minutes)) return false;
+  if (hours.closeMinutes > hours.openMinutes) {
+    return minutes >= hours.openMinutes && minutes < hours.closeMinutes;
+  }
+  return minutes >= hours.openMinutes || minutes < hours.closeMinutes;
+}
+
+async function loadAverageReservationMinutes() {
+  const rows = await db.select().from(schema.settings).where(eq(schema.settings.key, "tempo_medio_mesa")).limit(1);
+  const parsed = rows.length ? Number.parseInt(rows[0].value || "", 10) : 60;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 60;
+}
+
+export async function loadReservationEffectiveMinutes() {
+  return loadAverageReservationMinutes();
+}
+
+export function isReservationEndingWithinOperatingHours(time: string, hours: OperatingHours, durationMinutes: number) {
+  if (hours.isClosed) return false;
+  const startMinutes = toMinutes(normalizeTime(time));
+  if (!Number.isFinite(startMinutes) || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return false;
+
+  const effectiveStart = toOperatingWindowMinutes(startMinutes, hours, "time");
+  const effectiveOpen = toOperatingWindowMinutes(hours.openMinutes, hours, "open");
+  const effectiveClose = toOperatingWindowMinutes(hours.closeMinutes, hours, "close");
+  return effectiveStart >= effectiveOpen && effectiveStart + durationMinutes <= effectiveClose;
+}
+
+export async function upsertReservationCustomer(name: string, phone?: string | null, notes?: string | null) {
+  const normalizedPhone = normalizePhone(phone);
+  const phoneRows = normalizedPhone
+    ? await db.select().from(schema.customers).where(eq(schema.customers.phone, normalizedPhone)).limit(1)
+    : [];
+
+  const existing = phoneRows[0] ?? null;
+  if (existing) {
+    await db
+      .update(schema.customers)
+      .set({
+        name,
+        phone: normalizedPhone ?? existing.phone,
+        notes: notes ?? existing.notes,
+        historySummary: appendHistoryEntry(
+          existing.historySummary ?? null,
+          `[${new Date().toISOString().slice(0, 16).replace("T", " ")}] reservation · ${notes?.trim() || "atendimento de reserva"}`
+        ),
+        lastContactAt: new Date(),
+        lastSector: "reservation",
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.customers.id, existing.id));
+    const rows = await db.select().from(schema.customers).where(eq(schema.customers.id, existing.id)).limit(1);
+    return rows[0] ?? null;
+  }
+
+  const inserted = await db
+    .insert(schema.customers)
+    .values({
+      name,
+      phone: normalizedPhone,
+      notes,
+      historySummary: `[${new Date().toISOString().slice(0, 16).replace("T", " ")}] reservation · ${notes?.trim() || "atendimento de reserva"}`,
+      lastContactAt: new Date(),
+      lastSector: "reservation",
+    })
+    .$returningId();
+
+  const id = inserted[0]?.id;
+  if (!id) throw new Error("customer_insert_failed");
+  const rows = await db.select().from(schema.customers).where(eq(schema.customers.id, id)).limit(1);
+  return rows[0] ?? null;
+}

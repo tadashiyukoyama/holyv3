@@ -1025,6 +1025,262 @@ Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a r
 - retorno para fila preservado
 - `routes/reservations.ts` reduzido
 
+#### Fase 6.1 - backend core/routes/schemas/service/repository
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Iniciar o modulo de reservas com as fronteiras de core, routes, schemas, service e repository, sem mudar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/` passa a concentrar as schemas, o repository, o service e a rota principal, enquanto `server/routes/reservations.ts` e `server/reservations/service.ts` permanecem como fachadas de compatibilidade e as regras/capacity/check-in/return-to-queue/cancel ficam para a proxima fatia.
+
+##### Como testar
+
+Rodar os testes de reservations e os testes de rotas que dependem de `createReservationRecord`, `ReservationRouteError` e dos fluxos de listagem, criacao, edicao, check-in, retorno para fila e cancelamento.
+
+##### Como validar
+
+Confirmar que o comportamento e os payloads continuam iguais, que a rota antiga funciona como fachada e que o modulo novo carrega o contrato de reservas sem exigir deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.1 iniciou, que o modulo de reservas recebeu as fronteiras basicas e que os slices de rules/capacity/check-in/return-to-queue/cancel seguem pendentes.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/routes/reservations.ts` como fachada documentada, modulo `server/modules/reservations/` iniciado e comportamento preservado.
+
+##### Relatorio de Paridade do Inventario
+
+Provar preservacao de criar, editar, cancelar, apagar, check-in, retornar para fila, origem/canal, capacidade, horario, bloqueio por unidade, SCS dias permitidos, alerta de reserva grande, alerta de capacidade, lembretes, lock/concurrency e compatibilidade com mesas, fila, customers e messaging.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se a fachada perder compatibilidade, se os payloads mudarem, se alguma capacidade inventariada sumir ou se a fase tentar avançar para rules/capacity/check-in/cancel sem validar a fronteira basica.
+
+#### Fase 6.2 - rules/capacity
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Extrair as regras de reserva e o calculo de capacidade para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/rules.ts` passa a concentrar horario, bloqueio por unidade, SCS dias permitidos, lock/concurrency e upsert de cliente, enquanto `server/modules/reservations/capacity.ts` passa a concentrar disponibilidade, seats e escolha de mesa. As fachadas legadas continuam por compatibilidade.
+
+##### Como testar
+
+Rodar os testes de regras, capacidade, reservations e as rotas que dependem de horario, capacidade, bloqueio por unidade e conflitos.
+
+##### Como validar
+
+Confirmar que horario, bloqueio, capacidade, conflitos e contratos de tables, waitlist, customers e settings continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.2 extraiu as regras e a capacidade para `server/modules/reservations/rules.ts` e `server/modules/reservations/capacity.ts`, mantendo as fachadas legadas por compatibilidade.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` consumindo as novas fronteiras, regras e capacidade preservadas e rotas/payloads iguais.
+
+##### Relatorio de Paridade do Inventario
+
+Provar que regras de horario, abertura/fechamento, duracao, bloqueio por unidade, SCS dias permitidos, disponibilidade, conflito, capacidade e compatibilidade com mesas, fila, customers e settings seguem preservados.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se o calculo de horario/capacidade mudar comportamento, se alguma regra inventariada sumir, se as fachadas perderem compatibilidade ou se a fase tentar avancar para check-in/cancel sem validar a fronteira de rules/capacity.
+
+#### Fase 6.3 - check-in/cancel/return-to-queue
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+
+Extrair check-in, cancelamento e retorno para fila para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+
+`server/modules/reservations/checkIn.ts`, `server/modules/reservations/cancel.ts` e `server/modules/reservations/returnToQueue.ts` passam a concentrar os fluxos de status, mesa, waitlist e retorno para fila, enquanto `server/modules/reservations/routes.ts` apenas orquestra a resposta HTTP.
+
+##### Como testar
+
+Rodar os testes de check-in, cancelamento, retorno para fila, waitlist, mesas, customers e messaging que toquem esses fluxos.
+
+##### Como validar
+
+Confirmar que os códigos de erro, payloads e estados de reserva continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+
+Registrar que a Fase 6.3 extraiu check-in, cancelamento e retorno para fila para modulos dedicados, mantendo a compatibilidade com mesas, fila, customers e messaging.
+
+##### Criterio de conclusao
+
+Check/test/build verdes, `server/modules/reservations/routes.ts` mais fino, check-in/cancel/return-to-queue preservados e contratos/payloads iguais.
+
+##### Relatorio de Paridade do Inventario
+
+Provar preservacao de check-in, cancelar reserva, apagar reserva, retornar para fila, estados atuais, vinculo com mesa, vinculo com cliente, compatibilidade com fila, mesas e atendimento/messaging.
+
+##### Ponto de veto do Guardiao
+
+Bloqueia se algum estado de reserva mudar, se o retorno para fila perder compatibilidade, se o cancelamento/check-in ficar diferente ou se a fase tentar avancar para a proxima extracao sem validar essas fronteiras.
+
+#### Fase 6.4 - reminders / alerts / concurrency
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+Extrair lembretes, alertas e concorrencia de reservas para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+`server/modules/reservations/alerts.ts` concentra os alertas de reserva grande e capacidade, `server/modules/reservations/reminders.ts` encapsula a camada de lembretes de reserva e `server/modules/reservations/concurrency.ts` passa a carregar o lock de dia de reserva, enquanto `rules.ts` permanece como facade de compatibilidade para chamadas legadas.
+
+##### Como testar
+Rodar os testes de reservations, alerts, reminders e concurrency que toquem os fluxos de criacao, edicao, cancelamento e bloqueio.
+
+##### Como validar
+Confirmar que lembretes, alertas, lock e compatibilidade com Telegram/messaging/settings continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+Registrar que lembretes, alertas e concorrencia passaram a viver em fronteiras dedicadas dentro do modulo de reservas, mantendo a compatibilidade com o fluxo existente.
+
+##### Criterio de conclusao
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` usando as novas fronteiras e os fluxos de lembretes/alertas/lock preservados.
+
+##### Relatorio de Paridade do Inventario
+Provar preservacao de lembretes, alerta de reserva grande, alerta de capacidade, lock/concurrency, compatibilidade com Telegram gerencial e os contratos de reservas, messaging e settings.
+
+##### Ponto de veto do Guardiao
+Bloqueia se os alertas mudarem de texto/contrato, se os lembretes perderem compatibilidade, se o lock deixar de proteger o dia da reserva ou se a fase tentar avancar sem validar essas fronteiras.
+
+### Fase 6.5 - frontend Reservations page/features
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Reservas.tsx` para a feature de reservations, sem alterar comportamento funcional, rotas, payloads, chamadas API ou UX alem do minimo necessario para a extracao.
+
+#### Arquivos alvo
+
+- `client/src/pages/Reservas.tsx`
+- `client/src/features/reservations/*`
+
+#### Frontend destino
+
+- `client/src/features/reservations/ReservationsPage.tsx`
+- `client/src/features/reservations/ReservationForm.tsx`
+- `client/src/features/reservations/ReservationList.tsx`
+- `client/src/features/reservations/ReservationMetrics.tsx`
+- `client/src/features/reservations/ReservationStatusBadge.tsx`
+
+#### O que muda
+
+`ReservationsPage.tsx` assume a composicao visual, `ReservationForm` cuida do dialog create/edit, `ReservationList` concentra o painel selecionado + lista, `ReservationMetrics` concentra os cards e `ReservationStatusBadge` padroniza a aparencia do status, enquanto `client/src/pages/Reservas.tsx` vira uma fachada fina de compatibilidade.
+
+#### Como testar
+
+Validar criar, editar, cancelar, apagar, check-in e retorno para fila na tela de Reservas, incluindo filtros por data e unidade, lista, badges, metrics e dialog de edicao.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar que a pagina continua respondendo igual enquanto `Reservas.tsx` fica apenas como wrapper.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a extracao da fachada de Reservas e os novos componentes da feature.
+
+#### Criterio de conclusao
+
+Fase 6 fechada com a frontend shell extraida, a UX preservada e a pagina fina reduzida a compatibilidade.
+
+#### Relatorio de Paridade do Inventario
+
+Preservar criar/editar/cancelar/apagar/check-in/retornar para fila, filtros, metrics, status visual, chamadas API e payloads.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder compatibilidade, se o dialog/lista/metrics mudarem de comportamento ou se a UX inventariada quebrar sem necessidade.
+
+### Fase 6.6 - fechamento da fachada final da Fase 6
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+
+Fechar a Fase 6 garantindo que o modulo de reservations esta modularizado, que as fachadas estao justificadas e que o Relatorio final de Paridade do Inventario esta completo, sem alterar comportamento funcional.
+
+#### O que muda
+
+Nenhuma capacidade de produto muda; esta etapa apenas documenta o estado final das fachadas de compatibilidade e consolida o encerramento da Fase 6.
+
+#### Como testar
+
+Revalidar os fluxos de criar, editar, cancelar, apagar, check-in e retornar para fila com os mesmos testes e a mesma chamada de API ja usados nas fatias anteriores.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json`, revisar `git status --short` e confirmar que o PR continua em `CLEAN`.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento formal da Fase 6, as fachadas finais e o resumo do estado modularizado de reservations.
+
+#### Criterio de conclusao
+
+Fase 6 marcada como concluida, fachadas justificadas e paridade final publicada no PR.
+
+#### Relatorio de Paridade do Inventario
+
+Consolidar a preservacao de criar, editar, cancelar, apagar, check-in, retornar para fila, origem/canal, capacidade, horario, bloqueio por unidade, SCS dias permitidos, alerta de reserva grande, alerta de capacidade, lembretes, lock/concurrency e compatibilidade com mesas, fila, customers e messaging.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se alguma fachada ainda esconder comportamento nao documentado ou se o resumo final deixar de refletir uma capacidade inventariada.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch
@@ -2228,6 +2484,39 @@ Provar preservacao de criar, editar, cancelar, pagar, check-in, retornar para fi
 
 #### Ponto de veto do Guardiao
 Bloqueia se check-in, retorno para fila ou regra de capacidade perderem a paridade inventariada.
+
+### Fase 6.4 - reminders / alerts / concurrency
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+Extrair lembretes, alertas e concorrencia de reservas para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+#### O que muda
+`server/modules/reservations/alerts.ts` concentra os alertas de reserva grande e capacidade, `server/modules/reservations/reminders.ts` encapsula a camada de lembretes de reserva e `server/modules/reservations/concurrency.ts` passa a carregar o lock de dia de reserva, enquanto `rules.ts` permanece como facade de compatibilidade para chamadas legadas.
+
+#### Como testar
+Rodar os testes de reservations, alerts, reminders e concurrency que toquem os fluxos de criacao, edicao, cancelamento e bloqueio.
+
+#### Como validar
+Confirmar que lembretes, alertas, lock e compatibilidade com Telegram/messaging/settings continuam iguais sem deploy ou VPS.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar que lembretes, alertas e concorrencia passaram a viver em fronteiras dedicadas dentro do modulo de reservas, mantendo a compatibilidade com o fluxo existente.
+
+#### Criterio de conclusao
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` usando as novas fronteiras e os fluxos de lembretes/alertas/lock preservados.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de lembretes, alerta de reserva grande, alerta de capacidade, lock/concurrency, compatibilidade com Telegram gerencial e os contratos de reservas, messaging e settings.
+
+#### Ponto de veto do Guardiao
+Bloqueia se os alertas mudarem de texto/contrato, se os lembretes perderem compatibilidade, se o lock deixar de proteger o dia da reserva ou se a fase tentar avancar sem validar essas fronteiras.
 
 ### Fase 7 - Modularizar waitlist e assign
 

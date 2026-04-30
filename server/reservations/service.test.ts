@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 
-const { dbMock, alertMock, rulesMock } = vi.hoisted(() => {
+const { dbMock, alertMock, remindersMock, rulesMock } = vi.hoisted(() => {
   const dbMock = {
     select: vi.fn(),
     insert: vi.fn(),
   };
   const alertMock = vi.fn().mockResolvedValue(undefined);
+  const remindersMock = vi.fn().mockResolvedValue([]);
   const rulesMock = {
     loadReservationOperatingHours: vi.fn().mockResolvedValue({
       openTime: "11:30",
@@ -49,7 +50,7 @@ const { dbMock, alertMock, rulesMock } = vi.hoisted(() => {
     }),
     withReservationDayLock: vi.fn(async (_date: string, handler: () => Promise<unknown>) => handler()),
   };
-  return { dbMock, alertMock, rulesMock };
+  return { dbMock, alertMock, remindersMock, rulesMock };
 });
 
 vi.mock("../db", () => ({
@@ -57,7 +58,15 @@ vi.mock("../db", () => ({
   schema,
 }));
 
-vi.mock("./rules", () => rulesMock);
+vi.mock("../modules/reservations/rules", () => rulesMock);
+vi.mock("../modules/reservations/capacity", () => ({
+  getRoomCapacityAvailability: rulesMock.getRoomCapacityAvailability,
+  getTableAvailability: vi.fn(),
+  pickBestTable: rulesMock.pickBestTable,
+}));
+vi.mock("../modules/reservations/reminders", () => ({
+  scheduleReservationRemindersForReservation: remindersMock,
+}));
 
 vi.mock("../messaging/service", () => ({
   createTelegramAlertSafe: alertMock,
@@ -130,6 +139,7 @@ describe("createReservationRecord", () => {
     expect(rulesMock.getRoomCapacityAvailability).toHaveBeenCalled();
     expect(rulesMock.pickBestTable).not.toHaveBeenCalled();
     expect(alertMock).not.toHaveBeenCalled();
+    expect(remindersMock).toHaveBeenCalledTimes(1);
   });
 
   it("creates reservations with a warning when the room has fewer free seats than requested", async () => {
@@ -173,6 +183,7 @@ describe("createReservationRecord", () => {
       severity: "warn",
     }));
     expect(dbMock.insert).toHaveBeenCalled();
+    expect(remindersMock).toHaveBeenCalledTimes(1);
   });
 
   it("rejects reservations when the room has no available capacity", async () => {

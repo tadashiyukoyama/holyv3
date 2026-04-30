@@ -198,6 +198,84 @@
 - [x] Stop after Phase 5.5
 - [x] Do not advance to Phase 6 without Architect approval
 
+### Phase 6.1 - Backend core, routes, schemas, service and repository
+
+- [x] `refactor/reservations-module` branch created from `origin/main`
+- [x] `server/modules/reservations/README.md` created
+- [x] `server/modules/reservations/routes.ts` created as the backend route boundary
+- [x] `server/modules/reservations/schemas.ts` created
+- [x] `server/modules/reservations/repository.ts` created
+- [x] `server/modules/reservations/service.ts` created with the reservations core logic
+- [x] `server/routes/reservations.ts` now re-exports the module router
+- [x] `server/reservations/service.ts` now re-exports the module service and schemas
+- [x] Phase 6.1 validations executed
+
+- [x] Stop after Phase 6.1
+- [x] Do not advance to Phase 6.2 without Architect approval
+
+### Phase 6.2 - Rules and capacity
+
+- [x] `server/modules/reservations/rules.ts` created for operating-hours and reservation rules
+- [x] `server/modules/reservations/capacity.ts` created for availability and capacity
+- [x] `server/modules/reservations/service.ts` now consumes the new rules/capacity boundaries
+- [x] `server/modules/reservations/routes.ts` now consumes the new rules/capacity boundaries
+- [x] `server/reservations/rules.ts` now re-exports the module rules and capacity boundaries
+- [x] Phase 6.2 validations executed
+
+- [x] Stop after Phase 6.2
+- [x] Do not advance to Phase 6.3 without Architect approval
+
+### Phase 6.3 - Check-in, cancel and return-to-queue
+
+- [x] `server/modules/reservations/checkIn.ts` created
+- [x] `server/modules/reservations/cancel.ts` created
+- [x] `server/modules/reservations/returnToQueue.ts` created
+- [x] `server/modules/reservations/routes.ts` now delegates check-in, cancel and return-to-queue
+- [x] `server/reservations/rules.ts` still acts as a compatibility facade for remaining legacy imports
+- [x] Phase 6.3 validations executed
+
+- [x] Stop after Phase 6.3
+- [x] Do not advance to Phase 6.4 without Architect approval
+
+### Phase 6.4 - Reminders, alerts and concurrency
+
+- [x] `server/modules/reservations/concurrency.ts` created
+- [x] `server/modules/reservations/alerts.ts` created
+- [x] `server/modules/reservations/reminders.ts` created
+- [x] `server/modules/reservations/service.ts` now delegates reminders and creation alerts to dedicated boundaries
+- [x] `server/modules/reservations/routes.ts` now delegates update alerts to dedicated boundaries
+- [x] `server/modules/reservations/rules.ts` still re-exports the concurrency facade for legacy imports
+- [x] Phase 6.4 validations executed
+
+- [x] Stop after Phase 6.4
+- [x] Do not advance to Phase 6.5 without Architect approval
+
+### Phase 6.5 - Frontend Reservations page/features
+
+- [x] `client/src/features/reservations/ReservationsPage.tsx` created
+- [x] `client/src/features/reservations/ReservationForm.tsx` created
+- [x] `client/src/features/reservations/ReservationList.tsx` created
+- [x] `client/src/features/reservations/ReservationMetrics.tsx` created
+- [x] `client/src/features/reservations/ReservationStatusBadge.tsx` created
+- [x] `client/src/pages/Reservas.tsx` now re-exports the feature page as a thin facade
+- [x] Phase 6.5 validations executed
+
+- [x] Stop after Phase 6.5
+- [x] Do not advance to Phase 7 without Architect approval
+
+### Phase 6.6 - Final facade closure
+
+- [x] `server/routes/reservations.ts` remains a compatibility facade
+- [x] `server/reservations/service.ts` remains a compatibility bridge
+- [x] `server/reservations/rules.ts` remains a compatibility facade where legacy imports still exist
+- [x] `client/src/pages/Reservas.tsx` remains a thin facade
+- [x] Final reservation module boundaries documented as complete
+- [x] Final inventory parity report published
+- [x] Phase 6 validations executed and preserved
+
+- [x] Stop after Phase 6.6
+- [x] Do not advance to Phase 7 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

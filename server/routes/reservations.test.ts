@@ -48,7 +48,7 @@ vi.mock("../messaging/service", () => ({
   createTelegramAlertSafe: createTelegramAlertSafeMock,
 }));
 
-vi.mock("../reservations/rules", () => ({
+vi.mock("../modules/reservations/rules", () => ({
   getTableAvailability: getTableAvailabilityMock,
   isReservationEndingWithinOperatingHours: isReservationEndingWithinOperatingHoursMock,
   isWithinOperatingHours: isWithinOperatingHoursMock,
@@ -57,6 +57,11 @@ vi.mock("../reservations/rules", () => ({
   ReservationSlotBusyError: class ReservationSlotBusyError extends Error {},
   upsertReservationCustomer: upsertReservationCustomerMock,
   withReservationDayLock: withReservationDayLockMock,
+}));
+vi.mock("../modules/reservations/capacity", () => ({
+  getTableAvailability: getTableAvailabilityMock,
+  getRoomCapacityAvailability: vi.fn(),
+  pickBestTable: vi.fn(),
 }));
 
 vi.mock("../reservations/service", () => ({
