@@ -2116,6 +2116,48 @@ Demonstrar preservacao de unir mesas, separar mesas, desocupar mesa, capacidade,
 
 Bloqueia se merge, split ou vacate perderem capacidade, status, protecao de ocupacao ou compatibilidade inventariada.
 
+### Fase 5.4 - frontend table map/components
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair `client/src/pages/Mesas.tsx` para `client/src/features/tables/` sem mudar comportamento funcional, rotas, payloads ou UX alem do minimo necessario para a extracao.
+
+#### O que muda
+
+`Mesas.tsx` vira uma fachada fina e a composicao visual real passa para `TablesPage.tsx`, `RoomSelector.tsx`, `TableMap.tsx`, `TableCard.tsx`, `TableDetailsPanel.tsx`, `DailyReservationsPanel.tsx`, `AssignableItemsPanel.tsx`, `PendingMergeNotice.tsx`, `tableTimers.ts` e `tableDragDrop.ts`.
+
+#### Como testar
+
+Validar selecao de salao, mapa visual, drag-and-drop, detalhes de mesa, reservas do dia e itens arrastaveis sem alterar o comportamento existente.
+
+#### Como validar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, conferir `Memory/memory.json` e confirmar `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de frontend tables, a fachada de compatibilidade em `client/src/pages/Mesas.tsx` e os helpers puros extraidos para timers e drag/drop.
+
+#### Criterio de conclusao
+
+Page shell reduzido a fachada, componentes principais extraidos, comportamento visual preservado e checklist/memoria sincronizados.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de mapa visual, mesa redonda/quadrada, posicao X/Y, status visual, cronometro, tempo medio, drag-and-drop, selecao de salao, detalhes da mesa, reservas do dia e itens para alocar.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a pagina perder qualquer capacidade inventariada, mudar UX sem necessidade ou quebrar os payloads e chamadas existentes.
+
 ### Fase 6 - Modularizar reservations
 
 #### Objetivo

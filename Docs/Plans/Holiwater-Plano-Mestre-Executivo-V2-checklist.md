@@ -169,7 +169,25 @@
 - [x] Stop after Phase 5.3
 - [x] Do not advance to Phase 5.4 without Architect approval
 
-### Phase 5.3 - merge / split / vacate
+### Phase 5.4 - frontend table map/components
+
+- [x] `client/src/features/tables/TablesPage.tsx` created
+- [x] `client/src/features/tables/RoomSelector.tsx` created
+- [x] `client/src/features/tables/TableMap.tsx` created
+- [x] `client/src/features/tables/TableCard.tsx` created
+- [x] `client/src/features/tables/TableDetailsPanel.tsx` created
+- [x] `client/src/features/tables/DailyReservationsPanel.tsx` created
+- [x] `client/src/features/tables/AssignableItemsPanel.tsx` created
+- [x] `client/src/features/tables/PendingMergeNotice.tsx` created
+- [x] `client/src/features/tables/tableTimers.ts` created
+- [x] `client/src/features/tables/tableDragDrop.ts` created
+- [x] `client/src/pages/Mesas.tsx` now re-exports the feature page as a thin facade
+- [x] Phase 5.4 validations executed
+
+- [x] Stop after Phase 5.4
+- [x] Do not advance to Phase 5.5 without Architect approval
+
+### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
 - [x] `server/modules/tables/split.ts` created
