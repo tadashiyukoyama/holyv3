@@ -145,3 +145,14 @@
 
 - [x] Stop after Phase 5.1
 - [x] Do not advance to Phase 5.2 without Architect approval
+
+### Phase 5.2 - occupancy / movement
+
+- [x] `server/modules/tables/occupancy.ts` created
+- [x] `server/modules/tables/movement.ts` created
+- [x] `server/modules/tables/service.ts` delegates move and occupancy routes
+- [x] `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- [x] Phase 5.2 validations executed
+
+- [x] Stop after Phase 5.2
+- [x] Do not advance to Phase 5.3 without Architect approval

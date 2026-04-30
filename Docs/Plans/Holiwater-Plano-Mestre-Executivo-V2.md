@@ -830,6 +830,50 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 - testes verdes
 - `Mesas.tsx` reduzido para pagina fina
 
+#### Fase 5.2 - occupancy / movement
+
+- `server/modules/tables/occupancy.ts` created
+- `server/modules/tables/movement.ts` created
+- `server/modules/tables/service.ts` now delegates movement and occupancy routes
+- `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- Phase 5.2 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de ocupacao e movimentacao de mesas para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/move`, merge/split/vacate occupancy checks and reservation completion logic now live in `server/modules/tables/movement.ts` and `server/modules/tables/occupancy.ts`.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente move, merge, split e vacate, e confirmar que salas, mapa, posicao, status e ocupacao continuam iguais.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valid e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de occupancy/movement, a permanencia do facade em `server/routes/tables.ts` e o estado residual da pagina de Mesas.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, occupancy/movement com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se ocupacao, status, cronometro, posicao, payloads ou compatibilidade com reservas/fila/assign mudarem sem prova.
+
 #### Objetivo
 Separar a regra de mesas em backend modular e pagina fina de frontend sem perder mapa visual, ocupacao e operacoes de mesa.
 
@@ -1978,6 +2022,50 @@ Mapear mesa redonda/quadrada, posicao, status, cronometro, unir, separar, desocu
 
 #### Ponto de veto do Guardiao
 Bloqueia se a fase remover operacao de mesa, quebrar drag-and-drop ou perder a representacao visual inventariada.
+
+#### Fase 5.2 - occupancy / movement
+
+- `server/modules/tables/occupancy.ts` created
+- `server/modules/tables/movement.ts` created
+- `server/modules/tables/service.ts` now delegates movement and occupancy routes
+- `server/modules/tables/index.ts` exports occupancy and movement boundaries
+- Phase 5.2 validations executed
+
+#### Branch
+
+`refactor/tables-module`
+
+#### Objetivo
+
+Extrair a logica de ocupacao e movimentacao de mesas para modulos dedicados sem mudar rotas, payloads ou contrato com reservas/fila/assign.
+
+#### O que muda
+
+`/:id/move`, merge/split/vacate occupancy checks and reservation completion logic now live in `server/modules/tables/movement.ts` and `server/modules/tables/occupancy.ts`.
+
+#### Como testar
+
+Rodar a regressao de tables, especialmente move, merge, split e vacate, e confirmar que salas, mapa, posicao, status e ocupacao continuam iguais.
+
+#### Como validar
+
+`npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, `Memory/memory.json` valid e `git status --short` limpo fora dos artefatos locais conhecidos.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a nova fronteira de occupancy/movement, a permanencia do facade em `server/routes/tables.ts` e o estado residual da pagina de Mesas.
+
+#### Criterio de conclusao
+
+Testes verdes, build verde, occupancy/movement com fronteira clara, contrato preservado, checklist e memoria sincronizados.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se ocupacao, status, cronometro, posicao, payloads ou compatibilidade com reservas/fila/assign mudarem sem prova.
 
 ### Fase 6 - Modularizar reservations
 

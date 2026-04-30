@@ -1,6 +1,6 @@
 # Tables Module
 
-Modulo backend para mesas, saloes, ocupacao e acoes de merge/split/vacate.
+Modulo backend para mesas, saloes, ocupacao, movimento e acoes de merge/split/vacate.
 
 Fase 5.1:
 
@@ -8,5 +8,10 @@ Fase 5.1:
 - schemas
 - service
 - repository
+
+Fase 5.2:
+
+- occupancy
+- movement
 
 O arquivo `server/routes/tables.ts` fica como fachada temporaria de compatibilidade.

@@ -29,6 +29,7 @@
 - `server/messaging/telegramAssistant.ts` now imports assistant, media, reports and webhook helpers from the dedicated Telegram manager submodules, while the remaining facade residue is explicitly justified.
 - `server/messaging/managerRecords.ts` now acts as a compatibility facade over the Telegram manager record modules.
 - Phase 5.1 has started on branch `refactor/tables-module` with backend tables core/routes/schemas/service/repository extracted into `server/modules/tables/`, while `server/routes/tables.ts` is now a compatibility facade.
+- Phase 5.2 has now extracted occupancy and movement into `server/modules/tables/occupancy.ts` and `server/modules/tables/movement.ts`, with `server/modules/tables/service.ts` delegating those flows and `server/routes/tables.ts` still serving as a compatibility facade.
 - `client/src/features/tables/README.md` now exists as the future feature scaffold, and `client/src/pages/Mesas.tsx` remains intact for the next phase so the visual shell and drag/drop behavior stay unchanged during the first backend slice.
 - The remaining orchestration in `server/messaging/service.ts` is intentional facade residue because it still binds conversation state, delivery persistence and approval/handoff branches.
 - The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because it now only keeps the justified hooks that still depend on the executive state machine and legacy compatibility.
