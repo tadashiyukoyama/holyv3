@@ -1,6 +1,7 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "../../db";
 import { findActiveHoursOverride, loadSiteContentState } from "../../content/siteContent";
+export { ReservationSlotBusyError, withReservationDayLock } from "./concurrency";
 
 export interface OperatingHours {
   openTime: string;
@@ -12,20 +13,12 @@ export interface OperatingHours {
   isClosed?: boolean;
 }
 
-const RESERVATION_DAY_LOCK_PREFIX = "holywater:reservation-day";
 const SCS_RESERVATION_WEEKDAYS = new Set(["thursday", "friday", "saturday", "sunday"]);
 const SCS_SUNDAY_OPERATING_HOURS = {
   openTime: "12:00",
   closeTime: "17:00",
   label: "Domingo · 12h às 17h",
 } as const;
-
-export class ReservationSlotBusyError extends Error {
-  constructor(public readonly reservationDate: string) {
-    super("reservation_slot_busy");
-    this.name = "ReservationSlotBusyError";
-  }
-}
 
 function toMinutes(time: string) {
   const [h, m] = time.split(":").map(v => Number.parseInt(v, 10));
@@ -174,36 +167,6 @@ export function isReservationEndingWithinOperatingHours(time: string, hours: Ope
   const effectiveOpen = toOperatingWindowMinutes(hours.openMinutes, hours, "open");
   const effectiveClose = toOperatingWindowMinutes(hours.closeMinutes, hours, "close");
   return effectiveStart >= effectiveOpen && effectiveStart + durationMinutes <= effectiveClose;
-}
-
-function buildReservationDayLockKey(date: string) {
-  return `${RESERVATION_DAY_LOCK_PREFIX}:${date}`;
-}
-
-export async function withReservationDayLock<T>(date: string, handler: () => Promise<T>): Promise<T> {
-  const lockKey = buildReservationDayLockKey(date);
-
-  return db.transaction(async tx => {
-    const [lockRows] = (await tx.execute(sql`SELECT GET_LOCK(${lockKey}, 5) AS lock_result`)) as unknown as [Array<{
-      lock_result?: number | string | null;
-    }>, unknown];
-    const lockValue = lockRows[0]?.lock_result;
-    const acquired = lockValue === 1 || lockValue === "1";
-
-    if (!acquired) {
-      throw new ReservationSlotBusyError(date);
-    }
-
-    try {
-      return await handler();
-    } finally {
-      try {
-        await tx.execute(sql`SELECT RELEASE_LOCK(${lockKey}) AS release_result`);
-      } catch {
-        // Ignore lock release errors. Connection cleanup releases the lock.
-      }
-    }
-  });
 }
 
 export async function upsertReservationCustomer(name: string, phone?: string | null, notes?: string | null) {

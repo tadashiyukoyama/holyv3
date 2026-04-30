@@ -1151,6 +1151,39 @@ Provar preservacao de check-in, cancelar reserva, apagar reserva, retornar para 
 
 Bloqueia se algum estado de reserva mudar, se o retorno para fila perder compatibilidade, se o cancelamento/check-in ficar diferente ou se a fase tentar avancar para a proxima extracao sem validar essas fronteiras.
 
+#### Fase 6.4 - reminders / alerts / concurrency
+
+##### Branch
+
+`refactor/reservations-module`
+
+##### Objetivo
+Extrair lembretes, alertas e concorrencia de reservas para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+##### O que muda
+`server/modules/reservations/alerts.ts` concentra os alertas de reserva grande e capacidade, `server/modules/reservations/reminders.ts` encapsula a camada de lembretes de reserva e `server/modules/reservations/concurrency.ts` passa a carregar o lock de dia de reserva, enquanto `rules.ts` permanece como facade de compatibilidade para chamadas legadas.
+
+##### Como testar
+Rodar os testes de reservations, alerts, reminders e concurrency que toquem os fluxos de criacao, edicao, cancelamento e bloqueio.
+
+##### Como validar
+Confirmar que lembretes, alertas, lock e compatibilidade com Telegram/messaging/settings continuam iguais sem deploy ou VPS.
+
+##### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+##### Memoria a atualizar
+Registrar que lembretes, alertas e concorrencia passaram a viver em fronteiras dedicadas dentro do modulo de reservas, mantendo a compatibilidade com o fluxo existente.
+
+##### Criterio de conclusao
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` usando as novas fronteiras e os fluxos de lembretes/alertas/lock preservados.
+
+##### Relatorio de Paridade do Inventario
+Provar preservacao de lembretes, alerta de reserva grande, alerta de capacidade, lock/concurrency, compatibilidade com Telegram gerencial e os contratos de reservas, messaging e settings.
+
+##### Ponto de veto do Guardiao
+Bloqueia se os alertas mudarem de texto/contrato, se os lembretes perderem compatibilidade, se o lock deixar de proteger o dia da reserva ou se a fase tentar avancar sem validar essas fronteiras.
+
 ### Fase 7 - Modularizar waitlist e assign
 
 #### Branch
@@ -2354,6 +2387,39 @@ Provar preservacao de criar, editar, cancelar, pagar, check-in, retornar para fi
 
 #### Ponto de veto do Guardiao
 Bloqueia se check-in, retorno para fila ou regra de capacidade perderem a paridade inventariada.
+
+### Fase 6.4 - reminders / alerts / concurrency
+
+#### Branch
+
+`refactor/reservations-module`
+
+#### Objetivo
+Extrair lembretes, alertas e concorrencia de reservas para fronteiras dedicadas dentro de `server/modules/reservations/`, sem alterar comportamento funcional, rotas ou payloads.
+
+#### O que muda
+`server/modules/reservations/alerts.ts` concentra os alertas de reserva grande e capacidade, `server/modules/reservations/reminders.ts` encapsula a camada de lembretes de reserva e `server/modules/reservations/concurrency.ts` passa a carregar o lock de dia de reserva, enquanto `rules.ts` permanece como facade de compatibilidade para chamadas legadas.
+
+#### Como testar
+Rodar os testes de reservations, alerts, reminders e concurrency que toquem os fluxos de criacao, edicao, cancelamento e bloqueio.
+
+#### Como validar
+Confirmar que lembretes, alertas, lock e compatibilidade com Telegram/messaging/settings continuam iguais sem deploy ou VPS.
+
+#### Docs a atualizar
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+Registrar que lembretes, alertas e concorrencia passaram a viver em fronteiras dedicadas dentro do modulo de reservas, mantendo a compatibilidade com o fluxo existente.
+
+#### Criterio de conclusao
+Check/test/build verdes, `server/modules/reservations/service.ts` e `server/modules/reservations/routes.ts` usando as novas fronteiras e os fluxos de lembretes/alertas/lock preservados.
+
+#### Relatorio de Paridade do Inventario
+Provar preservacao de lembretes, alerta de reserva grande, alerta de capacidade, lock/concurrency, compatibilidade com Telegram gerencial e os contratos de reservas, messaging e settings.
+
+#### Ponto de veto do Guardiao
+Bloqueia se os alertas mudarem de texto/contrato, se os lembretes perderem compatibilidade, se o lock deixar de proteger o dia da reserva ou se a fase tentar avancar sem validar essas fronteiras.
 
 ### Fase 7 - Modularizar waitlist e assign
 

@@ -237,6 +237,19 @@
 - [x] Stop after Phase 6.3
 - [x] Do not advance to Phase 6.4 without Architect approval
 
+### Phase 6.4 - Reminders, alerts and concurrency
+
+- [x] `server/modules/reservations/concurrency.ts` created
+- [x] `server/modules/reservations/alerts.ts` created
+- [x] `server/modules/reservations/reminders.ts` created
+- [x] `server/modules/reservations/service.ts` now delegates reminders and creation alerts to dedicated boundaries
+- [x] `server/modules/reservations/routes.ts` now delegates update alerts to dedicated boundaries
+- [x] `server/modules/reservations/rules.ts` still re-exports the concurrency facade for legacy imports
+- [x] Phase 6.4 validations executed
+
+- [x] Stop after Phase 6.4
+- [x] Do not advance to Phase 6.5 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

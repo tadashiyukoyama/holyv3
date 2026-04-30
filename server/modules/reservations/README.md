@@ -20,7 +20,13 @@ Phase 6.3:
 - cancel
 - returnToQueue
 
-Legacy check-in/return-to-queue/cancel flow remains in `server/reservations/*` for later slices.
+Phase 6.4:
+
+- reminders
+- alerts
+- concurrency
+
+Legacy check-in/return-to-queue/cancel flow remains in `server/reservations/*` for later slices, and the reminder worker continues to live in `server/messaging/reservationReminders.ts` behind the new reservation facade.
 
 Annexes covered:
 

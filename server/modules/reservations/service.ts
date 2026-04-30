@@ -2,10 +2,10 @@ import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db, schema } from "../../db";
-import { createTelegramAlertSafe } from "../../messaging/service";
 import { getHouseByKey } from "../../messaging/houseDirectory";
-import { enqueueReservationRemindersForReservation } from "../../messaging/reservationReminders";
+import { notifyReservationCreatedCapacityWarning, notifyReservationCreatedLargeReservation } from "./alerts";
 import { getRoomCapacityAvailability } from "./capacity";
+import { scheduleReservationRemindersForReservation } from "./reminders";
 import {
   isReservationEndingWithinOperatingHours,
   isSCSReservationDateAllowed,
@@ -174,52 +174,34 @@ export async function createReservationRecord(
       if (!reservation) throw new Error("insert_failed");
 
       if (capacityShortage) {
-        await createTelegramAlertSafe({
-          alertType: "capacity_warning",
-          severity: "warn",
-          title: source === "web"
-            ? `Reserva com capacidade apertada no site${houseName ? ` - ${houseName}` : ""}`
-            : `Reserva com capacidade apertada${houseName ? ` - ${houseName}` : ""}`,
-          message: `Reserva de ${input.partySize} pessoas para ${input.reservationDate} ${input.reservationTime} via ${source} excede a capacidade atual de ${capacitySnapshot.availableSeats} lugares livres.`,
-          deliveryChannel: "telegram",
+        await notifyReservationCreatedCapacityWarning({
           reservationId: reservation.id,
-          contactId: null,
-          payload: {
-            source,
-            houseKey: input.houseKey ?? null,
-            roomId,
-            partySize: input.partySize,
-            reservationDate: input.reservationDate,
-            reservationTime: input.reservationTime.slice(0, 5),
-            availableSeats: capacitySnapshot.availableSeats,
-          },
+          source,
+          houseKey: input.houseKey ?? null,
+          roomId,
+          partySize: input.partySize,
+          reservationDate: input.reservationDate,
+          reservationTime: input.reservationTime.slice(0, 5),
+          availableSeats: capacitySnapshot.availableSeats,
+          houseName,
         });
       }
 
       if (input.partySize > 10 || limitExceeded) {
-        await createTelegramAlertSafe({
-          alertType: "large_reservation",
-          severity: "warn",
-          title: source === "web"
-            ? `Reserva grande recebida no site${houseName ? ` - ${houseName}` : ""}`
-            : `Reserva grande recebida${houseName ? ` - ${houseName}` : ""}`,
-          message: `Reserva de ${input.partySize} pessoas para ${input.reservationDate} ${input.reservationTime} via ${source}${limitExceeded && reservationLimit != null ? ` acima do limite da unidade (${reservationLimit})` : ""}.`,
-          deliveryChannel: "telegram",
+        await notifyReservationCreatedLargeReservation({
           reservationId: reservation.id,
-          contactId: null,
-          payload: {
-            source,
-            houseKey: input.houseKey ?? null,
-            roomId,
-            partySize: input.partySize,
-            reservationDate: input.reservationDate,
-            reservationTime: input.reservationTime.slice(0, 5),
-            reservationLimit,
-          },
+          source,
+          houseKey: input.houseKey ?? null,
+          roomId,
+          partySize: input.partySize,
+          reservationDate: input.reservationDate,
+          reservationTime: input.reservationTime.slice(0, 5),
+          reservationLimit,
+          houseName,
         });
       }
 
-      await enqueueReservationRemindersForReservation(reservation);
+      await scheduleReservationRemindersForReservation(reservation);
 
       return {
         reservation,

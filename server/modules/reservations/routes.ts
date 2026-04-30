@@ -3,8 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requirePermission } from "../../auth/permissions";
 import { db, schema } from "../../db";
-import { createTelegramAlertSafe } from "../../messaging/service";
 import { getTableAvailability } from "./capacity";
+import {
+  notifyReservationUpdatedCapacityWarning,
+  notifyReservationUpdatedLargeReservation,
+} from "./alerts";
 import { cancelReservation } from "./cancel";
 import { checkInReservation } from "./checkIn";
 import {
@@ -179,40 +182,26 @@ export function reservationsRouter() {
         if (!updatedReservation) throw new ReservationRouteError("not_found", 404);
 
         if (nextPartySize > 10) {
-          await createTelegramAlertSafe({
-            alertType: "large_reservation",
-            severity: "warn",
-            title: "Reserva grande atualizada",
-            message: `Reserva de ${nextPartySize} pessoas para ${nextDate} ${nextTime} continua precisando de atencao do gerente.`,
-            deliveryChannel: "telegram",
+          await notifyReservationUpdatedLargeReservation({
             reservationId: updatedReservation.id,
-            contactId: null,
-            payload: {
-              source: body.data.source ?? existing.source,
-              partySize: nextPartySize,
-              reservationDate: nextDate,
-              reservationTime: nextTime,
-              roomId: nextRoomId,
-            },
+            source: body.data.source ?? existing.source,
+            houseKey: nextRoom?.houseKey ?? null,
+            roomId: nextRoomId,
+            partySize: nextPartySize,
+            reservationDate: nextDate,
+            reservationTime: nextTime,
           });
         }
 
         if (!selectedTable) {
-          await createTelegramAlertSafe({
-            alertType: "capacity_warning",
-            severity: "warn",
-            title: "Reserva sem mesa definida",
-            message: `Nao havia mesa disponivel para ${nextDate} ${nextTime} na atualizacao da reserva.`,
-            deliveryChannel: "telegram",
+          await notifyReservationUpdatedCapacityWarning({
             reservationId: updatedReservation.id,
-            contactId: null,
-            payload: {
-              source: body.data.source ?? existing.source,
-              partySize: nextPartySize,
-              reservationDate: nextDate,
-              reservationTime: nextTime,
-              roomId: nextRoomId,
-            },
+            source: body.data.source ?? existing.source,
+            houseKey: nextRoom?.houseKey ?? null,
+            roomId: nextRoomId,
+            partySize: nextPartySize,
+            reservationDate: nextDate,
+            reservationTime: nextTime,
           });
         }
 
