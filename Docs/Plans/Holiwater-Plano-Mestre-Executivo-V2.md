@@ -1358,6 +1358,48 @@ Demonstrar preservacao de waiting, contacted, seated, cancelled, criacao manual,
 
 Bloqueia se a nova fronteira de waitlist alterar payloads, perder estados, esconder o caminho de compatibilidade ou tocar em assign antes da autorizacao.
 
+### Fase 7.2 - Assign transacional
+
+#### Branch
+
+`refactor/waitlist-assign-module`
+
+#### Objetivo
+
+Separar a atribuicao/alocacao em um modulo dedicado com fronteira transacional explicita.
+
+#### O que muda
+
+Extrai `server/modules/assign/`, deixa `server/routes/assign.ts` como facade de compatibilidade e preserva a consistencia entre fila, mesa, reserva e cliente usando o lock de dia ja existente.
+
+#### Como testar
+
+Executar os testes de assign e validar sentar fila, atribuir reserva, retorno e validacao de estado.
+
+#### Como validar
+
+Confirmar que a operacao continua atomica com o lock de dia existente, sem mudar schema ou migration.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o modulo `assign` como fronteira transacional do fluxo fila -> mesa/reserva.
+
+#### Criterio de conclusao
+
+`assign` fica modularizado, as rotas continuam iguais e a consistencia operacional nao muda.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar preservacao de sentar cliente da fila, atribuir reserva, compatibilidade com Mesas/Reservas/Waitlist/Customers e conversao fila -> mesa/reserva.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o assign perder atomicidade, quebrar estados, ou alterar payloads/rotas/contratos sem aprovacao.
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch

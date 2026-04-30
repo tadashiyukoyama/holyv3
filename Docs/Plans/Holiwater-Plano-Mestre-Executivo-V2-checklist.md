@@ -295,6 +295,20 @@
 - [x] Stop after Phase 7.1
 - [x] Do not advance to Phase 7.2 without Architect approval
 
+### Phase 7.2 - Assign transacional
+
+- [x] `server/modules/assign/README.md` created
+- [x] `server/modules/assign/routes.ts` created as the assign boundary
+- [x] `server/modules/assign/schemas.ts` created
+- [x] `server/modules/assign/service.ts` created
+- [x] `server/modules/assign/transaction.ts` created
+- [x] `server/modules/assign/policies.ts` created
+- [x] `server/routes/assign.ts` now re-exports the module router
+- [x] Phase 7.2 validations executed
+
+- [x] Stop after Phase 7.2
+- [x] Do not advance to Phase 7.3 without Architect approval
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
