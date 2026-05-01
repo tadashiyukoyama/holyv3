@@ -62,3 +62,32 @@ export function isGenericConversationTitle(value?: string | null) {
   const normalized = `${value ?? ""}`.trim().toLowerCase();
   return !normalized || ["visitante", "visitante do site", "visitante site", "cliente", "holy water", "holywater", "whatsapp", "instagram", "site chat"].includes(normalized);
 }
+
+export function playInboundTone() {
+  if (typeof window === "undefined") return;
+  const AudioContextCtor = window.AudioContext || (window as any).webkitAudioContext;
+  if (!AudioContextCtor) return;
+
+  const context = new AudioContextCtor();
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+
+  oscillator.type = "sine";
+  oscillator.frequency.value = 880;
+  gain.gain.value = 0.0001;
+
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+
+  if (context.state === "suspended") {
+    void context.resume().catch(() => {});
+  }
+
+  oscillator.start();
+  gain.gain.exponentialRampToValueAtTime(0.18, context.currentTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.24);
+  oscillator.stop(context.currentTime + 0.26);
+  oscillator.onended = () => {
+    void context.close().catch(() => {});
+  };
+}

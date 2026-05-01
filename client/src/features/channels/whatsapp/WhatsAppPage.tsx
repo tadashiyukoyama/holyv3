@@ -34,6 +34,7 @@ import { WhatsAppChannelsPanel } from "./WhatsAppChannelsPanel";
 import { WhatsAppConversationPanel } from "./WhatsAppConversationPanel";
 import { WhatsAppConversationsPanel } from "./WhatsAppConversationsPanel";
 import { WhatsAppHeroSection } from "./WhatsAppHeroSection";
+import { WhatsAppLayout } from "./WhatsAppLayout";
 import { WhatsAppManagerPanel } from "./WhatsAppManagerPanel";
 import { WhatsAppReplyCard } from "./WhatsAppReplyCard";
 import { WhatsAppRestaurantCard } from "./WhatsAppRestaurantCard";
@@ -615,87 +616,60 @@ export default function WhatsAppPage() {
   const openingHours = `${formatTime(settings.horario_abertura)} - ${formatTime(settings.horario_fechamento)}`;
 
   return (
-    <div className="space-y-6 p-6">
-      <WhatsAppHeroSection
-        realtimeConnected={realtime.connected}
-        realtimeStatusLabel={realtimeStatusLabel}
-        realtimeStatusDetail={realtimeStatusDetail}
-        readyPublicChannelsCount={readyPublicChannels.length}
-        conversationsCount={counts.conversations ?? 0}
-        alertsCount={counts.alerts ?? 0}
-        managerContactsCount={counts.managerContacts ?? 0}
-        testing={testing}
-        soundEnabled={soundEnabled}
-        onRefetch={refetchAll}
-        onToggleSound={() => setSoundEnabled(value => !value)}
-        onSendTest={sendTestMessage}
-        onOpenSettings={() => setLocation("/configuracoes")}
-      />
-
-      <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)_340px]">
-        <aside className="space-y-4">
-          <WhatsAppConversationsPanel
-            conversations={conversations}
-            selectedConversationId={selectedConversationId}
-            onSelectConversation={setSelectedConversationId}
-            search={search}
-            onSearchChange={setSearch}
-            channelFilter={channelFilter}
-            onChannelFilterChange={setChannelFilter}
-            operationalFilter={operationalFilter}
-            onOperationalFilterChange={value => setOperationalFilter(value)}
-            unreadConversationCount={unreadConversationCount}
-            humanConversationCount={humanConversationCount}
-            failedConversationCount={failedConversationCount}
-            queuedConversationCount={queuedConversationCount}
-            realtimeConnected={realtime.connected}
-            realtimeIsStale={realtimeIsStale}
-          />
-          <WhatsAppRestaurantCard
-            restaurantName={restaurantName}
-            chefName={chefName}
-            openingHours={openingHours}
-            restaurantLocation={restaurantLocation}
-          />
-        </aside>
-
-        <main className="space-y-4">
-          <WhatsAppConversationPanel
-            bundle={bundle}
-            realtimeConnected={realtime.connected}
-            realtimeIsStale={realtimeIsStale}
-            realtimeStatusDetail={realtimeStatusDetail}
-            hasPendingMessagesBelow={hasPendingMessagesBelow}
-            onScrollToEnd={scrollMessagesToEnd}
-            onSetConversationMode={setConversationMode}
-            changingMode={changingMode}
-            messagesViewportRef={messagesViewportRef}
-            onRetryMessage={retryOutboundMessage}
-            retryingMessageId={retryingMessageId}
-          />
-          <WhatsAppReplyCard
-            channelLabel={bundle?.conversation ? channelTitle(bundle.conversation.channelCode) : "Sem conversa"}
-            selectedConversationId={selectedConversationId}
-            reply={reply}
-            sending={sending}
-            onReplyChange={setReply}
-            onClearReply={() => setReply("")}
-            onSendReply={sendReply}
-            onReplyKeyDown={handleReplyKeyDown}
-          />
-        </main>
-
-        <aside className="space-y-4">
-          <WhatsAppChannelsPanel publicChannelsCount={publicChannels.length} publicDiagnostics={publicDiagnostics} />
-          <WhatsAppManagerPanel
-            tasksCount={counts.tasks ?? 0}
-            alerts={(alertsQ.data?.alerts || []) as AnyRow[]}
-            tasks={(tasksQ.data?.tasks || []) as AnyRow[]}
-            documents={(documentsQ.data?.documents || []) as AnyRow[]}
-            contacts={(contactsQ.data?.contacts || []) as AnyRow[]}
-          />
-        </aside>
-      </section>
-    </div>
+    <WhatsAppLayout
+      realtimeConnected={realtime.connected}
+      realtimeStatusLabel={realtimeStatusLabel}
+      realtimeStatusDetail={realtimeStatusDetail}
+      readyPublicChannelsCount={readyPublicChannels.length}
+      conversationsCount={counts.conversations ?? 0}
+      alertsCount={counts.alerts ?? 0}
+      managerContactsCount={counts.managerContacts ?? 0}
+      testing={testing}
+      soundEnabled={soundEnabled}
+      onRefetch={refetchAll}
+      onToggleSound={() => setSoundEnabled(value => !value)}
+      onSendTest={sendTestMessage}
+      onOpenSettings={() => setLocation("/configuracoes")}
+      conversations={conversations}
+      selectedConversationId={selectedConversationId}
+      onSelectConversation={setSelectedConversationId}
+      search={search}
+      onSearchChange={setSearch}
+      channelFilter={channelFilter}
+      onChannelFilterChange={setChannelFilter}
+      operationalFilter={operationalFilter}
+      onOperationalFilterChange={value => setOperationalFilter(value)}
+      unreadConversationCount={unreadConversationCount}
+      humanConversationCount={humanConversationCount}
+      failedConversationCount={failedConversationCount}
+      queuedConversationCount={queuedConversationCount}
+      realtimeIsStale={realtimeIsStale}
+      restaurantName={restaurantName}
+      chefName={chefName}
+      openingHours={openingHours}
+      restaurantLocation={restaurantLocation}
+      bundle={bundle}
+      hasPendingMessagesBelow={hasPendingMessagesBelow}
+      onScrollToEnd={scrollMessagesToEnd}
+      onSetConversationMode={setConversationMode}
+      changingMode={changingMode}
+      messagesViewportRef={messagesViewportRef}
+      onRetryMessage={retryOutboundMessage}
+      retryingMessageId={retryingMessageId}
+      channelLabel={bundle?.conversation ? channelTitle(bundle.conversation.channelCode) : "Sem conversa"}
+      reply={reply}
+      sending={sending}
+      onReplyChange={setReply}
+      onClearReply={() => setReply("")}
+      onSendReply={sendReply}
+      onReplyKeyDown={handleReplyKeyDown}
+      publicChannelsCount={publicChannels.length}
+      publicDiagnostics={publicDiagnostics}
+      tasksCount={counts.tasks ?? 0}
+      alerts={(alertsQ.data?.alerts || []) as AnyRow[]}
+      tasks={(tasksQ.data?.tasks || []) as AnyRow[]}
+      documents={(documentsQ.data?.documents || []) as AnyRow[]}
+      contacts={(contactsQ.data?.contacts || []) as AnyRow[]}
+    />
   );
 }

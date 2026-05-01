@@ -426,10 +426,23 @@
 - [x] `client/src/pages/WhatsApp.tsx` virou wrapper fino
 - [x] `client/src/features/channels/whatsapp/WhatsAppPage.tsx` concentra a composicao da tela
 - [x] Hero, conversas, restaurante, conversa selecionada, resposta, canais e gerente continuam renderizados
-- [x] Status, send-test, diagnostics, outbound/retry e redaction visual continuaram compatíveis
-- [x] Docs, checklist e memória atualizados para a fatia 9.2
-- [x] Fase 9.3 permanece bloqueada até aprovacao do Arquiteto
+- [x] Status, send-test, diagnostics, outbound/retry e redaction visual continuaram compativeis
+- [x] Docs, checklist e memoria atualizados para a fatia 9.2
+- [x] Fase 9.3 permanece bloqueada ate aprovacao do Arquiteto
 
+## Fase 9.3 - WhatsApp frontend cards decomposition
+
+- [x] client/src/features/channels/whatsapp/WhatsAppLayout.tsx criado para centralizar a composicao
+- [x] client/src/features/channels/whatsapp/WhatsAppMetricTile.tsx extraido do hero
+- [x] client/src/features/channels/whatsapp/WhatsAppConversationItem.tsx extraido da lista de conversas
+- [x] client/src/features/channels/whatsapp/WhatsAppOperationalPill.tsx extraido da lista de conversas
+- [x] client/src/features/channels/whatsapp/WhatsAppManagerItem.tsx extraido do painel do gerente
+- [x] client/src/pages/WhatsApp.tsx continua wrapper fino
+- [x] client/src/features/channels/whatsapp/WhatsAppPage.tsx continua composicao clara dos cards
+- [x] Hero, conversas, restaurante, conversa selecionada, resposta, canais e gerente continuam renderizados
+- [x] Status, send-test, diagnostics, outbound/retry e redaction visual continuaram compativeis
+- [x] Docs, checklist e memoria atualizados para a fatia 9.3
+- [x] Fase 9.4 permanece bloqueada ate aprovacao do Arquiteto
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

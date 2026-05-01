@@ -1817,6 +1817,15 @@ Devem ficar em modulo proprio ou registry:
 - Prova de paridade: status, send-test, diagnostics, outbound/retry e redaction visual continuam compatíveis
 - Fase 9.3+ segue bloqueada
 
+#### Fase 9.3 - Frontend cards decomposition
+
+- Branch: `refactor/whatsapp-frontend-cards`
+- Status: concluida localmente, PR draft aberto
+- Escopo: `client/src/pages/WhatsApp.tsx`, `client/src/features/channels/whatsapp/`
+- Guardrails: sem backend, sem banco, sem migration, sem deploy e sem VPS
+- Prova de paridade: `WhatsAppPage.tsx` continua a composição clara, `WhatsApp.tsx` continua wrapper fino, o layout e os blocos menores preservam status, send-test, diagnostics, outbound/retry e redaction visual
+- Fase 9.4+ segue bloqueada
+
 ### Fase 10 - Modularizar Instagram
 
 #### Branch
