@@ -5,7 +5,7 @@
 - Branch: `refactor/outbox-boundary-inventory`
 - Status: docs-only inventory and boundary proposal
 - Goal: map the current outbox, retry, dedupe, delivery-status and messaging side effects before any functional extraction, without changing behavior.
-- Phase 11.2 extracted the enqueue boundary and Phase 11.3 is now extracting processor, retry and dedupe helpers behind `server/modules/outbox/` without changing the public contract.
+- Phase 11.2 extracted the enqueue boundary and Phase 11.3 extracted processor, retry and dedupe helpers behind `server/modules/outbox/` without changing the public contract.
 
 ## Current outbox surface
 
@@ -119,9 +119,9 @@
 
 ## Gaps
 
-- There is no dedicated outbox module boundary yet.
-- Queue writes now live in the enqueue boundary, while processor/retry/dedupe live in the outbox module.
-- Dead-letter handling remains part of `retry.ts`; deliveryStatus is not a separate outbox boundary yet.
+- The outbox module boundary now covers enqueue, processor, retry and dedupe; deliveryStatus remains intentionally outside the outbox boundary unless a separable future boundary is confirmed.
+- Queue writes live in the enqueue boundary, while processor/retry/dedupe live in the outbox module.
+- Dead-letter handling remains part of `retry.ts`; deliveryStatus is not a separate outbox boundary today.
 - Public inbound queue behavior is coupled to the same outbox table.
 
 ## Proposed Phase 11 split
