@@ -1584,6 +1584,56 @@ Criar a fronteira backend de settings e fixar a linha de base de redaction de se
 - `server/routes/settings.ts` e `server/messaging/settings.ts` seguem como compatibilidade
 - Fase 8 continua bloqueada ate aprovacao explicita do Guardiao
 
+### Fase 8.2 - Settings frontend shell / Configuracoes.tsx decomposition
+
+#### Branch
+
+`refactor/settings-frontend-shell`
+
+#### Objetivo
+
+Extrair o shell frontend de `Configuracoes.tsx` para `client/src/features/settings/` sem mudar comportamento funcional, contrato de API, nomes de chaves, payloads, permissoes ou redaction de secrets.
+
+#### Escopo autorizado
+
+- decomposicao da UI de Configuracoes em componentes/feature modules
+- manter `Configuracoes.tsx` como pagina fina/wrapper
+- preservar todas as secoes e comportamentos atuais
+- reaproveitar a fronteira backend criada na Fase 8.1
+- atualizar docs, checklist e memoria
+
+#### Arquivos autorizados
+
+- `client/src/pages/Configuracoes.tsx`
+- `client/src/features/settings/*`
+- testes de frontend/settings existentes ou novos, se aplicavel
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` se necessario
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
+
+#### Restricoes
+
+- `server/routes/settings.ts` nao pode ser alterado
+- `server/modules/settings/*` nao pode ser alterado
+- `server/shared/settingsSecrets.ts` nao pode ser alterado
+- `server/messaging/settings.ts` nao pode ser alterado
+- `server/messaging/service.ts` nao pode ser alterado
+- nenhum banco, migration, deploy ou VPS
+- nao iniciar Fase 8.3
+
+#### Criterio de conclusao
+
+- `Configuracoes.tsx` vira pagina fina
+- a shell de settings vive em `client/src/features/settings/`
+- todas as secoes e campos continuam acessiveis
+- nenhum secret completo aparece na UI por esta fatia
+- docs e memoria refletem a extracao
+- Fase 8.3+ continua bloqueada
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch
@@ -1597,7 +1647,7 @@ Bloqueada ate a aprovacao da FUNCTIONAL-FLOW-PARITY-MATRIX.md.
 #### Proposta objetiva da Fase 8
 
 1. Objetivo: separar settings em modulo de dominio e frontend por features sem alterar comportamento funcional.
-2. Arquivos permitidos: `client/src/pages/Configuracoes.tsx`, `server/routes/settings.ts`, `server/modules/settings/*`, `Memory/memory.*` e docs de arquitetura/planos.
+2. Arquivos permitidos: `client/src/pages/Configuracoes.tsx`, `client/src/features/settings/*`, `server/routes/settings.ts`, `server/modules/settings/*`, `Memory/memory.*` e docs de arquitetura/planos.
 3. Arquivos proibidos: deploy, VPS, banco, migrations e qualquer ajuste de canal, Telegram, WhatsApp, Instagram ou IA fora de settings.
 4. Funcoes protegidas: horarios, tempo medio, bloqueios por unidade, branding, logo, cores, restaurante/chef/localizacao, diagnostico de canais, prompts, webhooks e secret redaction.
 5. Testes obrigatorios: `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check` e validacao de `Memory/memory.json`.
@@ -1610,7 +1660,8 @@ Bloqueada ate a aprovacao da FUNCTIONAL-FLOW-PARITY-MATRIX.md.
 
 #### Arquivos alvo
 
-- `client/src/pages/Configuracoes.tsx`
+- `client/src/pages/Configuracoes.tsx` (wrapper)
+- `client/src/features/settings/SettingsPage.tsx`
 - `server/routes/settings.ts`
 - settings no banco
 
