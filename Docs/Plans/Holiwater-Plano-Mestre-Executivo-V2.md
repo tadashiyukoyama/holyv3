@@ -2331,7 +2331,71 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao humana, pol
 - handoff humano e Telegram approvals continuam como guardrails
 - nenhuma acao critica pode ser executada automaticamente pela IA
 - prompts/settings/credenciais seguem protegidos e fora de UI, logs e payloads
-- Fase 12.2 nao iniciada
+- Fase 12.2 concluida como primeira boundary funcional minima
+
+### Fase 12.2 - IA publica / concierge - core boundary / governance helpers
+
+#### Branch
+
+`refactor/ai-concierge-core-boundary`
+
+#### Destino
+
+- `server/modules/ai/README.md`
+- `server/modules/ai/concierge/`
+- `server/messaging/replyGeneration.ts`
+- `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
+
+#### Preservar
+
+- intents
+- fallback deterministico
+- OpenAI opcional
+- reserva conversacional
+- draft
+- confirmacao antes de criar
+- handoff humano
+- nao chutar informacao
+- perguntar gerente via Telegram
+- PT/EN
+- setores
+- prompts, settings e credenciais fora de UI, docs, logs e payloads
+- `server/messaging/service.ts` e helpers atuais como facades compativeis
+- `server/messaging/replyGeneration.ts`, `assistantKnowledge.ts`, `publicResponseTools.ts` e `publicReplyRouting.ts` compativeis
+
+#### Regra
+
+IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, politica aprovada ou handoff humano.
+
+#### O que muda
+
+- primeira boundary funcional minima
+- tipos e helpers puros de governanca
+- fallback deterministico wiring
+- testes focados da boundary
+
+#### O que fica fora
+
+- frontend, schema, migration, deploy e VPS
+- prompts reais ou settings sensiveis
+- qualquer acao critica automatica
+- Fase 12.3
+
+#### Criterio de aceite
+
+- boundary criada e testada
+- nenhum comportamento publico muda
+- fallback deterministico continua preservado
+- nenhum prompt ou secret e exposto
+- `server/messaging/service.ts` e helpers continuam como facades
+- Fase 12.3 nao iniciada
 
 ### Fase 13 - Suporte interno governado
 
@@ -3519,7 +3583,7 @@ Confirmar que a IA nao cria reserva nem altera dado sensivel sem regra, que fall
 `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.2.
+Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.3.
 
 #### Criterio de conclusao
 Fallback deterministico continua ativo, `server/messaging/service.ts` e helpers atuais seguem como facades compativeis e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
