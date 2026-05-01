@@ -46,6 +46,7 @@
 - The remaining orchestration in `server/messaging/telegramAssistant.ts` is intentional facade residue because it now only keeps the justified hooks that still depend on the executive state machine and legacy compatibility.
 - Telegram alert relay, inbox reports and executive alert summaries are now handled through the extracted alerts boundary, while approval and clarification flow now lives in the extracted approvals boundary.
 - Telegram manager records now keep their own task, document and contact modules, while the legacy managerRecords facade preserves compatibility for older imports.
+- On 2026-05-01 the controlled architecture flow started Phase 8.1 on `refactor/settings-backend-boundary` with the backend settings boundary and secret redaction baseline extracted into `server/modules/settings/`, while `server/routes/settings.ts` and `server/messaging/settings.ts` remained compatibility facades and `Configuracoes.tsx` stayed untouched.
 
 ## Priority list
 

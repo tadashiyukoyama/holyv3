@@ -346,6 +346,17 @@
 - [x] Stop after Phase 8.0
 - [x] Do not advance to Phase 8 without Architect/Guardiao approval
 
+## Fase 8.1 - Settings backend boundary / secret redaction baseline
+
+- [x] `server/modules/settings/` boundary created
+- [x] `server/routes/settings.ts` remains compatibility-only or delegates to the module boundary
+- [x] Redaction baseline proven by tests
+- [x] `server/messaging/settings.ts` remains compatible for legacy messaging reads
+- [x] Docs, checklist and memory updated for the new boundary
+
+- [x] Stop after Phase 8.1
+- [x] Do not advance to Phase 8.2 without Architect approval
+
 ## Inventario Mestre Final - anexos documentais
 
 - [x] `Docs/Architecture/API-ROUTE-MATRIX.md` criado
