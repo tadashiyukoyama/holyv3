@@ -1639,7 +1639,7 @@ Extrair o shell frontend de `Configuracoes.tsx` para `client/src/features/settin
 - `server/messaging/settings.ts` nao pode ser alterado
 - `server/messaging/service.ts` nao pode ser alterado
 - nenhum banco, migration, deploy ou VPS
-- nao iniciar Fase 8.3
+- Fase 8.3 foi concluida e mergeada
 
 #### Criterio de conclusao
 
@@ -1648,7 +1648,7 @@ Extrair o shell frontend de `Configuracoes.tsx` para `client/src/features/settin
 - todas as secoes e campos continuam acessiveis
 - nenhum secret completo aparece na UI por esta fatia
 - docs e memoria refletem a extracao
-- Fase 8.3+ continua bloqueada
+- Fase 8.3+ foi concluida e a Fase 8.4 fechou a paridade final
 
 ### Fase 8 - Modularizar configuracoes
 
@@ -1658,7 +1658,7 @@ Extrair o shell frontend de `Configuracoes.tsx` para `client/src/features/settin
 
 #### Status
 
-Bloqueada ate a aprovacao da FUNCTIONAL-FLOW-PARITY-MATRIX.md.
+Concluida em 2026-05-01 apos a Fase 8.4; a proposta abaixo permanece como historico documental.
 
 #### Proposta objetiva da Fase 8
 
