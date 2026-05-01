@@ -780,7 +780,7 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 #### Fase 8.3 - Settings cards decomposition
 
 - Branch: `refactor/settings-cards-decomposition`
-- Status: concluída e mergeada como PR #29
+- Status: concluida e mergeada como PR #29
 - Objetivo: decompor `client/src/features/settings/SettingsPage.tsx` em cards internos sem mudar contratos, redaction ou comportamento
 - Arquivos alvo: `client/src/features/settings/SettingsPage.tsx`, `client/src/features/settings/OperationSettingsCard.tsx`, `client/src/features/settings/BrandingSettingsCard.tsx`, `client/src/features/settings/RestaurantSettingsCard.tsx`, `client/src/features/settings/ChannelDiagnosticsCard.tsx`, `client/src/features/settings/WebhookSettingsCard.tsx`, `client/src/features/settings/WhatsAppSettingsCard.tsx`, `client/src/features/settings/InstagramSettingsCard.tsx`, `client/src/features/settings/TelegramSettingsCard.tsx`, `client/src/features/settings/SiteChatSettingsCard.tsx`
 - Guardrails: `Configuracoes.tsx` permaneceu wrapper fino, backend permaneceu intocado, Fase 8.4+ nao iniciada
@@ -788,10 +788,10 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 #### Fase 8.4 - Settings final parity closure
 
 - Branch: `refactor/settings-final-parity-closure`
-- Status: concluída, aguardando revisão do PR draft
-- Objetivo: fechar a Fase 8 provando que o shell, os cards, a redaction e os contratos de settings permanecem paritários sem tocar backend nem mudar comportamento
+- Status: concluida, aguardando revisao do PR draft
+- Objetivo: fechar a Fase 8 provando que o shell, os cards, a redaction e os contratos de settings permanecem paritarios sem tocar backend nem mudar comportamento
 - Arquivos alvo: `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md` e `Memory/memory.json`
-- Guardrails: `Configuracoes.tsx` continua wrapper fino, `SettingsPage.tsx` continua composição clara, cards permanecem separados/exportados, nenhum backend foi tocado e a Fase 8 pode ser considerada concluída quando a paridade final passar
+- Guardrails: `Configuracoes.tsx` continua wrapper fino, `SettingsPage.tsx` continua composicao clara, cards permanecem separados/exportados, nenhum backend foi tocado e a Fase 8 pode ser considerada concluida quando a paridade final passar
 
 #### Backend destino
 
@@ -1081,7 +1081,7 @@ Provar preservacao de criar, editar, cancelar, apagar, check-in, retornar para f
 
 ##### Ponto de veto do Guardiao
 
-Bloqueia se a fachada perder compatibilidade, se os payloads mudarem, se alguma capacidade inventariada sumir ou se a fase tentar avançar para rules/capacity/check-in/cancel sem validar a fronteira basica.
+Bloqueia se a fachada perder compatibilidade, se os payloads mudarem, se alguma capacidade inventariada sumir ou se a fase tentar avancar para rules/capacity/check-in/cancel sem validar a fronteira basica.
 
 #### Fase 6.2 - rules/capacity
 
@@ -1145,7 +1145,7 @@ Rodar os testes de check-in, cancelamento, retorno para fila, waitlist, mesas, c
 
 ##### Como validar
 
-Confirmar que os códigos de erro, payloads e estados de reserva continuam iguais sem deploy ou VPS.
+Confirmar que os codigos de erro, payloads e estados de reserva continuam iguais sem deploy ou VPS.
 
 ##### Docs a atualizar
 
@@ -1516,7 +1516,7 @@ Revisar a cobertura documental dos 49 fluxos, confirmar os anexos, rotas, tabela
 
 #### Como validar
 
-Confirmar que a Fase 8 continua bloqueada, que nenhum fluxo inventariado foi omitido e que settings nao começou de forma real no runtime.
+Confirmar que a Fase 8 continua bloqueada, que nenhum fluxo inventariado foi omitido e que settings nao comecou de forma real no runtime.
 
 #### Docs a atualizar
 
@@ -1570,8 +1570,8 @@ Criar a fronteira backend de settings e fixar a linha de base de redaction de se
 
 - backend boundary de settings
 - redaction baseline
-- testes de leitura, gravação e redaction
-- documentação de arquitetura, plano, checklist e memoria
+- testes de leitura, gravacao e redaction
+- documentacao de arquitetura, plano, checklist e memoria
 
 #### Arquivos autorizados
 
@@ -1806,8 +1806,16 @@ Devem ficar em modulo proprio ou registry:
 - Status: concluida localmente, PR draft aberto
 - Escopo: `server/routes/whatsapp.ts`, `server/modules/channels/whatsapp/`, `server/routes/messaging-webhooks.ts`, `server/messaging/outbound.ts`
 - Guardrails: sem frontend, sem banco, sem migration, sem deploy e sem VPS
-- Prova de paridade: status, send-test, diagnostics, inbound/outbound e redaction permanecem compatíveis
+- Prova de paridade: status, send-test, diagnostics, inbound/outbound e redaction permanecem compativeis
 - Fase 9.2+ segue bloqueada
+#### Fase 9.2 - Frontend shell decomposition
+
+- Branch: `refactor/whatsapp-frontend-shell`
+- Status: concluida localmente, PR draft aberto
+- Escopo: `client/src/pages/WhatsApp.tsx`, `client/src/features/channels/whatsapp/`
+- Guardrails: sem backend, sem banco, sem migration, sem deploy e sem VPS
+- Prova de paridade: status, send-test, diagnostics, outbound/retry e redaction visual continuam compatíveis
+- Fase 9.3+ segue bloqueada
 
 ### Fase 10 - Modularizar Instagram
 
