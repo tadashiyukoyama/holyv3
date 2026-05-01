@@ -1873,7 +1873,49 @@ Devem ficar em modulo proprio ou registry:
 - webhook Meta compativel
 - config nao expoe token
 - instancia legado preservada
-- Fase 10.2 continua bloqueada
+- Fase 10.2 concluida; Fase 10.3 continua bloqueada
+
+#### Fase 10.2 - Instagram webhook boundary + inbound normalization
+
+#### Branch
+
+`refactor/channel-instagram-webhook-boundary`
+
+#### Status
+
+Concluida localmente, aguardando revisao do PR draft
+
+#### Destino
+
+- `server/modules/channels/instagram/`
+  - `webhook.ts`
+  - `types.ts`
+  - `index.ts`
+  - `README.md`
+- `server/routes/messaging-webhooks.ts` permanece como fachada de compatibilidade e orquestracao
+- `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
+
+#### Preservar
+
+- Instagram legado
+- multi-instancia
+- `instanceKey`
+- `houseKey`
+- `username`
+- `businessAccountId`
+- webhook protegido
+- normalizacao inbound
+- roteamento para `messaging-core` / inbox
+- tokens protegidos
+- compatibilidade com settings / canais
+
+#### Criterio de aceite
+
+- webhook continua com o mesmo contrato
+- inbound continua roteando para `messaging-core` / inbox
+- Instagram legado e multi-instancia continuam preservados
+- nenhum token, secret, app secret, page access token ou config sensivel exposto
+- Fase 10.3 continua bloqueada
 
 ### Fase 11 - Modularizar outbox
 
@@ -2998,19 +3040,19 @@ Bloqueia se o canal perder normalizacao, expor token ou deixar o erro externo de
 ### Fase 10 - Modularizar Instagram
 
 #### Objetivo
-Separar Instagram como modulo multi-instancia com webhook assinado, diagnostico e tokens protegidos.
+Separar Instagram como modulo multi-instancia com webhook assinado e inbound normalization, com tokens protegidos e sem mudar comportamento funcional.
 
 #### O que muda
-Extrai instances, webhook, delivery, diagnostics e settings de Instagram para modulo proprio.
+Extrai instances e webhook/inbound normalization de Instagram para modulo proprio, mantendo o webhook route como compatibilidade e deixando diagnostics/settings para fatias futuras.
 
 #### Como testar
-Rodar testes de `instagramInstances`, validar webhook Meta e confirmar que a configuracao nao expoe token.
+Rodar testes de `instagramInstances`, `messaging-webhooks` e `webhook` de Instagram, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
-Confirmar que a instancia legado continua preservada e que a configuracao multi-instancia continua deterministica.
+Confirmar que a instancia legado continua preservada, que a configuracao multi-instancia continua deterministica e que o inbound continua roteando para `messaging-core` / inbox.
 
 #### Docs a atualizar
-`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`, `server/modules/channels/instagram/README.md`.
 
 #### Memoria a atualizar
 Registrar a resolucao de instancia por `instanceKey`, `houseKey`, `recipientId`, `entryId` e `senderUsername`.

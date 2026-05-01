@@ -1,13 +1,10 @@
 ﻿import { Router } from "express";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { ingestPublicMessage, ingestTelegramEvent } from "../messaging/service";
 import { enqueuePublicInboundMessage, flushPublicInboundMessageQueueSoon } from "../messaging/publicInboundQueue";
 import {
-  enrichInstagramWebhookMessages,
   isMetaWebhookPayload,
-  parseMetaWebhookMessages,
   resolveMetaWebhookConfig,
   summarizeMetaWebhookPayload,
   verifyMetaWebhookChallenge,
@@ -20,11 +17,7 @@ import {
   verifyWhatsAppWebhookChallenge,
   verifyWhatsAppWebhookSignature,
 } from "../modules/channels/whatsapp";
-import {
-  buildInstagramExternalId,
-  normalizeInstagramInstanceConfig,
-  resolveInstagramInstance,
-} from "../modules/channels/instagram";
+import { normalizeInstagramWebhookMessages } from "../modules/channels/instagram";
 import {
   getTelegramWebhookChatId,
   resolveTelegramRuntimeConfig,
@@ -388,57 +381,7 @@ export function messagingWebhookRouter() {
         let normalizedMessages =
           channelCode === "whatsapp"
             ? parseWhatsAppWebhookMessages(req.body)
-            : parseMetaWebhookMessages("instagram", req.body);
-        if (channelCode === "instagram") {
-          const instagramChannelRows = await db
-            .select()
-            .from(schema.messagingChannels)
-            .where(eq(schema.messagingChannels.code, "instagram"))
-            .limit(1);
-          const instagramChannel = instagramChannelRows[0] ?? null;
-          const instagramInstances = normalizeInstagramInstanceConfig(
-            (instagramChannel?.config ?? null) as Record<string, unknown> | null,
-            settings
-          );
-
-          const enrichedMessages: typeof normalizedMessages = [];
-          for (const message of normalizedMessages) {
-            const resolvedInstance =
-              resolveInstagramInstance(instagramInstances, {
-                instanceKey: typeof message.metadata?.instagramInstanceKey === "string" ? message.metadata.instagramInstanceKey : null,
-                houseKey: typeof message.metadata?.instagramHouseKey === "string" ? message.metadata.instagramHouseKey : null,
-                recipientId: typeof message.metadata?.recipientId === "string" ? message.metadata.recipientId : null,
-                entryId: typeof message.metadata?.entryId === "string" ? message.metadata.entryId : null,
-                senderUsername: typeof message.metadata?.senderUsername === "string" ? message.metadata.senderUsername : null,
-              }) ??
-              instagramInstances.instances.find(instance => instance.instanceKey === instagramInstances.defaultInstanceKey) ??
-              instagramInstances.instances[0] ??
-              null;
-
-            const enriched = await enrichInstagramWebhookMessages([message], resolvedInstance?.accessToken ?? settings.instagram_access_token);
-            const nextMessage = enriched[0] ?? message;
-            const senderId =
-              typeof nextMessage.metadata?.senderId === "string" && nextMessage.metadata.senderId.trim()
-                ? nextMessage.metadata.senderId.trim()
-                : nextMessage.externalId;
-            const externalId = buildInstagramExternalId(resolvedInstance, senderId);
-
-            enrichedMessages.push({
-              ...nextMessage,
-              externalId: externalId || nextMessage.externalId,
-              metadata: {
-                ...(nextMessage.metadata ?? {}),
-                instagramInstanceKey: resolvedInstance?.instanceKey ?? null,
-                instagramHouseKey: resolvedInstance?.houseKey ?? null,
-                instagramBusinessAccountId: resolvedInstance?.businessAccountId ?? null,
-                instagramSenderId: senderId || null,
-                instagramExternalId: externalId || nextMessage.externalId,
-              },
-            });
-          }
-
-          normalizedMessages = enrichedMessages;
-        }
+            : await normalizeInstagramWebhookMessages(req.body, settings);
         if (!normalizedMessages.length) {
           if (channelCode === "instagram") {
             const rawBody = getRawRequestBody(req as { rawBody?: string });
