@@ -127,10 +127,10 @@
 ## Proposed Phase 11 split
 
 1. `11.2` enqueue/boundary
-   - already started as the first functional slice
+   - completed as the first functional slice
    - isolate queue writes and public inbound enqueueing
 2. `11.3` processor/retry/dedupe
-   - started on `refactor/outbox-processor-retry-dedupe`
+   - completed on `refactor/outbox-processor-retry-dedupe`
    - isolate claim, retry control, dedupe handling and retry-state transitions
 3. `11.4` deliveryStatus/deadLetter decision
    - docs-only boundary decision
