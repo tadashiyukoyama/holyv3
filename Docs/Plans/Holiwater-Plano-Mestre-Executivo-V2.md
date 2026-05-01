@@ -1873,7 +1873,7 @@ Devem ficar em modulo proprio ou registry:
 - webhook Meta compativel
 - config nao expoe token
 - instancia legado preservada
-- Fase 10.2 concluida; Fase 10.3 continua bloqueada
+- Fase 10.2 concluida; Fase 10.3 concluida
 
 #### Fase 10.2 - Instagram webhook boundary + inbound normalization
 
@@ -1915,7 +1915,49 @@ Concluida localmente, aguardando revisao do PR draft
 - inbound continua roteando para `messaging-core` / inbox
 - Instagram legado e multi-instancia continuam preservados
 - nenhum token, secret, app secret, page access token ou config sensivel exposto
-- Fase 10.3 continua bloqueada
+- Fase 10.3 concluida
+
+#### Fase 10.3 - Instagram diagnostics/settings boundary
+
+#### Branch
+
+`refactor/channel-instagram-diagnostics-settings`
+
+#### Status
+
+Concluida localmente, aguardando revisao do PR draft
+
+#### Destino
+
+- `server/modules/channels/instagram/`
+  - `diagnostics.ts`
+  - `settings.ts`
+  - `index.ts`
+  - `README.md`
+- `server/routes/messaging.ts` permanece como fachada de compatibilidade para o save de Instagram quando tocado
+- `server/routes/settings.ts` permanece como fachada de compatibilidade para settings quando tocado
+
+#### Preservar
+
+- Instagram legado
+- multi-instancia
+- `instanceKey`
+- `houseKey`
+- `username`
+- `businessAccountId`
+- compatibilidade com settings
+- compatibilidade com canais / messaging
+- diagnostico/status se existir
+- tokens/config sensiveis protegidos
+- nenhum token, secret, app secret, page access token ou config sensivel exposto
+- inbound/webhook da Fase 10.2 preservado
+
+#### Criterio de aceite
+
+- settings e diagnostics continuam compativeis
+- Instagram legado e multi-instancia continuam preservados
+- nenhum token, secret, app secret, page access token ou config sensivel exposto
+- Fase 11 continua bloqueada
 
 ### Fase 11 - Modularizar outbox
 
@@ -3043,25 +3085,25 @@ Bloqueia se o canal perder normalizacao, expor token ou deixar o erro externo de
 Separar Instagram como modulo multi-instancia com webhook assinado e inbound normalization, com tokens protegidos e sem mudar comportamento funcional.
 
 #### O que muda
-Extrai instances e webhook/inbound normalization de Instagram para modulo proprio, mantendo o webhook route como compatibilidade e deixando diagnostics/settings para fatias futuras.
+Extrai instances, webhook/inbound normalization e diagnostics/settings de Instagram para modulo proprio, mantendo as rotas como compatibilidade quando necessario.
 
 #### Como testar
-Rodar testes de `instagramInstances`, `messaging-webhooks` e `webhook` de Instagram, validar webhook Meta e confirmar que a configuracao nao expoe token.
+Rodar testes de `instagramInstances`, `messaging-webhooks`, `webhook`, `diagnostics` e `settings` de Instagram, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
-Confirmar que a instancia legado continua preservada, que a configuracao multi-instancia continua deterministica e que o inbound continua roteando para `messaging-core` / inbox.
+Confirmar que a instancia legado continua preservada, que a configuracao multi-instancia continua deterministica, que o inbound continua roteando para `messaging-core` / inbox e que diagnostics/settings continuam compativeis sem expor segredo.
 
 #### Docs a atualizar
 `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`, `server/modules/channels/instagram/README.md`.
 
 #### Memoria a atualizar
-Registrar a resolucao de instancia por `instanceKey`, `houseKey`, `recipientId`, `entryId` e `senderUsername`.
+Registrar a resolucao de instancia por `instanceKey`, `houseKey`, `recipientId`, `entryId` e `senderUsername`, alem da fronteira de diagnostics/settings e da preservacao de tokens protegidos.
 
 #### Criterio de conclusao
-Testes verdes, webhook Meta valido e configuracao protegida.
+Testes verdes, webhook Meta valido, configuracao protegida e diagnostics/settings compativeis.
 
 #### Relatorio de Paridade do Inventario
-Listar multi-instancia, SCS legado, Jundiai, webhook assinado, normalizacao inbound, inbox, outbound e tokens protegidos.
+Listar multi-instancia, SCS legado, Jundiai, webhook assinado, normalizacao inbound, inbox, diagnostics, settings, outbound e tokens protegidos.
 
 #### Ponto de veto do Guardiao
 Bloqueia se multi-instancia for perdida, se token aparecer ou se o legado deixar de ser preservado.
