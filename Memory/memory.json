@@ -32,7 +32,8 @@
                      "The three public menus now share a single premium toggle shell",
                      "The public site professionalization work must stay checkpointed and keep email DNS untouched",
                      "The annex legend across architecture and inventory docs is now file-based A-J, with CLASSIFICATION.md as the canonical I annex",
-                     "Phase 8.1 created the settings backend boundary and secret redaction baseline on refactor/settings-backend-boundary while keeping Configuracoes.tsx untouched and preserving compatibility facades"
+                     "Phase 8.1 created the settings backend boundary and secret redaction baseline on refactor/settings-backend-boundary while keeping Configuracoes.tsx untouched and preserving compatibility facades",
+                     "Phase 8.2 extracted the settings frontend shell into client/src/features/settings/SettingsPage.tsx while Configuracoes.tsx became a compatibility wrapper"
                  ],
     "work_mode":  [
                       "Always inspect the real app before planning",
@@ -784,7 +785,7 @@
     "settings_backend_boundary_2026_05_01":  {
                                                 "status":  "completed",
                                                 "scope":  "backend settings boundary and secret redaction baseline on refactor/settings-backend-boundary",
-                                                "notes":  "server/modules/settings now owns the backend settings boundary, server/routes/settings.ts and server/messaging/settings.ts remain compatibility facades, and Configuracoes.tsx stayed untouched.",
+                                                "notes":  "server/modules/settings now owns the backend settings boundary, server/routes/settings.ts and server/messaging/settings.ts remain compatibility facades, and Configuracoes.tsx stayed untouched in Phase 8.1; Phase 8.2 moved the frontend shell into client/src/features/settings/SettingsPage.tsx while Configuracoes.tsx became a compatibility wrapper.",
                                                 "result":  "The settings boundary and redaction baseline were validated without touching product code outside the allowed backend and documentation scope."
                                             }
 }

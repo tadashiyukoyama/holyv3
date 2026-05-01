@@ -357,6 +357,16 @@
 - [x] Stop after Phase 8.1
 - [x] Do not advance to Phase 8.2 without Architect approval
 
+## Fase 8.2 - Settings frontend shell / Configuracoes.tsx decomposition
+
+- [x] `client/src/features/settings/SettingsPage.tsx` created as the extracted settings shell
+- [x] `client/src/pages/Configuracoes.tsx` now acts as a thin compatibility wrapper
+- [x] Visible settings sections preserved in the feature shell
+- [x] Docs, checklist and memory updated for the frontend shell extraction
+
+- [x] Stop after Phase 8.2
+- [x] Do not advance to Phase 8.3 without Architect approval
+
 ## Inventario Mestre Final - anexos documentais
 
 - [x] `Docs/Architecture/API-ROUTE-MATRIX.md` criado
