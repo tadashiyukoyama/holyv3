@@ -378,6 +378,23 @@
 - [x] Stop after Phase 8.3
 - [x] Do not advance to Phase 8.4 without Architect approval
 
+## Fase 8.4 - Settings final parity closure
+
+- [x] `client/src/pages/Configuracoes.tsx` stays a thin wrapper
+- [x] `client/src/features/settings/SettingsPage.tsx` stays the composition shell
+- [x] Internal cards remain separated and exported from the feature boundary
+- [x] Prompts by channel remain visible
+- [x] Webhooks remain visible
+- [x] Channel diagnostics remain visible
+- [x] No full secret is exposed in the UI
+- [x] `GET /api/settings` and `POST /api/settings` contracts remain unchanged
+- [x] Backend remains untouched in this slice
+- [x] Docs and memory updated for the final parity closure
+- [x] Phase 8 can be considered closed after this slice
+
+- [x] Stop after Phase 8.4
+- [x] Do not advance to Phase 8.5 without Architect approval
+
 ## Inventario Mestre Final - anexos documentais
 
 - [x] `Docs/Architecture/API-ROUTE-MATRIX.md` criado

@@ -780,10 +780,18 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 #### Fase 8.3 - Settings cards decomposition
 
 - Branch: `refactor/settings-cards-decomposition`
-- Status: localmente em andamento, aguardando PR draft
+- Status: concluída e mergeada como PR #29
 - Objetivo: decompor `client/src/features/settings/SettingsPage.tsx` em cards internos sem mudar contratos, redaction ou comportamento
 - Arquivos alvo: `client/src/features/settings/SettingsPage.tsx`, `client/src/features/settings/OperationSettingsCard.tsx`, `client/src/features/settings/BrandingSettingsCard.tsx`, `client/src/features/settings/RestaurantSettingsCard.tsx`, `client/src/features/settings/ChannelDiagnosticsCard.tsx`, `client/src/features/settings/WebhookSettingsCard.tsx`, `client/src/features/settings/WhatsAppSettingsCard.tsx`, `client/src/features/settings/InstagramSettingsCard.tsx`, `client/src/features/settings/TelegramSettingsCard.tsx`, `client/src/features/settings/SiteChatSettingsCard.tsx`
-- Guardrails: `Configuracoes.tsx` permanece wrapper fino, backend permanece intocado, Fase 8.4+ nao iniciada
+- Guardrails: `Configuracoes.tsx` permaneceu wrapper fino, backend permaneceu intocado, Fase 8.4+ nao iniciada
+
+#### Fase 8.4 - Settings final parity closure
+
+- Branch: `refactor/settings-final-parity-closure`
+- Status: concluída, aguardando revisão do PR draft
+- Objetivo: fechar a Fase 8 provando que o shell, os cards, a redaction e os contratos de settings permanecem paritários sem tocar backend nem mudar comportamento
+- Arquivos alvo: `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md` e `Memory/memory.json`
+- Guardrails: `Configuracoes.tsx` continua wrapper fino, `SettingsPage.tsx` continua composição clara, cards permanecem separados/exportados, nenhum backend foi tocado e a Fase 8 pode ser considerada concluída quando a paridade final passar
 
 #### Backend destino
 
