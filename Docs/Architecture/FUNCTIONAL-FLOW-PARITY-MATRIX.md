@@ -3,6 +3,7 @@
 This document is the pre-gate for Phase 8.
 It maps real product flows to the current inventory so the next settings refactor cannot preserve only modules while silently losing runtime behavior.
 Phase 8 is blocked until this matrix and the Phase 8 proposal are approved by the Architect and Guardiao.
+Phase 8.3 only decomposes the settings frontend shell into cards and does not change the functional-flow statuses in this matrix.
 
 ## Status legend
 

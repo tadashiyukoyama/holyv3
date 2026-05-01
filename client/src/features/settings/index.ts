@@ -1,1 +1,10 @@
 export { default } from "./SettingsPage";
+export { default as OperationSettingsCard } from "./OperationSettingsCard";
+export { default as BrandingSettingsCard } from "./BrandingSettingsCard";
+export { default as RestaurantSettingsCard } from "./RestaurantSettingsCard";
+export { default as ChannelDiagnosticsCard } from "./ChannelDiagnosticsCard";
+export { default as WebhookSettingsCard } from "./WebhookSettingsCard";
+export { default as WhatsAppSettingsCard } from "./WhatsAppSettingsCard";
+export { default as InstagramSettingsCard } from "./InstagramSettingsCard";
+export { default as TelegramSettingsCard } from "./TelegramSettingsCard";
+export { default as SiteChatSettingsCard } from "./SiteChatSettingsCard";

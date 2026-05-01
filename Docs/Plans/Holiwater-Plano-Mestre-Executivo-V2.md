@@ -777,6 +777,14 @@ Bloqueia se Telegram deixar de ser gerencial, se o webhook perder compatibilidad
 - `server/tables/*`
 - `client/src/pages/Mesas.tsx`
 
+#### Fase 8.3 - Settings cards decomposition
+
+- Branch: `refactor/settings-cards-decomposition`
+- Status: localmente em andamento, aguardando PR draft
+- Objetivo: decompor `client/src/features/settings/SettingsPage.tsx` em cards internos sem mudar contratos, redaction ou comportamento
+- Arquivos alvo: `client/src/features/settings/SettingsPage.tsx`, `client/src/features/settings/OperationSettingsCard.tsx`, `client/src/features/settings/BrandingSettingsCard.tsx`, `client/src/features/settings/RestaurantSettingsCard.tsx`, `client/src/features/settings/ChannelDiagnosticsCard.tsx`, `client/src/features/settings/WebhookSettingsCard.tsx`, `client/src/features/settings/WhatsAppSettingsCard.tsx`, `client/src/features/settings/InstagramSettingsCard.tsx`, `client/src/features/settings/TelegramSettingsCard.tsx`, `client/src/features/settings/SiteChatSettingsCard.tsx`
+- Guardrails: `Configuracoes.tsx` permanece wrapper fino, backend permanece intocado, Fase 8.4+ nao iniciada
+
 #### Backend destino
 
 - `server/modules/tables/routes.ts`
