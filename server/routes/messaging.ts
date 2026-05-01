@@ -17,9 +17,9 @@ import {
   listMessagingConversations,
   recordPublicOutboundMessage,
   retryPublicOutboundMessage,
-  upsertInstagramChannelConfig,
   updateConversationStatus,
 } from "../messaging/service";
+import { upsertInstagramChannelConfig } from "../modules/channels/instagram";
 
 const PublicChannelSchema = z.enum(["whatsapp", "instagram", "site_chat"]);
 const InboundSchema = z.object({

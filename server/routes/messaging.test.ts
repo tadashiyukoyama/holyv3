@@ -58,8 +58,11 @@ vi.mock("../messaging/service", () => ({
   listMessagingConversations: listMessagingConversationsMock,
   recordPublicOutboundMessage: recordPublicOutboundMessageMock,
   retryPublicOutboundMessage: retryPublicOutboundMessageMock,
-  upsertInstagramChannelConfig: upsertInstagramChannelConfigMock,
   updateConversationStatus: updateConversationStatusMock,
+}));
+
+vi.mock("../modules/channels/instagram", () => ({
+  upsertInstagramChannelConfig: upsertInstagramChannelConfigMock,
 }));
 
 import { messagingRouter } from "./messaging";

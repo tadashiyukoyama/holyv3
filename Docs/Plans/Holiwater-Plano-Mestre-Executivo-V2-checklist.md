@@ -474,7 +474,18 @@
 - [x] Instagram legado e multi-instancia continuam compativeis
 - [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
 - [x] Docs, checklist e memoria atualizados para a fatia 10.2
-- [x] Fase 10.3 continua bloqueada ate aprovacao explicita do Arquiteto
+
+## Fase 10.3 - Instagram diagnostics/settings boundary
+
+- [x] Fase 10.3 executada na branch `refactor/channel-instagram-diagnostics-settings`
+- [x] `server/modules/channels/instagram/diagnostics.ts` criado para o snapshot publico de diagnostics
+- [x] `server/modules/channels/instagram/settings.ts` criado para merge e persistencia de settings sem sobrescrever secrets protegidos
+- [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` atualizados para a fronteira nova
+- [x] `server/routes/messaging.ts` continua compatível e usa a fronteira nova do modulo para o save de Instagram
+- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
+- [x] Docs, checklist e memoria atualizados para a fatia 10.3
+- [x] Fase 11 continua bloqueada ate aprovacao explicita do Arquiteto
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
