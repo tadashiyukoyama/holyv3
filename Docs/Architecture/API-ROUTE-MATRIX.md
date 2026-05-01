@@ -53,7 +53,7 @@ Use it together with:
 | `GET` | `/api/whatsapp/status` | `whatsapp:read` -> admin, manager, support | none | status / diagnostics | medium | guarded | `server/routes/whatsapp.ts` |
 | `POST` | `/api/whatsapp/send-test` | `whatsapp:test` -> admin, manager, support | test body | send-test result | medium | guarded | `server/routes/whatsapp.ts` |
 | `GET` | `/api/public/site/snapshot`, `/api/public/events`, `/api/public/reservations`, `/api/public/site-chat` | public | public site query/body shapes | public snapshot, events, reservation result, chat result | high | public | `server/routes/public.ts` |
-| `GET/POST/PUT/DELETE` | `/api/support/tools`, `/api/support/history`, `/api/support/scan`, `/api/support/tool`, `/api/support/chat` | `support:read` / `support:execute` -> admin, support, manager(read where allowed) | tool params, chat payload, scan args | tools, history, scan result, tool result, chat reply | high | guarded | `server/routes/support.ts` |
+| `GET/POST` | `/api/support/tools`, `/api/support/history`, `/api/support/scan`, `/api/support/tool`, `/api/support/chat` | `support:read` / `support:execute` -> admin, support, manager(read where allowed) | tool params, chat payload, scan args | tools, history, scan result, tool result, chat reply | high | guarded | `server/routes/support.ts` |
 | `POST` | `/api/maintenance/cleanup-test-data` | `maintenance:admin` -> admin only | cleanup params | cleanup result | high | guarded | `server/routes/maintenance.ts` |
 | `GET` | `/api/health`, `/api/health/readiness`, `/api/health/liveness` | public | none | health snapshot | low | active | `server/routes/health.ts` |
 
