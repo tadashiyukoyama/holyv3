@@ -37,7 +37,7 @@ These rules apply to every future PR that touches the HoliWater V2 architecture.
 ## Inventory parity rule
 
 - Every PR that touches inventoried functionality must include a parity report.
-- The parity report must name the inventory capability, the target module, and the annex letters A-J used to justify the move.
+- The parity report must name the inventory capability, the target module, and the canonical A-J annex letters used to justify the move. The letters map to the file-based annex docs in `MODULES.md` and `README.md`, including `I` as `CLASSIFICATION.md`.
 - If the PR changes behavior, the report must say whether the behavior is identical, intentionally adjusted, or blocked.
 
 ## Guardian veto rule

@@ -2,22 +2,38 @@
 
 ## Annex legend
 
-- `A` routes/API
-- `B` data schemas and migrations
-- `C` state and lifecycle
-- `D` policies and routing decisions
-- `E` realtime and events
-- `F` UI and page shells
-- `G` persistence and repository behavior
-- `H` public site and content
-- `I` tooling and validation
-- `J` external integrations and side effects
+- `A` [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- `B` [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- `C` [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- `D` [STATE-MACHINES.md](STATE-MACHINES.md)
+- `E` [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- `F` [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- `G` [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- `H` [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- `I` [CLASSIFICATION.md](CLASSIFICATION.md)
+- `J` [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 ## Matrix
+
+Phase 8 is blocked until `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` is approved. The settings refactor cannot start with only module-level parity.
+
+The final pre-gate inventory is now backed by the following annexes:
+
+- [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- [STATE-MACHINES.md](STATE-MACHINES.md)
+- [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- [CLASSIFICATION.md](CLASSIFICATION.md)
+- [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 | Inventory area | Module target | Main files | Annexes | Parity note |
 | --- | --- | --- | --- | --- |
 | Central de atendimento | `messaging-core + contacts + conversations + messages + handoff + preferences + public-chat + replies` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/`, `server/modules/messaging/messages/`, `server/modules/messaging/handoff/`, `server/modules/messaging/preferences/`, `server/modules/messaging/public-chat/`, `server/modules/messaging/replies/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing, message persistence, handoff status transitions, preference memory, public-chat metadata/session normalization and public reply helpers while the facade keeps compatibility |
+| Configuracoes / settings | `settings` | `client/src/pages/Configuracoes.tsx`, `server/routes/settings.ts`, `server/modules/settings/`, `server/shared/settingsSecrets.ts` | `A`, `B`, `C`, `D`, `F`, `G`, `I`, `J` | Phase 8 remains blocked by the functional-flow parity matrix; preserve horarios, tempo medio, bloqueios por unidade, branding, logo, colors, restaurant/chef/location, channel diagnostics, prompts, webhooks, Instagram multi-instance, Telegram and Site Chat while secrets stay redacted |
 | Outbox | `outbox` | outbound queue and delivery code | `A`, `C`, `D`, `E`, `F`, `G`, `J` | Preserve retry and dedupe |
 | WhatsApp | `whatsapp` | WhatsApp panel and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve status, send-test and diagnostics |
 | Instagram | `instagram` | Instagram settings and webhook surface | `A`, `B`, `C`, `E`, `F`, `G`, `J` | Preserve multi-instance support |

@@ -6,7 +6,7 @@ Versao para revisao do Guardiao do Inventario
 
 Este plano usa como base:
 
-- Inventario Mestre + Anexos A-J como contrato de paridade funcional. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
+- Inventario Mestre + Anexos A-J como contrato de paridade funcional, com legenda canonica file-based em `Docs/Architecture/MODULES.md` e `Docs/Architecture/README.md`. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
 - Patch 1 do Inventario, que confirma que nao ha grande funcao perdida, apenas lacunas documentais pequenas.
 - Snapshot real V2 `06ad7b3`, que mostra que o projeto ja tem estrutura modular parcial, mas ainda contem arquivos gigantes.
 
@@ -179,7 +179,7 @@ Todo PR precisa ter:
 - matriz da fase com objetivo, mudanca, teste, validacao, docs, memoria, criterio de conclusao, relatorio de paridade do inventario e ponto de veto do Guardiao
 - todo PR deve ter Relatorio de Paridade do Inventario
 - refatoracao nao pode mudar comportamento funcional sem aprovacao
-- cada modulo deve linkar explicitamente com os Anexos A-J
+- cada modulo deve linkar explicitamente com os Anexos A-J conforme a legenda canonica file-based
 - o Guardiao tem veto antes do merge de qualquer PR que toque funcao inventariada
 
 Comandos obrigatorios quando houver codigo:
@@ -293,7 +293,7 @@ Para cada um:
 
 `PARITY-MATRIX.md`
 
-Ligar inventario e Anexos A-J a modulos:
+Ligar inventario e Anexos A-J a modulos, seguindo a legenda canonica file-based:
 
 - Mesas -> `tables`
 - Reservas -> `reservations`
@@ -306,7 +306,7 @@ Ligar inventario e Anexos A-J a modulos:
 - Suporte -> `support-agent`
 - Site publico -> `public-site-api` + `content`
 
-Cada modulo deve citar explicitamente quais Anexos A-J o sustentam e qual capacidade do inventario ele preserva.
+Cada modulo deve citar explicitamente quais Anexos A-J o sustentam, segundo a legenda canonica file-based, e qual capacidade do inventario ele preserva.
 
 #### Criterio de aceite
 
@@ -1480,11 +1480,89 @@ Demonstrar preservacao de waiting, contacted, seated, cancelled, sentar em mesa,
 
 Bloqueia se a prova de transacao falhar, se fila/mesa/reserva ficarem inconsistentes ou se qualquer fachada de compatibilidade for removida sem aprovacao.
 
+### Fase 8.0 - Functional Flow Parity Matrix + proposta objetiva da Fase 8
+
+#### Branch
+
+`planning/functional-flow-parity-before-settings`
+
+#### Objetivo
+
+Formalizar a paridade funcional por fluxo antes da Fase 8, para que a refatoracao de settings preserve os fluxos reais do produto e nao apenas os modulos.
+
+#### O que muda
+
+Cria a matriz funcional por fluxo, registra a proposta objetiva da Fase 8 e bloqueia a execucao de settings ate a aprovacao do Guardiao.
+
+#### Como testar
+
+Revisar a cobertura documental dos 49 fluxos, confirmar os anexos, rotas, tabelas, telas, testes e smoke por fluxo e validar que o pre-gate nao altera produto.
+
+#### Como validar
+
+Confirmar que a Fase 8 continua bloqueada, que nenhum fluxo inventariado foi omitido e que settings nao começou de forma real no runtime.
+
+#### Docs a atualizar
+
+`Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar que a Fase 7 foi concluida e mergeada, que a Fase 8 exige uma matriz funcional por fluxo antes de iniciar, e que o pre-gate permanece bloqueado sem aprovacao do Arquiteto/Guardiao.
+
+#### Criterio de conclusao
+
+Matriz publicada, proposta objetiva registrada e Fase 8 ainda bloqueada ate nova aprovacao.
+
+#### Relatorio de Paridade do Inventario
+
+Listar os 49 fluxos obrigatorios, a fase responsavel, o risco de perda silenciosa e o criterio de aceite do Guardiao para cada um.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se qualquer fluxo inventariado ficar sem mapeamento, se a Fase 8 tentar iniciar antes da matriz, ou se a proposta de settings esconder um risco de secret, canal, webhooks ou runtime.
+
+### Inventario Mestre Final - anexos documentais
+
+O inventario mestre final agora fecha com os anexos rastreaveis abaixo:
+
+- `Docs/Architecture/API-ROUTE-MATRIX.md`
+- `Docs/Architecture/RBAC-ACTION-MATRIX.md`
+- `Docs/Architecture/DATA-FIELD-INVENTORY.md`
+- `Docs/Architecture/STATE-MACHINES.md`
+- `Docs/Architecture/ALERTS-CATALOG.md`
+- `Docs/Architecture/FLOW-ACCEPTANCE-CRITERIA.md`
+- `Docs/Architecture/FILE-TEST-TRACEABILITY.md`
+- `Docs/Architecture/PUBLIC-SITE-INVENTORY.md`
+- `Docs/Architecture/CLASSIFICATION.md`
+- `Docs/Architecture/CLASSIFICATION.md`
+- `Docs/Architecture/PRODUCTION-RISK-REGISTER.md`
+
+Esses anexos fecham o pre-gate documental e nao iniciam a Fase 8.
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch
 
 `refactor/settings-module-and-ui`
+
+#### Status
+
+Bloqueada ate a aprovacao da FUNCTIONAL-FLOW-PARITY-MATRIX.md.
+
+#### Proposta objetiva da Fase 8
+
+1. Objetivo: separar settings em modulo de dominio e frontend por features sem alterar comportamento funcional.
+2. Arquivos permitidos: `client/src/pages/Configuracoes.tsx`, `server/routes/settings.ts`, `server/modules/settings/*`, `Memory/memory.*` e docs de arquitetura/planos.
+3. Arquivos proibidos: deploy, VPS, banco, migrations e qualquer ajuste de canal, Telegram, WhatsApp, Instagram ou IA fora de settings.
+4. Funcoes protegidas: horarios, tempo medio, bloqueios por unidade, branding, logo, cores, restaurante/chef/localizacao, diagnostico de canais, prompts, webhooks e secret redaction.
+5. Testes obrigatorios: `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check` e validacao de `Memory/memory.json`.
+6. Prova contra segredo na UI: revisar respostas de `/api/settings/*`, snapshots de Configuracoes e testes de redaction para garantir mascaramento completo.
+7. Prova de salvar/ler settings: round-trip de leitura e escrita por chave publica, privada e por canal, com teste de persistencia e leitura refletida na UI.
+8. Preservacao: horarios, tempo medio, bloqueios por unidade, branding, logo, cores, restaurante/chef/localizacao, diagnostico de canais, prompts por canal, webhooks, Instagram multi-instance, Telegram e Site Chat.
+9. Configuracoes.tsx fina: manter como fachada de pagina com composicao de cards/feature e sem mudar comportamento, rotas ou payloads.
+10. Riscos conhecidos: vazamento de secret, regressao de diagnostico, perda de branding, quebra de canal e divergencia entre settings salva e runtime.
+11. Aprovacao do Guardiao: somente se a matriz de fluxos estiver publicada, o mascaramento continuar completo, o round-trip de settings estiver provado e nenhuma capacidade inventariada sumir.
 
 #### Arquivos alvo
 
@@ -2077,7 +2155,7 @@ Registrar a decisao de arquitetura monolito modular incremental e a lista de mod
 Docs de arquitetura claros, com paridade e limites suficientes para aprovar os proximos PRs.
 
 #### Relatorio de Paridade do Inventario
-Mapear inventario -> modulo e Anexos A-J para mesas, reservas, fila, atendimento, WhatsApp, Instagram, Telegram, IA, suporte e site publico.
+Mapear inventario -> modulo e Anexos A-J, com a legenda canonica file-based, para mesas, reservas, fila, atendimento, WhatsApp, Instagram, Telegram, IA, suporte e site publico.
 
 #### Ponto de veto do Guardiao
 Bloqueia se algum modulo proposto apagar funcao existente, trocar stack sem prova tecnica ou introduzir microservicos sem aprovacao.

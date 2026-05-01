@@ -30,7 +30,8 @@
                      "The card?pio da casa is the visual baseline for the other two menus",
                      "No customer-facing card?pio action should point to the old site once the new menu family is live",
                      "The three public menus now share a single premium toggle shell",
-                     "The public site professionalization work must stay checkpointed and keep email DNS untouched"
+                     "The public site professionalization work must stay checkpointed and keep email DNS untouched",
+                     "The annex legend across architecture and inventory docs is now file-based A-J, with CLASSIFICATION.md as the canonical I annex"
                  ],
     "work_mode":  [
                       "Always inspect the real app before planning",
@@ -765,5 +766,17 @@
                                                 "scope":  "waitlist/assign final closure, rollback consistency proof, facade closure and parity report",
                                                 "notes":  "Assign now carries rollback and consistency guards in the service layer, the transaction boundary is covered by a dedicated unit test, and the waitlist/assign facades remain explicit for compatibility.",
                                                 "result":  "Phase 7 closed with transactional assign proof, parity report published and no change to routes, payloads, deploy, VPS, banco or migrations."
+                                            },
+    "functional_flow_parity_pre_gate_2026_04_30":  {
+                                                       "status":  "completed",
+                                                       "scope":  "docs-only pre-gate before settings modularization, covering the required functional-flow parity matrix and the Phase 8 proposal",
+                                                       "notes":  "PR #25 was merged and Phase 7 was formally closed; the new matrix documents the 40 mandatory flows, and Phase 8 remains blocked until Architect/Guardiao approval.",
+                                                       "result":  "Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md was created, the Phase 8 proposal was recorded, and no product code, bank, migration, deploy or VPS work was started."
+                                            },
+    "master_inventory_final_2026_04_30":  {
+                                               "status":  "completed",
+                                               "scope":  "docs-only master inventory annexes for routes, RBAC, data fields, state machines, alerts, acceptance criteria, traceability, public site and production risk",
+                                               "notes":  "The functional-flow pre-gate is now backed by dedicated annex docs for the complete inventory, the A-J legend is file-based, and Phase 8 remains blocked.",
+                                               "result":  "API route matrix, RBAC matrix, data inventory, state machines, alerts catalog, flow acceptance criteria, file/test traceability, public site inventory, classification annex and production risk register were created without touching product code, banco, migration, deploy or VPS."
                                             }
 }
