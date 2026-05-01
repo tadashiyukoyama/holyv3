@@ -24,7 +24,7 @@ import {
   buildInstagramExternalId,
   normalizeInstagramInstanceConfig,
   resolveInstagramInstance,
-} from "../messaging/instagramInstances";
+} from "../modules/channels/instagram";
 import {
   getTelegramWebhookChatId,
   resolveTelegramRuntimeConfig,

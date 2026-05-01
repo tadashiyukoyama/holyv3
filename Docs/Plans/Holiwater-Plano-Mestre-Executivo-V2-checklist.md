@@ -455,6 +455,17 @@
 - [x] Docs, checklist e memoria atualizados para o fechamento final da fase 9
 - [x] Fase 9 fechada; Fase 10 continua bloqueada ate aprovacao explicita do Arquiteto
 
+## Fase 10.1 - Instagram backend boundary + multi-instance baseline
+
+- [x] `server/modules/channels/instagram/instances.ts` criado para normalizacao e resolucao multi-instancia
+- [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` criados para a fronteira inicial
+- [x] `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
+- [x] `server/routes/messaging-webhooks.ts` passou a consumir o modulo de Instagram
+- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
+- [x] Docs, checklist e memoria atualizados para a fatia 10.1
+- [x] Fase 10.2 continua bloqueada ate aprovacao explicita do Arquiteto
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
