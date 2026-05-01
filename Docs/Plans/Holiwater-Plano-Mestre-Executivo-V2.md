@@ -2277,21 +2277,22 @@ Registrar documentalmente se `deliveryStatus` precisa de boundary propria antes 
 - `node -e "JSON.parse(require('fs').readFileSync('Memory/memory.json','utf8')); console.log('memory.json ok')"`
 - `gh pr checks <PR> --watch`
 
-### Fase 12 - IA publica / concierge
+### Fase 12.1 - IA publica / concierge - inventario e governanca
 
 #### Branch
 
-`refactor/ai-concierge-governance`
+`codex/ai-concierge-inventory-governance`
 
 #### Destino
 
-- `server/modules/ai/`
-  - `concierge/`
-  - `prompts/`
-  - `reply-composer/`
-  - `reservation-draft/`
-  - `safety/`
-  - `audit/`
+- `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
 
 #### Preservar
 
@@ -2306,17 +2307,31 @@ Registrar documentalmente se `deliveryStatus` precisa de boundary propria antes 
 - perguntar gerente via Telegram
 - PT/EN
 - setores
+- prompts, settings e credenciais fora de UI, docs, logs e payloads
 
 #### Regra
 
-IA nao executa acao critica sem confirmacao humana ou politica explicita.
+IA so sugere, compoe e classifica; acoes criticas exigem confirmacao humana, politica aprovada ou handoff.
+
+#### O que muda
+
+- apenas documentacao, checklist e memoria
+
+#### O que fica fora
+
+- `server/modules/ai/`
+- qualquer extracao funcional
+- frontend, schema, migration, deploy e VPS
 
 #### Criterio de aceite
 
-- testes de `reservationConversation` verdes
-- fallback replies verdes
-- `responseComposer` verdes
-- `publicReplyRouting` verdes
+- a superficie atual de IA ficou mapeada e documentada
+- `server/messaging/service.ts` e helpers atuais continuam como facades compativeis
+- fallback deterministico continua funcionando sem `OPENAI_API_KEY`
+- handoff humano e Telegram approvals continuam como guardrails
+- nenhuma acao critica pode ser executada automaticamente pela IA
+- prompts/settings/credenciais seguem protegidos e fora de UI, logs e payloads
+- Fase 12.2 nao iniciada
 
 ### Fase 13 - Suporte interno governado
 
@@ -3486,34 +3501,34 @@ Provar preservacao de `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeK
 
 Bloqueia se o fechamento final introduzir qualquer `deliveryStatus.ts`/`deadLetter.ts`, se mudar comportamento funcional, ou se a Fase 12 for adiantada.
 
-### Fase 12 - IA publica / concierge
+### Fase 12.1 - IA publica / concierge - fechamento do inventario
 
 #### Objetivo
-Governar a IA publica para que ela ajude, mas nao execute acao critica sem confirmacao ou politica explicita.
+Mapear e registrar a superficie atual da IA publica / AI Concierge antes de qualquer extracao funcional, garantindo que a IA siga apenas sugerindo, compondo ou classificando sem executar acao critica automaticamente.
 
 #### O que muda
-Extrai concierge, prompts, reply-composer, reservation-draft, safety e audit para uma camada governada.
+Apenas documentacao, checklist e memoria. Nenhum helper funcional novo foi criado nesta fatia.
 
 #### Como testar
-Rodar testes de reservationConversation, fallback replies, responseComposer e publicReplyRouting.
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, a validacao de `Memory/memory.json` e `gh pr checks <PR> --watch` quando houver PR.
 
 #### Como validar
-Confirmar que a IA nao cria reserva, nao altera dado sensivel e nao contorna a aprobacao humana.
+Confirmar que a IA nao cria reserva nem altera dado sensivel sem regra, que fallback deterministico continua ativo sem `OPENAI_API_KEY`, que handoff humano e Telegram approvals continuam como guardrails e que prompts/settings/credenciais nao aparecem em UI, docs, logs ou payloads.
 
 #### Docs a atualizar
-`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+`Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar as politicas de safety, audit e confirmacao humana.
+Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.2.
 
 #### Criterio de conclusao
-Fallback deterministico continua ativo e a IA nao executa acao critica sem regra.
+Fallback deterministico continua ativo, `server/messaging/service.ts` e helpers atuais seguem como facades compativeis e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
 
 #### Relatorio de Paridade do Inventario
-Listar intents, fallback, OpenAI opcional, reserva conversacional, confirmacao, handoff, PT/EN e setores.
+Listar `service.ts`, `assistantBrain.ts`, `assistantKnowledge.ts`, `replyGeneration.ts`, `publicResponseTools.ts`, `publicReplyRouting.ts`, `publicConversationOrchestrator.ts`, `conversationPolicy.ts`, `conversationState.ts`, `server/modules/messaging/*`, `server/modules/messaging/handoff/*`, `server/modules/channels/telegram-manager/approvals/*`, fallback deterministico, handoff humano, Telegram approvals e protecao de prompts/settings/credenciais.
 
 #### Ponto de veto do Guardiao
-Bloqueia se a IA executar acao critica sem confirmacao, se perder handoff ou se deixar de pedir gerente via Telegram quando exigido.
+Bloqueia se a IA executar acao critica sem confirmacao, se perder handoff, se deixar de pedir gerente via Telegram quando exigido ou se expor prompt/settings/credenciais.
 
 ### Fase 13 - Suporte interno governado
 
