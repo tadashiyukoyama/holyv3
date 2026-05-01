@@ -14,6 +14,13 @@ import {
   verifyMetaWebhookSignature,
 } from "../messaging/meta";
 import {
+  isWhatsAppWebhookPayload,
+  parseWhatsAppWebhookMessages,
+  resolveWhatsAppWebhookConfig,
+  verifyWhatsAppWebhookChallenge,
+  verifyWhatsAppWebhookSignature,
+} from "../modules/channels/whatsapp";
+import {
   buildInstagramExternalId,
   normalizeInstagramInstanceConfig,
   resolveInstagramInstance,
@@ -159,8 +166,10 @@ export function messagingWebhookRouter() {
     }
 
     const settings = await loadSettingsMap();
-    const expected = resolveMetaWebhookConfig(settings, channelCode as "whatsapp" | "instagram").verifyToken;
-    const verification = verifyMetaWebhookChallenge(req.query as Record<string, unknown>, expected);
+    const verification =
+      channelCode === "whatsapp"
+        ? verifyWhatsAppWebhookChallenge(req.query as Record<string, unknown>, resolveWhatsAppWebhookConfig(settings).verifyToken)
+        : verifyMetaWebhookChallenge(req.query as Record<string, unknown>, resolveMetaWebhookConfig(settings, "instagram").verifyToken);
     if (!verification.ok || !verification.challenge) {
       return res.status(verification.error === "webhook_secret_not_configured" ? 503 : 403).json({ error: verification.error });
     }
@@ -344,14 +353,27 @@ export function messagingWebhookRouter() {
         return res.status(400).json({ error: "unsupported_channel" });
       }
 
-      if (isMetaChannel(channelCode) && isMetaWebhookPayload(channelCode as "whatsapp" | "instagram", req.body)) {
+      if (
+        isMetaChannel(channelCode) &&
+        (channelCode === "whatsapp" ? isWhatsAppWebhookPayload(req.body) : isMetaWebhookPayload("instagram", req.body))
+      ) {
         const settings = await loadSettingsMap();
-        const metaConfig = resolveMetaWebhookConfig(settings, channelCode as "whatsapp" | "instagram");
-        const signatureCheck = verifyMetaWebhookSignature(
-          getRawRequestBody(req as { rawBody?: string }),
-          req.get("x-hub-signature-256")?.trim() || undefined,
-          metaConfig.appSecret
-        );
+        const metaConfig =
+          channelCode === "whatsapp"
+            ? resolveWhatsAppWebhookConfig(settings)
+            : resolveMetaWebhookConfig(settings, "instagram");
+        const signatureCheck =
+          channelCode === "whatsapp"
+            ? verifyWhatsAppWebhookSignature(
+                getRawRequestBody(req as { rawBody?: string }),
+                req.get("x-hub-signature-256")?.trim() || undefined,
+                metaConfig.appSecret
+              )
+            : verifyMetaWebhookSignature(
+                getRawRequestBody(req as { rawBody?: string }),
+                req.get("x-hub-signature-256")?.trim() || undefined,
+                metaConfig.appSecret
+              );
 
         if (!signatureCheck.ok) {
           console.warn("[webhook] meta signature rejected", {
@@ -363,7 +385,10 @@ export function messagingWebhookRouter() {
           }
         }
 
-        let normalizedMessages = parseMetaWebhookMessages(channelCode as "whatsapp" | "instagram", req.body);
+        let normalizedMessages =
+          channelCode === "whatsapp"
+            ? parseWhatsAppWebhookMessages(req.body)
+            : parseMetaWebhookMessages("instagram", req.body);
         if (channelCode === "instagram") {
           const instagramChannelRows = await db
             .select()

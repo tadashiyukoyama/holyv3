@@ -1800,6 +1800,15 @@ Devem ficar em modulo proprio ou registry:
 - `WhatsApp.tsx` reduzido
 - testes outbound/meta verdes
 
+#### Fase 9.1 - Backend boundary and diagnostics baseline
+
+- Branch: `refactor/channel-whatsapp-backend-boundary`
+- Status: concluida localmente, PR draft aberto
+- Escopo: `server/routes/whatsapp.ts`, `server/modules/channels/whatsapp/`, `server/routes/messaging-webhooks.ts`, `server/messaging/outbound.ts`
+- Guardrails: sem frontend, sem banco, sem migration, sem deploy e sem VPS
+- Prova de paridade: status, send-test, diagnostics, inbound/outbound e redaction permanecem compatíveis
+- Fase 9.2+ segue bloqueada
+
 ### Fase 10 - Modularizar Instagram
 
 #### Branch

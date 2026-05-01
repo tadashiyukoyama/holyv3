@@ -1,5 +1,9 @@
 import type { PublicChannelCode } from "./service";
-import { hasWhatsAppBridgeConfig, hasWhatsAppCloudApiConfig, readConfigString } from "./whatsappDelivery";
+import {
+  hasWhatsAppBridgeConfig,
+  hasWhatsAppCloudApiConfig,
+  readConfigString,
+} from "../modules/channels/whatsapp/delivery";
 
 export type OutboundDispatchResult = {
   deliveryState: "sent" | "queued" | "failed" | "delivered";
