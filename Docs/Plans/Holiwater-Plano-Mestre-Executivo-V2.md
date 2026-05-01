@@ -1872,7 +1872,7 @@ Devem ficar em modulo proprio ou registry:
 - testes `instagramInstances` verdes
 - webhook Meta compativel
 - config nao expoe token
-- instancia legado preservada
+- Instagram legado preservado apenas como compatibilidade temporaria, nao como instancia oficial final
 - Fase 10.2 concluida; Fase 10.3 concluida
 
 #### Fase 10.2 - Instagram webhook boundary + inbound normalization
@@ -1896,8 +1896,7 @@ Concluida localmente, aguardando revisao do PR draft
 - `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
 
 #### Preservar
-
-- Instagram legado
+- Instagram legado como compatibilidade temporaria / fallback historico
 - multi-instancia
 - `instanceKey`
 - `houseKey`
@@ -1913,7 +1912,7 @@ Concluida localmente, aguardando revisao do PR draft
 
 - webhook continua com o mesmo contrato
 - inbound continua roteando para `messaging-core` / inbox
-- Instagram legado e multi-instancia continuam preservados
+- Instagram SCS e Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - nenhum token, secret, app secret, page access token ou config sensivel exposto
 - Fase 10.3 concluida
 
@@ -1938,8 +1937,7 @@ Concluida localmente, aguardando revisao do PR draft
 - `server/routes/settings.ts` permanece como fachada de compatibilidade para settings quando tocado
 
 #### Preservar
-
-- Instagram legado
+- Instagram legado como compatibilidade temporaria / fallback historico
 - multi-instancia
 - `instanceKey`
 - `houseKey`
@@ -1955,7 +1953,7 @@ Concluida localmente, aguardando revisao do PR draft
 #### Criterio de aceite
 
 - settings e diagnostics continuam compativeis
-- Instagram legado e multi-instancia continuam preservados
+- Instagram SCS e Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - nenhum token, secret, app secret, page access token ou config sensivel exposto
 - Fase 11 continua bloqueada
 
@@ -3091,7 +3089,7 @@ Extrai instances, webhook/inbound normalization e diagnostics/settings de Instag
 Rodar testes de `instagramInstances`, `messaging-webhooks`, `webhook`, `diagnostics` e `settings` de Instagram, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
-Confirmar que a instancia legado continua preservada, que a configuracao multi-instancia continua deterministica, que o inbound continua roteando para `messaging-core` / inbox e que diagnostics/settings continuam compativeis sem expor segredo.
+Confirmar que o Instagram legado continua apenas como compatibilidade temporaria / fallback historico, que SCS e Jundiai seguem como instancias oficiais, que a configuracao multi-instancia continua deterministica, que o inbound continua roteando para `messaging-core` / inbox e que diagnostics/settings continuam compativeis sem expor segredo.
 
 #### Docs a atualizar
 `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`, `server/modules/channels/instagram/README.md`.
