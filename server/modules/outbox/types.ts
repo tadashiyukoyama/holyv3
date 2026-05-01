@@ -1,3 +1,5 @@
+import type * as schema from "../../db/schema";
+
 export type OutboxStatus = "queued" | "processing" | "sent" | "failed" | "dead";
 
 export type OutboxEnqueueInput = {
@@ -17,4 +19,24 @@ export type OutboxEnqueueDraft = {
   lastError: null;
   availableAt: Date | null;
   processedAt: null;
+};
+
+export type OutboxRow = typeof schema.messagingActionOutbox.$inferSelect;
+
+export type OutboxLoadInput = {
+  actionType?: string | string[] | null;
+  limit?: number;
+};
+
+export type OutboxHandlerResult = {
+  ok: boolean;
+  error?: string | null;
+  retryAfterMs?: number | null;
+};
+
+export type OutboxDrainInput = {
+  handleItem: (item: OutboxRow) => Promise<OutboxHandlerResult>;
+  actionType?: string | string[] | null;
+  limit?: number;
+  maxAttempts?: number;
 };
