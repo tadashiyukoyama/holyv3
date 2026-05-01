@@ -1872,7 +1872,7 @@ Devem ficar em modulo proprio ou registry:
 - testes `instagramInstances` verdes
 - webhook Meta compativel
 - config nao expoe token
-- instancia legado preservada
+- Instagram legado preservado apenas como compatibilidade temporaria, nao como instancia oficial final
 - Fase 10.2 concluida; Fase 10.3 concluida
 
 #### Fase 10.2 - Instagram webhook boundary + inbound normalization
@@ -1896,8 +1896,7 @@ Concluida localmente, aguardando revisao do PR draft
 - `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
 
 #### Preservar
-
-- Instagram legado
+- Instagram legado como compatibilidade temporaria / fallback historico
 - multi-instancia
 - `instanceKey`
 - `houseKey`
@@ -1913,7 +1912,7 @@ Concluida localmente, aguardando revisao do PR draft
 
 - webhook continua com o mesmo contrato
 - inbound continua roteando para `messaging-core` / inbox
-- Instagram legado e multi-instancia continuam preservados
+- Instagram SCS e Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - nenhum token, secret, app secret, page access token ou config sensivel exposto
 - Fase 10.3 concluida
 
@@ -1938,8 +1937,7 @@ Concluida localmente, aguardando revisao do PR draft
 - `server/routes/settings.ts` permanece como fachada de compatibilidade para settings quando tocado
 
 #### Preservar
-
-- Instagram legado
+- Instagram legado como compatibilidade temporaria / fallback historico
 - multi-instancia
 - `instanceKey`
 - `houseKey`
@@ -1955,9 +1953,69 @@ Concluida localmente, aguardando revisao do PR draft
 #### Criterio de aceite
 
 - settings e diagnostics continuam compativeis
-- Instagram legado e multi-instancia continuam preservados
+- Instagram SCS e Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - nenhum token, secret, app secret, page access token ou config sensivel exposto
 - Fase 11 continua bloqueada
+
+#### Fase 10.4 - Instagram final parity closure + legacy compatibility note
+
+#### Branch
+
+`refactor/instagram-final-parity-closure`
+
+#### Status
+
+Concluida localmente, aguardando revisao do PR draft
+
+#### O que muda
+
+- apenas docs, checklist e memoria para fechar a Fase 10
+- Instagram SCS e Instagram Jundiai passam a ficar documentados como as unicas instancias oficiais finais
+- Instagram legado fica apenas como compatibilidade temporaria / fallback historico
+- Instagram legado nao deve ser expandido nem receber feature nova
+- a remocao definitiva do legado continua condicionada a auditoria de usos/configs/webhooks/instanceKey/houseKey e aprovacao do Arquiteto/Guardiao
+- nenhuma migracao de dados ou alteracao funcional e feita nesta fatia
+
+#### Preservar
+
+- Instagram SCS
+- Instagram Jundiai
+- Instagram legado como compatibilidade temporaria / fallback historico
+- `instanceKey`
+- `houseKey`
+- `username`
+- `businessAccountId`
+- webhook protegido
+- normalizacao inbound
+- roteamento para `messaging-core` / inbox
+- compatibilidade com settings
+- compatibilidade com canais / messaging
+- diagnostico/status se existir
+- tokens/config sensiveis protegidos
+- nenhum token, secret, app secret, page access token ou config sensivel exposto
+- frontend nao tocado
+
+#### Criterio de aceite
+
+- Fase 10 fechada
+- Instagram SCS e Instagram Jundiai continuam oficiais finais
+- Instagram legado continua apenas como compatibilidade temporaria / fallback historico
+- Instagram legado nao pode receber feature nova nem aparecer como terceira instancia oficial
+- nenhuma remocao definitiva do legado ocorre agora por risco
+- Fase 11 continua bloqueada
+
+#### Relatorio de Paridade do Inventario
+
+- confirmar que o modulo de Instagram continua cobrindo a fronteira de instancias, webhook, inbound, diagnostics e settings sem vazar segredo
+- confirmar que os contratos de webhook, settings e messaging continuam compativeis
+- confirmar que SCS e Jundiai sao as unicas instancias oficiais finais
+- confirmar que o legado continua apenas como fallback historico temporario
+
+#### Ponto de veto do Guardiao
+
+- bloqueia se o legado passar a ser tratado como canal oficial final
+- bloqueia se alguma configuracao ou webhook antigo for perdido sem auditagem
+- bloqueia se a remocao definitiva do legado for tentada sem a aprovacao formal do Arquiteto/Guardiao
 
 ### Fase 11 - Modularizar outbox
 
@@ -3091,7 +3149,7 @@ Extrai instances, webhook/inbound normalization e diagnostics/settings de Instag
 Rodar testes de `instagramInstances`, `messaging-webhooks`, `webhook`, `diagnostics` e `settings` de Instagram, validar webhook Meta e confirmar que a configuracao nao expoe token.
 
 #### Como validar
-Confirmar que a instancia legado continua preservada, que a configuracao multi-instancia continua deterministica, que o inbound continua roteando para `messaging-core` / inbox e que diagnostics/settings continuam compativeis sem expor segredo.
+Confirmar que o Instagram legado continua apenas como compatibilidade temporaria / fallback historico, que SCS e Jundiai seguem como instancias oficiais, que a configuracao multi-instancia continua deterministica, que o inbound continua roteando para `messaging-core` / inbox e que diagnostics/settings continuam compativeis sem expor segredo.
 
 #### Docs a atualizar
 `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`, `server/modules/channels/instagram/README.md`.

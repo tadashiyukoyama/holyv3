@@ -461,7 +461,7 @@
 - [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` criados para a fronteira inicial
 - [x] `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
 - [x] `server/routes/messaging-webhooks.ts` passou a consumir o modulo de Instagram
-- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Instagram SCS/Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
 - [x] Docs, checklist e memoria atualizados para a fatia 10.1
 
@@ -471,7 +471,7 @@
 - [x] `server/modules/channels/instagram/webhook.ts` criado para normalizacao e inbound
 - [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` atualizados para a fronteira nova
 - [x] `server/routes/messaging-webhooks.ts` continua compatível e consome o modulo de Instagram
-- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Instagram SCS/Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
 - [x] Docs, checklist e memoria atualizados para a fatia 10.2
 
@@ -482,9 +482,22 @@
 - [x] `server/modules/channels/instagram/settings.ts` criado para merge e persistencia de settings sem sobrescrever secrets protegidos
 - [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` atualizados para a fronteira nova
 - [x] `server/routes/messaging.ts` continua compatível e usa a fronteira nova do modulo para o save de Instagram
-- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Instagram SCS/Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
 - [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
 - [x] Docs, checklist e memoria atualizados para a fatia 10.3
+- [x] Fase 11 continua bloqueada ate aprovacao explicita do Arquiteto
+
+## Fase 10.4 - Instagram final parity closure + legacy compatibility note
+
+- [x] Fase 10.4 executada na branch `refactor/instagram-final-parity-closure`
+- [x] Fase 10 fechada como 10.1 + 10.2 + 10.3 + 10.4
+- [x] `server/modules/channels/instagram/README.md` atualizado com a classificacao final
+- [x] `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md` e `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` atualizados para a classificacao final
+- [x] `Memory/memory.md` e `Memory/memory.json` atualizados com a nota final de compatibilidade temporaria do legado
+- [x] Instagram SCS/Jundiai continuam oficiais; Instagram legado continua apenas como compatibilidade temporaria / fallback historico
+- [x] Instagram legado nao foi expandido nem recebeu feature nova
+- [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
+- [x] Nenhuma remocao definitiva do legado foi feita agora por risco
 - [x] Fase 11 continua bloqueada ate aprovacao explicita do Arquiteto
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
