@@ -31,7 +31,8 @@
                      "No customer-facing card?pio action should point to the old site once the new menu family is live",
                      "The three public menus now share a single premium toggle shell",
                      "The public site professionalization work must stay checkpointed and keep email DNS untouched",
-                     "The annex legend across architecture and inventory docs is now file-based A-J, with CLASSIFICATION.md as the canonical I annex"
+                     "The annex legend across architecture and inventory docs is now file-based A-J, with CLASSIFICATION.md as the canonical I annex",
+                     "Phase 8.1 created the settings backend boundary and secret redaction baseline on refactor/settings-backend-boundary while keeping Configuracoes.tsx untouched and preserving compatibility facades"
                  ],
     "work_mode":  [
                       "Always inspect the real app before planning",
@@ -778,5 +779,12 @@
                                                "scope":  "docs-only master inventory annexes for routes, RBAC, data fields, state machines, alerts, acceptance criteria, traceability, public site and production risk",
                                                "notes":  "The functional-flow pre-gate is now backed by dedicated annex docs for the complete inventory, the A-J legend is file-based, and Phase 8 remains blocked.",
                                                "result":  "API route matrix, RBAC matrix, data inventory, state machines, alerts catalog, flow acceptance criteria, file/test traceability, public site inventory, classification annex and production risk register were created without touching product code, banco, migration, deploy or VPS."
+                                            }
+    ,
+    "settings_backend_boundary_2026_05_01":  {
+                                                "status":  "completed",
+                                                "scope":  "backend settings boundary and secret redaction baseline on refactor/settings-backend-boundary",
+                                                "notes":  "server/modules/settings now owns the backend settings boundary, server/routes/settings.ts and server/messaging/settings.ts remain compatibility facades, and Configuracoes.tsx stayed untouched.",
+                                                "result":  "The settings boundary and redaction baseline were validated without touching product code outside the allowed backend and documentation scope."
                                             }
 }

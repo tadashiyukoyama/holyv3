@@ -1540,6 +1540,50 @@ O inventario mestre final agora fecha com os anexos rastreaveis abaixo:
 
 Esses anexos fecham o pre-gate documental e nao iniciam a Fase 8.
 
+### Fase 8.1 - Settings backend boundary / secret redaction baseline
+
+#### Branch
+
+`refactor/settings-backend-boundary`
+
+#### Objetivo
+
+Criar a fronteira backend de settings e fixar a linha de base de redaction de secrets, sem mudar contrato funcional, rotas, payloads ou comportamento do app.
+
+#### Escopo autorizado
+
+- backend boundary de settings
+- redaction baseline
+- testes de leitura, gravação e redaction
+- documentação de arquitetura, plano, checklist e memoria
+
+#### Arquivos autorizados
+
+- `server/routes/settings.ts`
+- `server/messaging/settings.ts`
+- `shared/settingsSecrets.ts`
+- `server/modules/settings/*`
+- testes de settings e redaction existentes ou novos
+- `Docs/Architecture/*`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
+
+#### Restricoes
+
+- `Configuracoes.tsx` nao pode ser alterada nesta fatia
+- nao iniciar Fase 8.2
+- nao tocar em banco, migration, deploy ou VPS
+- nao corrigir bugs fora do escopo
+
+#### Criterio de conclusao
+
+- `server/modules/settings/` fica como fronteira backend clara
+- redaction baseline fica provada por teste
+- `server/routes/settings.ts` e `server/messaging/settings.ts` seguem como compatibilidade
+- Fase 8 continua bloqueada ate aprovacao explicita do Guardiao
+
 ### Fase 8 - Modularizar configuracoes
 
 #### Branch

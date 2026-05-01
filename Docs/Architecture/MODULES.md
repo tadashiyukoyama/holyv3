@@ -21,7 +21,7 @@ Each module below is a domain boundary, not a repo folder to fill randomly.
 | Module | Responsibility | Legacy surface to reduce | Annexes to cite |
 | --- | --- | --- | --- |
 | `auth` | Authentication, session and access control | `server/auth`, auth routes, login/session flow | `A`, `B`, `G`, `J` |
-| `settings` | Public/private/channel settings and secret masking | `client/src/pages/Configuracoes.tsx`, settings routes and schema | `A`, `B`, `C`, `F`, `G`, `J` |
+| `settings` | Public/private/channel settings, secret masking and backend boundary | `server/routes/settings.ts`, `server/modules/settings/`, `server/messaging/settings.ts`, `client/src/pages/Configuracoes.tsx` | `A`, `B`, `C`, `F`, `G`, `J` |
 | `customers` | CRM, customer capture and lookup | customer routes, reservation/customer linkage | `A`, `B`, `C`, `D`, `F`, `G` |
 | `tables` | Tables, room map, merge/split, occupancy and motion | `server/routes/tables.ts`, `client/src/pages/Mesas.tsx` | `A`, `C`, `D`, `F`, `G` |
 | `reservations` | Create/edit/cancel/check-in/return-to-queue | `server/routes/reservations.ts` | `A`, `C`, `D`, `E`, `F`, `G`, `J` |

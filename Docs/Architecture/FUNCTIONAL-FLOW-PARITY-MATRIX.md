@@ -85,6 +85,7 @@ Phase 8 is blocked until this matrix and the Phase 8 proposal are approved by th
 - Flows `33` to `39` are the exact pre-gate for Phase 8 and stay blocked until the settings proposal is approved.
 - Flows `41` to `49` extend the pre-gate with the core business surface requested by the Architect, but they do not claim full project coverage yet.
 - Flow `40` is a later operational guardrail and must keep the protected runtime exclusions explicit.
+- Phase 8.1 has now started on `refactor/settings-backend-boundary` as a backend-only pre-gate slice for settings redaction and persistence boundaries; `Configuracoes.tsx` stays untouched in this slice and Phase 8 itself remains blocked.
 
 ## Supporting annexes
 
