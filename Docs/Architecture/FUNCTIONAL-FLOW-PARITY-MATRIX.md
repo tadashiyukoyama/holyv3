@@ -90,6 +90,7 @@ Phase 8.4 closed the settings parity work: the frontend shell was decomposed int
 - Phase 9 is now closed after the final WhatsApp parity closure documented in Phase 9.4.
 - Phase 10.1 completed on `refactor/channel-instagram-backend-boundary`, Phase 10.2 completed on `refactor/channel-instagram-webhook-boundary`, and Phase 10.3 completed on `refactor/channel-instagram-diagnostics-settings`, leaving Instagram closed with the backend boundary, webhook normalization and diagnostics/settings helpers explicitly separated.
 - Phase 10.4 completed on `refactor/instagram-final-parity-closure`, closing the Instagram phase with Instagram SCS and Instagram Jundiai as the only official final instances and Instagram legado as a temporary compatibility fallback / historical alias that must not be expanded.
+- Phase 11.1 added on `refactor/outbox-boundary-inventory`, documenting the current outbox, retry, dedupe and delivery-status boundaries and proposing slices 11.2 enqueue/boundary, 11.3 processor/retry/dedupe, 11.4 deliveryStatus/deadLetter and 11.5 final parity closure without changing behavior; the functional Fase 11 remains blocked.
 
 ## Supporting annexes
 
