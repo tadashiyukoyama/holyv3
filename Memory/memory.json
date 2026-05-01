@@ -771,5 +771,11 @@
                                                        "scope":  "docs-only pre-gate before settings modularization, covering the required functional-flow parity matrix and the Phase 8 proposal",
                                                        "notes":  "PR #25 was merged and Phase 7 was formally closed; the new matrix documents the 40 mandatory flows, and Phase 8 remains blocked until Architect/Guardiao approval.",
                                                        "result":  "Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md was created, the Phase 8 proposal was recorded, and no product code, bank, migration, deploy or VPS work was started."
+                                            },
+    "master_inventory_final_2026_04_30":  {
+                                               "status":  "completed",
+                                               "scope":  "docs-only master inventory annexes for routes, RBAC, data fields, state machines, alerts, acceptance criteria, traceability, public site and production risk",
+                                               "notes":  "The functional-flow pre-gate is now backed by dedicated annex docs for the complete inventory and Phase 8 remains blocked.",
+                                               "result":  "API route matrix, RBAC matrix, data inventory, state machines, alerts catalog, flow acceptance criteria, file/test traceability, public site inventory and production risk register were created without touching product code, banco, migration, deploy or VPS."
                                             }
 }

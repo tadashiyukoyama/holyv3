@@ -1496,7 +1496,7 @@ Cria a matriz funcional por fluxo, registra a proposta objetiva da Fase 8 e bloq
 
 #### Como testar
 
-Revisar a cobertura documental dos 40 fluxos, confirmar os anexos, rotas, tabelas, telas, testes e smoke por fluxo e validar que o pre-gate nao altera produto.
+Revisar a cobertura documental dos 49 fluxos, confirmar os anexos, rotas, tabelas, telas, testes e smoke por fluxo e validar que o pre-gate nao altera produto.
 
 #### Como validar
 
@@ -1516,11 +1516,27 @@ Matriz publicada, proposta objetiva registrada e Fase 8 ainda bloqueada ate nova
 
 #### Relatorio de Paridade do Inventario
 
-Listar os 40 fluxos obrigatorios, a fase responsavel, o risco de perda silenciosa e o criterio de aceite do Guardiao para cada um.
+Listar os 49 fluxos obrigatorios, a fase responsavel, o risco de perda silenciosa e o criterio de aceite do Guardiao para cada um.
 
 #### Ponto de veto do Guardiao
 
 Bloqueia se qualquer fluxo inventariado ficar sem mapeamento, se a Fase 8 tentar iniciar antes da matriz, ou se a proposta de settings esconder um risco de secret, canal, webhooks ou runtime.
+
+### Inventario Mestre Final - anexos documentais
+
+O inventario mestre final agora fecha com os anexos rastreaveis abaixo:
+
+- `Docs/Architecture/API-ROUTE-MATRIX.md`
+- `Docs/Architecture/RBAC-ACTION-MATRIX.md`
+- `Docs/Architecture/DATA-FIELD-INVENTORY.md`
+- `Docs/Architecture/STATE-MACHINES.md`
+- `Docs/Architecture/ALERTS-CATALOG.md`
+- `Docs/Architecture/FLOW-ACCEPTANCE-CRITERIA.md`
+- `Docs/Architecture/FILE-TEST-TRACEABILITY.md`
+- `Docs/Architecture/PUBLIC-SITE-INVENTORY.md`
+- `Docs/Architecture/PRODUCTION-RISK-REGISTER.md`
+
+Esses anexos fecham o pre-gate documental e nao iniciam a Fase 8.
 
 ### Fase 8 - Modularizar configuracoes
 

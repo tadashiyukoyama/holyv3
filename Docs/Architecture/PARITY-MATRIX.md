@@ -17,6 +17,18 @@
 
 Phase 8 is blocked until `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` is approved. The settings refactor cannot start with only module-level parity.
 
+The final pre-gate inventory is now backed by the following annexes:
+
+- [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- [STATE-MACHINES.md](STATE-MACHINES.md)
+- [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
+
 | Inventory area | Module target | Main files | Annexes | Parity note |
 | --- | --- | --- | --- | --- |
 | Central de atendimento | `messaging-core + contacts + conversations + messages + handoff + preferences + public-chat + replies` | `server/messaging/service.ts`, `server/modules/messaging/core/`, `server/modules/messaging/contacts/`, `server/modules/messaging/conversations/`, `server/modules/messaging/messages/`, `server/modules/messaging/handoff/`, `server/modules/messaging/preferences/`, `server/modules/messaging/public-chat/`, `server/modules/messaging/replies/` | `A`, `B`, `C`, `D`, `E`, `F`, `G` | Preserve inbox, search, unread, realtime, contact identity resolution, conversation listing, message persistence, handoff status transitions, preference memory, public-chat metadata/session normalization and public reply helpers while the facade keeps compatibility |

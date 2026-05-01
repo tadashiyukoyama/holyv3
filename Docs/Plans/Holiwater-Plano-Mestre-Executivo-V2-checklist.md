@@ -340,11 +340,25 @@
 
 - [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` criado
 - [x] Proposta objetiva da Fase 8 registrada no plano mestre
-- [x] 40 fluxos obrigatorios mapeados com capacidade, modulos, rotas, tabelas, UI, testes, smoke, status, fase, risco e criterio do Guardiao
+- [x] 49 fluxos obrigatorios mapeados com capacidade, modulos, rotas, tabelas, UI, testes, smoke, status, fase, risco e criterio do Guardiao
 - [x] Fase 8 continua bloqueada ate aprovacao do Arquiteto/Guardiao
 
 - [x] Stop after Phase 8.0
 - [x] Do not advance to Phase 8 without Architect/Guardiao approval
+
+## Inventario Mestre Final - anexos documentais
+
+- [x] `Docs/Architecture/API-ROUTE-MATRIX.md` criado
+- [x] `Docs/Architecture/RBAC-ACTION-MATRIX.md` criado
+- [x] `Docs/Architecture/DATA-FIELD-INVENTORY.md` criado
+- [x] `Docs/Architecture/STATE-MACHINES.md` criado
+- [x] `Docs/Architecture/ALERTS-CATALOG.md` criado
+- [x] `Docs/Architecture/FLOW-ACCEPTANCE-CRITERIA.md` criado
+- [x] `Docs/Architecture/FILE-TEST-TRACEABILITY.md` criado
+- [x] `Docs/Architecture/PUBLIC-SITE-INVENTORY.md` criado
+- [x] `Docs/Architecture/PRODUCTION-RISK-REGISTER.md` criado
+- [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` linkado aos anexos
+- [x] Fase 8 continua bloqueada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

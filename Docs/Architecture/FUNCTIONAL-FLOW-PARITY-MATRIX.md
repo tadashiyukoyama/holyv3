@@ -68,6 +68,23 @@ Phase 8 is blocked until this matrix and the Phase 8 proposal are approved by th
 
 ## Notes
 
+- This matrix now covers 49 flows, not just the original 40.
 - Flows `33` to `39` are the exact pre-gate for Phase 8 and stay blocked until the settings proposal is approved.
 - Flows `41` to `49` extend the pre-gate with the core business surface requested by the Architect, but they do not claim full project coverage yet.
 - Flow `40` is a later operational guardrail and must keep the protected runtime exclusions explicit.
+
+## Supporting annexes
+
+The master inventory final is completed by the following annexes:
+
+- [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- [STATE-MACHINES.md](STATE-MACHINES.md)
+- [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
+
+These annexes do not start Phase 8. They only make the pre-gate executable and traceable.
