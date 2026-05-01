@@ -367,6 +367,17 @@
 - [x] Stop after Phase 8.2
 - [x] Do not advance to Phase 8.3 without Architect approval
 
+## Fase 8.3 - Settings cards decomposition
+
+- [x] Internal cards extracted from `client/src/features/settings/SettingsPage.tsx`
+- [x] `client/src/features/settings/SettingsPage.tsx` remains the composition shell
+- [x] `client/src/pages/Configuracoes.tsx` remains a thin compatibility wrapper
+- [x] Visible settings sections preserved in the feature shell
+- [x] Docs, checklist and memory updated for the cards decomposition
+
+- [x] Stop after Phase 8.3
+- [x] Do not advance to Phase 8.4 without Architect approval
+
 ## Inventario Mestre Final - anexos documentais
 
 - [x] `Docs/Architecture/API-ROUTE-MATRIX.md` criado
