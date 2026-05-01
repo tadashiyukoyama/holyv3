@@ -13,7 +13,7 @@ Padronizar o deploy da VPS em um unico fluxo reproduzivel, com validacao e histo
 - Script oficial remoto na VPS:
   - [scripts/deploy-vps.sh](../../scripts/deploy-vps.sh)
 
-O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) e apoio de automacao/validacao; este runbook continua sendo a fonte de verdade operacional.
+O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) e manual/gated; ele nao deve disparar deploy automatico em push/merge para `main` e continua sendo apenas apoio operacional. Este runbook continua sendo a fonte de verdade operacional.
 
 ## Fluxo oficial
 
@@ -47,6 +47,8 @@ No PowerShell, a partir do repo:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\deploy-vps.ps1
 ```
+
+O workflow GitHub equivalente e disparado apenas manualmente por `workflow_dispatch` e nao por `workflow_run` em `main`.
 
 Opcoes:
 
