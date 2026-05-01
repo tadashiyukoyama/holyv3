@@ -5,8 +5,9 @@
 - Phase 12.1 is a docs-only / inventory decision.
 - Phase 12.2 created the first functional boundary in `server/modules/ai/concierge/`.
 - Phase 12.3 created the first functional prompt boundary in `server/modules/ai/prompts/`.
+- Phase 12.4 created the first functional tool-policy boundary in `server/modules/ai/tool-policy/`.
 - No public behavior changed.
-- Fase 12.4 is not started.
+- Fase 12.5 is not started.
 
 ## Decision summary
 
@@ -18,6 +19,7 @@
 - The first functional concierge boundary now lives in `server/modules/ai/concierge/`, where pure policy, guardrail and deterministic fallback helpers are centralized.
 - `server/messaging/replyGeneration.ts` now delegates the fallback-mode decision to the new concierge boundary helper.
 - `server/modules/ai/prompts/` now owns the pure public-reply prompt composition boundary while `server/messaging/replyGeneration.ts` remains the compatibility facade.
+- `server/modules/ai/tool-policy/` now owns the pure action/tool classification boundary while the concierge and prompt facades remain compatibility-safe.
 
 ## Current public AI surface
 
@@ -51,6 +53,7 @@
 - `server/modules/ai/README.md`
 - `server/modules/ai/concierge/*`
 - `server/modules/ai/prompts/*`
+- `server/modules/ai/tool-policy/*`
 - `server/shared/aiGovernance.test.ts` exists, but there is no production `server/shared/aiGovernance.ts` boundary yet.
 
 ### Existing test surface
@@ -76,6 +79,7 @@
 - `server/modules/messaging/public-chat/service.test.ts`
 - `server/modules/messaging/replies/service.test.ts`
 - `server/modules/ai/concierge/concierge.test.ts`
+- `server/modules/ai/tool-policy/toolPolicy.test.ts`
 
 ## Future functional boundary candidates
 
@@ -101,4 +105,5 @@
 - `server/messaging/service.ts` and the helper modules still work as compatibility facades.
 - `server/modules/ai/concierge/` stays the first functional boundary and remains pure, testable and compatibility-safe.
 - `server/modules/ai/prompts/` stays the pure prompt composition boundary and remains compatibility-safe.
-- No future slice may start `Fase 12.4` without a new Guardiao gate.
+- `server/modules/ai/tool-policy/` stays the pure tool-policy boundary and remains compatibility-safe.
+- No future slice may start `Fase 12.5` without a new Guardiao gate.

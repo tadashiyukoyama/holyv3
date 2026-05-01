@@ -1,6 +1,6 @@
 # AI Concierge
 
-This module hosts the first functional boundary for the public AI concierge.
+This module hosts the functional boundaries for the public AI concierge.
 
 ## Responsibility
 
@@ -12,6 +12,7 @@ This module hosts the first functional boundary for the public AI concierge.
 ## Current integration points
 
 - `server/modules/ai/prompts/` owns the pure prompt composition boundary for the public reply flow
+- `server/modules/ai/tool-policy/` owns the pure tool/action classification boundary for the public AI flow
 - `server/messaging/replyGeneration.ts` uses the deterministic fallback helper
 - `server/messaging/service.ts` keeps the orchestration facade
 - `server/messaging/assistantBrain.ts`, `assistantKnowledge.ts`, `publicResponseTools.ts` and `publicReplyRouting.ts` remain compatibility facades for the existing public flow
@@ -22,6 +23,7 @@ This module hosts the first functional boundary for the public AI concierge.
 - external model orchestration boundaries beyond the compatibility facade
 - frontend, schema, migration, deploy or VPS
 - outbox, WhatsApp, Instagram, Telegram runtime and support runtime changes
+- real tool execution or writes of any kind
 
 ## Safety
 

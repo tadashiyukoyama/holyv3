@@ -2387,7 +2387,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - frontend, schema, migration, deploy e VPS
 - prompts reais ou settings sensiveis
 - qualquer acao critica automatica
-- Fase 12.4
+- Fase 12.5
 
 #### Criterio de aceite
 
@@ -2396,7 +2396,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - fallback deterministico continua preservado
 - nenhum prompt ou secret e exposto
 - `server/messaging/service.ts` e helpers continuam como facades
-- Fase 12.4 nao iniciada
+- Fase 12.5 nao iniciada
 
 ### Fase 12.3 - IA publica / concierge - prompts boundary
 
@@ -2443,7 +2443,7 @@ IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exig
 - settings reais, prompts reais sensiveis, tokens e credenciais
 - qualquer mudanca semantica no prompt
 - qualquer acao critica automatica
-- Fase 12.4
+- Fase 12.5
 
 #### Criterio de aceite
 
@@ -2453,15 +2453,79 @@ IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exig
 - fallback deterministico continua preservado
 - nenhum prompt ou secret e exposto
 - `server/messaging/replyGeneration.ts` e helpers continuam como facades
-- Fase 12.4 nao iniciada
+- Fase 12.5 nao iniciada
 
 #### Relatorio de Paridade do Inventario
 
-Listar `server/modules/ai/prompts/`, `server/messaging/replyGeneration.ts`, `server/modules/ai/concierge/`, `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts`, `server/messaging/publicReplyRouting.ts`, handoff humano, Telegram approvals, fallback deterministico e protecao de prompts/settings/credenciais.
+Listar `server/modules/ai/prompts/`, `server/modules/ai/tool-policy/`, `server/messaging/replyGeneration.ts`, `server/modules/ai/concierge/`, `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts`, `server/messaging/publicReplyRouting.ts`, handoff humano, Telegram approvals, fallback deterministico e protecao de prompts/settings/credenciais.
 
 #### Ponto de veto do Guardiao
 
-Bloqueia se qualquer comportamento publico mudar, se o prompt sofrer alteracao semantica, se secrets/prompt settings aparecerem, ou se a Fase 12.4 for adiantada.
+Bloqueia se qualquer comportamento publico mudar, se o prompt sofrer alteracao semantica, se secrets/prompt settings aparecerem, se a tool-policy executar algo real, ou se a Fase 12.5 for adiantada.
+
+### Fase 12.4 - IA publica / concierge - tool-policy boundary
+
+#### Branch
+
+`refactor/ai-tool-policy-boundary`
+
+#### Destino
+
+- `server/modules/ai/tool-policy/`
+- `server/modules/ai/README.md`
+- `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
+
+#### Preservar
+
+- IA continua limitada a sugerir, compor e classificar
+- acoes criticas exigem confirmacao explicita, politica aprovada ou handoff humano
+- fallback deterministico sem `OPENAI_API_KEY`
+- `server/modules/ai/concierge/` continua compativel
+- `server/modules/ai/prompts/` continua compativel
+- `server/messaging/service.ts` e helpers continuam como facades compativeis
+- nenhuma ferramenta real, write ou integracao critica e executada
+
+#### Regra
+
+A tool-policy apenas classifica a acao/ferramenta proposta e decide se ela e sugestao, confirmacao, handoff, aprovacao ou bloqueio. Ela nao executa ferramentas nem faz writes.
+
+#### O que muda
+
+- boundary pura de classificacao de acoes e ferramentas
+- helpers estaticos para sugerir, confirmar, pedir handoff, aprovar ou bloquear
+- testes focados da nova policy
+
+#### O que fica fora
+
+- frontend, schema, migration, banco, deploy e VPS
+- settings reais, prompts reais sensiveis, tokens e credenciais
+- qualquer execucao real de ferramenta ou write
+- Fase 12.5
+
+#### Criterio de aceite
+
+- boundary criada e testada
+- comportamento publico nao muda
+- fallback deterministico continua preservado
+- nenhuma acao critica e executada
+- nenhum prompt ou secret e exposto
+- `server/modules/ai/concierge/` e `server/modules/ai/prompts/` continuam compativeis
+- Fase 12.5 nao iniciada
+
+#### Relatorio de Paridade do Inventario
+
+Listar `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, `server/modules/ai/prompts/`, `server/messaging/service.ts`, `server/messaging/replyGeneration.ts`, `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts`, `server/messaging/publicReplyRouting.ts`, handoff humano, Telegram approvals, fallback deterministico e protecao de prompts/settings/credenciais.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se qualquer comportamento publico mudar, se uma ferramenta real for executada, se writes aparecerem, se secrets/prompt settings aparecerem, ou se a Fase 12.5 for adiantada.
 
 ### Fase 13 - Suporte interno governado
 
@@ -3649,7 +3713,7 @@ Confirmar que a IA nao cria reserva nem altera dado sensivel sem regra, que fall
 `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.4.
+Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.5.
 
 #### Criterio de conclusao
 Fallback deterministico continua ativo, `server/messaging/service.ts` e helpers atuais seguem como facades compativeis e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
