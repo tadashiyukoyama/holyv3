@@ -1,12 +1,8 @@
-# Support workflow for deploy automation and validation.
+# Manual deploy workflow for the VPS.
 # Runtime state directories must stay excluded from any rsync --delete sync.
 name: deploy-vps
 
 on:
-  workflow_run:
-    workflows: ["ci"]
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +14,6 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
