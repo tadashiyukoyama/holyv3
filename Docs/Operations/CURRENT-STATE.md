@@ -58,6 +58,7 @@ Ultima revisao operacional: `2026-04-30`
 - Procedimento oficial de deploy: [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md)
 - Plano atual para Instagram em duas instancias: [INSTAGRAM-MULTI-INSTANCE-PLAN.md](INSTAGRAM-MULTI-INSTANCE-PLAN.md)
 - Checklist atual da migracao Instagram: [INSTAGRAM-MULTI-INSTANCE-CHECKLIST.md](INSTAGRAM-MULTI-INSTANCE-CHECKLIST.md)
+- O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) agora e manual/gated e nao deve disparar deploy automatico em push/merge para `main`.
 
 ## Decisoes registradas
 
@@ -70,7 +71,7 @@ Ultima revisao operacional: `2026-04-30`
 ### Deploy seguro
 
 - O deploy oficial continua sendo o fluxo por artefato + extracao + script remoto descrito em [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md).
-- O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) e apoio de automacao/validacao e nao substitui o runbook.
+- O workflow [.github/workflows/deploy_vps.yml](../../.github/workflows/deploy_vps.yml) e manual/gated; ele apoia a operacao, mas nao dispara automaticamente apos `ci` em `main` e nao substitui o runbook.
 - Fluxos com `rsync --delete` so ficam aceitaveis quando excluem explicitamente `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` e `.env`.
 
 ## Instagram multi-instancia
@@ -113,7 +114,7 @@ Ultima revisao operacional: `2026-04-30`
 - O deploy oficial e por artefato compactado + extracao + script remoto.
 - Nao fazer deploy manual variando comandos fora do runbook oficial.
 - O workflow `.github/workflows/deploy_appservice.yml` e legado e nao representa a producao atual.
-- O workflow `.github/workflows/deploy_vps.yml` e apoio de automacao/validacao; o runbook continua sendo a fonte de verdade.
+- O workflow `.github/workflows/deploy_vps.yml` e manual/gated; o runbook continua sendo a fonte de verdade e o workflow nao deve executar automaticamente apos merges em `main`.
 - O rsync do workflow e do script remoto nao pode apagar `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` ou `.env`.
 - Os artefatos antigos de root e o `site/` legado foram movidos para `backups/legacy-*`; o root ativo deve ficar so com `app/`, `backups/`, `deployments/` e `releases/`.
 
