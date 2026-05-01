@@ -500,6 +500,19 @@
 - [x] Nenhuma remocao definitiva do legado foi feita agora por risco
 - [x] Fase 11 continua bloqueada ate aprovacao explicita do Arquiteto
 
+## Fase 11.1 - Outbox inventory + boundary proposal
+
+- [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md` criado
+- [x] Arquivos atuais de outbox/retry/delivery inventariados
+- [x] Estados `queued`, `processing`, `sent`, `failed` e `dead` mapeados com `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt`
+- [x] Integracao com WhatsApp, Instagram, messaging-core e delivery adapters mapeada
+- [x] Rotas/API impactadas listadas
+- [x] Tabelas e campos envolvidos listados
+- [x] Testes existentes e lacunas identificados
+- [x] Proposta de fatias `11.2`, `11.3`, `11.4` e `11.5` registrada
+- [x] Nenhum codigo funcional foi alterado
+- [x] Fase 12 continua bloqueada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

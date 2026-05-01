@@ -2017,6 +2017,116 @@ Concluida localmente, aguardando revisao do PR draft
 - bloqueia se alguma configuracao ou webhook antigo for perdido sem auditagem
 - bloqueia se a remocao definitiva do legado for tentada sem a aprovacao formal do Arquiteto/Guardiao
 
+### Fase 11.1 - Outbox inventory + boundary proposal
+
+#### Branch
+
+`refactor/outbox-boundary-inventory`
+
+#### Objetivo
+
+Mapear o estado atual do outbox, retry, dedupe, delivery status e side effects de messaging antes de extrair codigo funcional, sem mudar comportamento.
+
+#### O que foi inventariado
+
+- `server/messaging/actionOutbox.ts`
+- `server/messaging/publicInboundQueue.ts`
+- `server/messaging/outbound.ts`
+- `server/messaging/service.ts`
+- `server/routes/messaging.ts`
+- `server/routes/messaging-webhooks.ts`
+- `server/messaging/whatsappDelivery.ts`
+- `server/modules/channels/whatsapp/delivery.ts`
+- `messaging_action_outbox`
+- `messaging_messages`
+- `messaging_conversations`
+
+#### Proposta de fatias
+
+- `11.2` enqueue/boundary
+- `11.3` processor/retry/dedupe
+- `11.4` deliveryStatus/deadLetter
+- `11.5` final parity closure
+
+#### Como validar
+
+Confirmar que a base atual preserva queued, processing, sent, failed, dead, dedupeKey, availableAt, attemptCount, lastError e processedAt sem alterar comportamento.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o inventario atual, os campos envolvidos e a proposta de fatias futuras.
+
+#### Criterio de conclusao
+
+Inventario fechado, proposta de fases registrada e nenhum codigo funcional alterado.
+
+#### Relatorio de Paridade do Inventario
+
+Listar arquivos, rotas, tabelas, testes, lacunas e a divisao proposta para 11.2 a 11.5.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o inventario implicar mudanca funcional, se a deduplicacao ou retry forem alterados por engano, ou se a Fase 11 funcional for tratada como iniciada.
+
+### Fase 11.1 - Outbox inventory + boundary proposal
+
+#### Branch
+
+`refactor/outbox-boundary-inventory`
+
+#### Objetivo
+
+Mapear o estado atual do outbox, retry, dedupe, delivery status e side effects de messaging antes de extrair codigo funcional, sem mudar comportamento.
+
+#### O que foi inventariado
+
+- `server/messaging/actionOutbox.ts`
+- `server/messaging/publicInboundQueue.ts`
+- `server/messaging/outbound.ts`
+- `server/messaging/service.ts`
+- `server/routes/messaging.ts`
+- `server/routes/messaging-webhooks.ts`
+- `server/messaging/whatsappDelivery.ts`
+- `server/modules/channels/whatsapp/delivery.ts`
+- `messaging_action_outbox`
+- `messaging_messages`
+- `messaging_conversations`
+
+#### Proposta de fatias
+
+- `11.2` enqueue/boundary
+- `11.3` processor/retry/dedupe
+- `11.4` deliveryStatus/deadLetter
+- `11.5` final parity closure
+
+#### Como validar
+
+Confirmar que a base atual preserva queued, processing, sent, failed, dead, dedupeKey, availableAt, attemptCount, lastError e processedAt sem alterar comportamento.
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o inventario atual, os campos envolvidos e a proposta de fatias futuras.
+
+#### Criterio de conclusao
+
+Inventario fechado, proposta de fases registrada e nenhum codigo funcional alterado.
+
+#### Relatorio de Paridade do Inventario
+
+Listar arquivos, rotas, tabelas, testes, lacunas e a divisao proposta para 11.2 a 11.5.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o inventario implicar mudanca funcional, se a deduplicacao ou retry forem alterados por engano, ou se a Fase 11 funcional for tratada como iniciada.
+
 ### Fase 11 - Modularizar outbox
 
 #### Branch
