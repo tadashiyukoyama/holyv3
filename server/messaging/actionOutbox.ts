@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, lte, or, sql } from "drizzle-orm";
-import { createHash, randomUUID } from "node:crypto";
 import { db, schema } from "../db";
+import { buildOutboxEnqueueDraft, normalizeOutboxDedupeKey } from "../modules/outbox";
 
 export type MessagingActionOutboxStatus = "queued" | "processing" | "sent" | "failed" | "dead";
 
@@ -11,8 +11,6 @@ export type MessagingActionOutboxHandlerResult = {
   error?: string | null;
   retryAfterMs?: number | null;
 };
-
-const OUTBOX_DEDUPE_KEY_MAX_LENGTH = 191;
 
 function isDuplicateKeyError(error: unknown, depth = 0): boolean {
   if (!error || depth > 4 || typeof error !== "object") return false;
@@ -39,14 +37,7 @@ async function loadMessagingActionOutboxByDedupeKey(dedupeKey: string) {
 }
 
 export function normalizeMessagingActionOutboxDedupeKey(dedupeKey?: string | null) {
-  const normalized = dedupeKey?.trim() || null;
-  if (!normalized) return null;
-  if (normalized.length <= OUTBOX_DEDUPE_KEY_MAX_LENGTH) return normalized;
-
-  const digest = createHash("sha256").update(normalized, "utf8").digest("hex");
-  const suffix = `:h:${digest}`;
-  const prefixLength = Math.max(0, OUTBOX_DEDUPE_KEY_MAX_LENGTH - suffix.length);
-  return `${normalized.slice(0, prefixLength)}${suffix}`;
+  return normalizeOutboxDedupeKey(dedupeKey);
 }
 
 function affectedRows(result: unknown): number | null {
@@ -63,8 +54,8 @@ export async function enqueueMessagingActionOutbox(input: {
   dedupeKey?: string | null;
   availableAt?: Date | string | null;
 }) {
-  const availableAt = input.availableAt ? new Date(input.availableAt) : sql`CURRENT_TIMESTAMP`;
-  const dedupeKey = normalizeMessagingActionOutboxDedupeKey(input.dedupeKey);
+  const draft = buildOutboxEnqueueDraft(input);
+  const dedupeKey = draft.dedupeKey;
   if (dedupeKey) {
     const existing = await loadMessagingActionOutboxByDedupeKey(dedupeKey);
     if (existing) return existing;
@@ -75,15 +66,15 @@ export async function enqueueMessagingActionOutbox(input: {
     inserted = await db
       .insert(schema.messagingActionOutbox)
       .values({
-        id: randomUUID(),
-        actionType: input.actionType,
-        status: "queued",
-        dedupeKey,
-        payload: input.payload ?? null,
-        attemptCount: 0,
-        lastError: null,
-        availableAt,
-        processedAt: null,
+        id: draft.id,
+        actionType: draft.actionType,
+        status: draft.status,
+        dedupeKey: draft.dedupeKey,
+        payload: draft.payload,
+        attemptCount: draft.attemptCount,
+        lastError: draft.lastError,
+        availableAt: draft.availableAt ?? sql`CURRENT_TIMESTAMP`,
+        processedAt: draft.processedAt,
       })
       .$returningId();
   } catch (error) {

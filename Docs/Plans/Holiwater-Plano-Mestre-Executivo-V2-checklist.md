@@ -513,6 +513,19 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Fase 12 continua bloqueada
 
+## Fase 11.2 - Outbox enqueue boundary
+
+- [x] `server/modules/outbox/` criado para a fronteira inicial de enqueue
+- [x] `server/modules/outbox/enqueue.ts` extraiu a montagem do draft de outbox
+- [x] `server/modules/outbox/index.ts` e `server/modules/outbox/types.ts` criados para a fronteira nova
+- [x] `server/modules/outbox/README.md` criado explicando o que fica dentro e fora da fatia
+- [x] `server/messaging/actionOutbox.ts` continua compatível e usa a nova fronteira de enqueue
+- [x] Status queued, dedupeKey, payload, availableAt, attemptCount, lastError e processedAt preservados
+- [x] Processor, retry, dedupe e dead-letter nao foram alterados
+- [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
+- [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 11.3 continua bloqueada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

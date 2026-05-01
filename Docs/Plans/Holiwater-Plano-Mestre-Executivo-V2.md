@@ -2127,6 +2127,56 @@ Listar arquivos, rotas, tabelas, testes, lacunas e a divisao proposta para 11.2 
 
 Bloqueia se o inventario implicar mudanca funcional, se a deduplicacao ou retry forem alterados por engano, ou se a Fase 11 funcional for tratada como iniciada.
 
+### Fase 11.2 - Outbox enqueue boundary
+
+#### Branch
+
+`refactor/outbox-enqueue-boundary`
+
+#### Objetivo
+
+Extrair a montagem inicial do item de outbox para `server/modules/outbox/`, preservando queued, dedupeKey, payload, availableAt e defaults iniciais sem tocar processor, retry, dedupe ou dead-letter.
+
+#### O que mudou
+
+- `server/modules/outbox/enqueue.ts` agora monta o draft do item de outbox
+- `server/modules/outbox/types.ts` define o contrato da fronteira de enqueue
+- `server/modules/outbox/index.ts` expõe a nova fronteira
+- `server/modules/outbox/README.md` documenta o que fica dentro e fora da fatia
+- `server/messaging/actionOutbox.ts` continua como fachada compatível para a API pública
+
+#### O que ficou fora
+
+- processor
+- retry controlado
+- dedupe processing
+- deliveryStatus
+- deadLetter
+
+#### Como validar
+
+Confirmar que `enqueueMessagingActionOutbox` continua produzindo o mesmo shape inicial e que os testes existentes de outbox e outbound continuam verdes.
+
+#### Docs a atualizar
+
+`Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira de enqueue, os campos preservados e o bloqueio das fases 11.3+.
+
+#### Criterio de conclusao
+
+Enqueue separado, shape preservado, processor/retry/dedupe/dead-letter intocados.
+
+#### Relatorio de Paridade do Inventario
+
+Listar status queued, dedupeKey, payload, availableAt, attemptCount, lastError e processedAt preservados sem quebrar compatibilidade.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se processor/retry/dead-letter forem tocados, se a fila mudar de shape ou se a compatibilidade com `actionOutbox` for perdida.
+
 ### Fase 11 - Modularizar outbox
 
 #### Branch

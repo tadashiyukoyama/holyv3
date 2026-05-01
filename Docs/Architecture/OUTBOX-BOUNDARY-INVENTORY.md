@@ -15,6 +15,10 @@
   - owns `dedupeKey`, `availableAt`, `attemptCount`, `lastError` and `processedAt`
   - owns enqueue, claim, complete, fail, dead-letter and drain helpers
 
+- `server/modules/outbox/enqueue.ts`
+  - owns the new enqueue draft helper extracted in Phase 11.2
+  - owns dedupe normalization and the initial queued shape
+
 - `server/messaging/publicInboundQueue.ts`
   - enqueues `public_inbound_message` into the existing action outbox
   - drains the queue through the same action-outbox retry path
@@ -113,6 +117,7 @@
 ## Proposed Phase 11 split
 
 1. `11.2` enqueue/boundary
+   - already started as the first functional slice
    - isolate queue writes and public inbound enqueueing
 2. `11.3` processor/retry/dedupe
    - isolate claim, retry control and dedupe handling
@@ -125,4 +130,5 @@
 
 - This inventory does not change behavior.
 - No functional code was altered for Phase 11.1.
+- Phase 11.2 is the first functional slice and keeps processor/retry/dead-letter untouched.
 - Fase 11 functional remains blocked until the next explicit approval.
