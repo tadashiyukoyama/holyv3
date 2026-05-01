@@ -27,6 +27,7 @@
 
 - `server/modules/outbox/retry.ts`
   - owns retry state transitions and the retry/dead-letter decision helper
+  - keeps dead-letter handling inside the retry boundary for now
 
 - `server/messaging/publicInboundQueue.ts`
   - enqueues `public_inbound_message` into the existing action outbox
@@ -120,7 +121,7 @@
 
 - There is no dedicated outbox module boundary yet.
 - Queue writes now live in the enqueue boundary, while processor/retry/dedupe live in the outbox module.
-- Dead-letter handling remains part of the retry boundary and is not split into a separate delivery-status file yet.
+- Dead-letter handling remains part of `retry.ts`; deliveryStatus is not a separate outbox boundary yet.
 - Public inbound queue behavior is coupled to the same outbox table.
 
 ## Proposed Phase 11 split
@@ -131,14 +132,24 @@
 2. `11.3` processor/retry/dedupe
    - started on `refactor/outbox-processor-retry-dedupe`
    - isolate claim, retry control, dedupe handling and retry-state transitions
-3. `11.4` deliveryStatus/deadLetter
-   - future slice for delivery-status reporting if it still needs to be split from retry
+3. `11.4` deliveryStatus/deadLetter decision
+   - docs-only boundary decision
+   - deadLetter stays in `retry.ts`
+   - deliveryStatus remains future work only if a separable boundary is later confirmed
 4. `11.5` final parity closure
    - prove no duplicate delivery, no API regression and no secret exposure
+
+## Phase 11.4 decision
+
+- Branch: `codex/outbox-deliverystatus-decision`
+- Status: docs-only / boundary decision
+- Decision: `deadLetter` stays covered by `server/modules/outbox/retry.ts`; `deliveryStatus` is not a real outbox boundary today and only becomes future work if a separable boundary emerges.
+- Compatibility: `server/messaging/actionOutbox.ts` and `server/messaging/outbound.ts` remain unchanged.
+- Result: no new outbox code files were created in this slice.
 
 ## Safety note
 
 - This inventory does not change behavior.
 - No functional code was altered for Phase 11.1.
 - Phase 11.2 extracted enqueue and Phase 11.3 extracted processor/retry/dedupe while keeping the public contract intact.
-- Delivery-status reporting remains a later boundary if it still needs to be isolated.
+- Delivery-status reporting remains a later boundary only if it still needs to be isolated.

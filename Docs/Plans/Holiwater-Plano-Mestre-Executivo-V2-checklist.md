@@ -544,6 +544,20 @@
 - [x] Fase 11.4 nao iniciada
 - [x] Fase 12 nao iniciada
 
+## Fase 11.4 - Delivery status / dead-letter decision
+
+- [x] Decisao documental registrada: `deadLetter` continua coberto por `server/modules/outbox/retry.ts`
+- [x] Decisao documental registrada: `deliveryStatus` nao aparece hoje como fronteira real do outbox
+- [x] `server/messaging/actionOutbox.ts` continua como fachada compativel
+- [x] `server/messaging/outbound.ts` continua como consumidor/fluxo de delivery provider sem alteracao funcional
+- [x] Estados `queued`, `processing`, `sent`, `failed` e `dead` seguem intactos
+- [x] `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt` seguem preservados
+- [x] Nenhum `deliveryStatus.ts` ou `deadLetter.ts` foi criado nesta fatia
+- [x] Nenhum codigo funcional foi alterado
+- [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
+- [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 12 nao iniciada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
