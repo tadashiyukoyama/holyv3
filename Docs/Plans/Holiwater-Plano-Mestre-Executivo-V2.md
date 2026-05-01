@@ -2232,41 +2232,50 @@ Listar `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeKey`, `available
 
 Bloqueia se o processor/retry/dedupe alterar shape, se `actionOutbox` perder compatibilidade, se schema/migration forem tocados ou se deliveryStatus virar uma mudanca funcional prematura.
 
-### Fase 11 - Modularizar outbox
+### Fase 11.4 - Delivery status / dead-letter decision
 
 #### Branch
 
-`refactor/outbox-module`
+`refactor/outbox-deliverystatus-decision`
 
-#### Destino
+#### Objetivo
 
-- `server/modules/outbox/`
-  - `enqueue.ts`
-  - `processor.ts`
-  - `retry.ts`
-  - `dedupe.ts`
-  - `deliveryStatus.ts`
-  - `deadLetter.ts`
+Registrar documentalmente se `deliveryStatus` precisa de boundary propria antes de qualquer nova extracao funcional, mantendo `deadLetter` coberto por `server/modules/outbox/retry.ts` e sem tocar `actionOutbox.ts`, `outbound.ts`, schema, migration, frontend, deploy ou VPS.
 
-#### Preservar
+#### Decisao
 
-- `queued`
-- `processing`
-- `sent`
-- `failed`
-- `dead`
-- `dedupeKey`
-- `availableAt`
-- `attemptCount`
-- `lastError`
-- `processedAt`
+- `deadLetter` permanece dentro de `server/modules/outbox/retry.ts`
+- `deliveryStatus` nao aparece hoje como fronteira real do outbox
+- `server/messaging/actionOutbox.ts` continua como fachada compativel
+- `server/messaging/outbound.ts` continua como consumidor/fluxo de delivery provider sem alteracao funcional
+- `queued`, `processing`, `sent`, `failed` e `dead` seguem intactos
+- `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt` seguem preservados
+- Fase 12 nao foi iniciada
 
-#### Criterio de aceite
+#### O que muda
 
-- testes `actionOutbox` verdes
-- nao duplica
-- retry controlado
-- falha externa nao derruba API
+- apenas documentacao, checklist e memoria
+
+#### O que fica fora
+
+- `deliveryStatus.ts`
+- `deadLetter.ts`
+- qualquer codigo funcional novo
+- schema
+- migration
+- frontend
+- deploy
+- VPS
+
+#### Como validar
+
+- `npm.cmd run check`
+- `npm.cmd test`
+- `npm.cmd run build`
+- `git diff --check`
+- `git diff --cached --check`
+- `node -e "JSON.parse(require('fs').readFileSync('Memory/memory.json','utf8')); console.log('memory.json ok')"`
+- `gh pr checks <PR> --watch`
 
 ### Fase 12 - IA publica / concierge
 
@@ -3387,7 +3396,7 @@ Bloqueia se multi-instancia for perdida, se token aparecer ou se o legado deixar
 Separar o mecanismo de outbox para garantir fila, retry, dedupe e status de entrega sem acoplar a falha externa.
 
 #### O que muda
-Cria `enqueue`, `processor`, `retry`, `dedupe`, `deliveryStatus` e `deadLetter` em modulo dedicado.
+A decisão atual não cria `deliveryStatus` nem `deadLetter` como novas fronteiras funcionais; `deadLetter` segue coberto por `retry.ts` e `deliveryStatus` só vira trabalho futuro se surgir uma fronteira real separável.
 
 #### Como testar
 Rodar testes de outbox e validar enqueue, processamento, retry, dedupe e falha controlada.
