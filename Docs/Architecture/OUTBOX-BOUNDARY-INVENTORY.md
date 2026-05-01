@@ -5,19 +5,28 @@
 - Branch: `refactor/outbox-boundary-inventory`
 - Status: docs-only inventory and boundary proposal
 - Goal: map the current outbox, retry, dedupe, delivery-status and messaging side effects before any functional extraction, without changing behavior.
+- Phase 11.2 extracted the enqueue boundary and Phase 11.3 is now extracting processor, retry and dedupe helpers behind `server/modules/outbox/` without changing the public contract.
 
 ## Current outbox surface
 
 ### Queue and retry primitives
 
 - `server/messaging/actionOutbox.ts`
-  - owns the `queued`, `processing`, `sent`, `failed` and `dead` states
-  - owns `dedupeKey`, `availableAt`, `attemptCount`, `lastError` and `processedAt`
-  - owns enqueue, claim, complete, fail, dead-letter and drain helpers
+  - keeps the public compatibility facade for enqueue and drain entrypoints
+  - preserves the legacy method names while the module boundary owns the implementation
 
 - `server/modules/outbox/enqueue.ts`
   - owns the new enqueue draft helper extracted in Phase 11.2
   - owns dedupe normalization and the initial queued shape
+
+- `server/modules/outbox/dedupe.ts`
+  - owns duplicate insert detection and dedupe-key lookup
+
+- `server/modules/outbox/processor.ts`
+  - owns due-item loading, claim, complete and drain orchestration
+
+- `server/modules/outbox/retry.ts`
+  - owns retry state transitions and the retry/dead-letter decision helper
 
 - `server/messaging/publicInboundQueue.ts`
   - enqueues `public_inbound_message` into the existing action outbox
@@ -110,8 +119,8 @@
 ## Gaps
 
 - There is no dedicated outbox module boundary yet.
-- Queue writes, retry control, dedupe and delivery status still live in shared messaging code.
-- Dead-letter handling is still part of the shared outbox mechanism.
+- Queue writes now live in the enqueue boundary, while processor/retry/dedupe live in the outbox module.
+- Dead-letter handling remains part of the retry boundary and is not split into a separate delivery-status file yet.
 - Public inbound queue behavior is coupled to the same outbox table.
 
 ## Proposed Phase 11 split
@@ -120,9 +129,10 @@
    - already started as the first functional slice
    - isolate queue writes and public inbound enqueueing
 2. `11.3` processor/retry/dedupe
-   - isolate claim, retry control and dedupe handling
+   - started on `refactor/outbox-processor-retry-dedupe`
+   - isolate claim, retry control, dedupe handling and retry-state transitions
 3. `11.4` deliveryStatus/deadLetter
-   - isolate delivery-status reporting and dead-letter surfacing
+   - future slice for delivery-status reporting if it still needs to be split from retry
 4. `11.5` final parity closure
    - prove no duplicate delivery, no API regression and no secret exposure
 
@@ -130,5 +140,5 @@
 
 - This inventory does not change behavior.
 - No functional code was altered for Phase 11.1.
-- Phase 11.2 is the first functional slice and keeps processor/retry/dead-letter untouched.
-- Fase 11 functional remains blocked until the next explicit approval.
+- Phase 11.2 extracted enqueue and Phase 11.3 extracted processor/retry/dedupe while keeping the public contract intact.
+- Delivery-status reporting remains a later boundary if it still needs to be isolated.

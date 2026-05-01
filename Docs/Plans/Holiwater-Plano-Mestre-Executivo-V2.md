@@ -2177,6 +2177,61 @@ Listar status queued, dedupeKey, payload, availableAt, attemptCount, lastError e
 
 Bloqueia se processor/retry/dead-letter forem tocados, se a fila mudar de shape ou se a compatibilidade com `actionOutbox` for perdida.
 
+### Fase 11.3 - Outbox processor / retry / dedupe boundary
+
+#### Branch
+
+`refactor/outbox-processor-retry-dedupe`
+
+#### Objetivo
+
+Separar processor, retry e dedupe do outbox em `server/modules/outbox/`, preservando `queued`, `processing`, `sent`, `failed` e `dead`, preservando `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt`, sem alterar schema, migration, delivery adapters ou o comportamento funcional já existente.
+
+#### O que mudou
+
+- `server/modules/outbox/processor.ts` concentra a busca de itens devidos, claim, complete e drain
+- `server/modules/outbox/retry.ts` concentra as transições de retry e dead-letter que já faziam parte do fluxo atual
+- `server/modules/outbox/dedupe.ts` concentra a lookup por dedupe e a detecção de duplicate insert
+- `server/modules/outbox/index.ts` expõe a nova fronteira funcional
+- `server/modules/outbox/README.md` documenta enqueue e processor/retry/dedupe como fronteiras separadas
+- `server/messaging/actionOutbox.ts` continua como fachada compatível para a API pública
+- `server/modules/outbox/processor.test.ts`, `server/modules/outbox/retry.test.ts` e `server/modules/outbox/dedupe.test.ts` cobrem a nova fronteira
+
+#### O que ficou fora
+
+- deliveryStatus como boundary separado
+- delivery adapters
+- schema
+- migration
+- frontend
+- banco
+- deploy
+- VPS
+
+#### Como validar
+
+Confirmar que `loadDueOutboxItems`, `claimOutboxItem`, `completeOutboxItem`, `failOutboxItem`, `deadLetterOutboxItem`, `recordOutboxFailure` e `drainOutbox` continuam compatíveis e que os testes novos e existentes de outbox/outbound continuam verdes.
+
+#### Docs a atualizar
+
+`Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a fronteira de processor/retry/dedupe, os estados preservados, a compatibilidade com `actionOutbox` e o bloqueio das fases 11.4+ e 12.
+
+#### Criterio de conclusao
+
+Processor, retry e dedupe separados, comportamento preservado, dead-letter sem boundary adicional e sem regressao funcional.
+
+#### Relatorio de Paridade do Inventario
+
+Listar `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt` preservados sem quebrar compatibilidade.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o processor/retry/dedupe alterar shape, se `actionOutbox` perder compatibilidade, se schema/migration forem tocados ou se deliveryStatus virar uma mudanca funcional prematura.
+
 ### Fase 11 - Modularizar outbox
 
 #### Branch

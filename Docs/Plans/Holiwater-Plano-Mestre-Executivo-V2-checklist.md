@@ -526,6 +526,24 @@
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 11.3 continua bloqueada
 
+## Fase 11.3 - Outbox processor / retry / dedupe boundary
+
+- [x] `server/modules/outbox/processor.ts` criado para a busca e orchestracao do processamento
+- [x] `server/modules/outbox/retry.ts` criado para as transicoes de retry e dead-letter do fluxo atual
+- [x] `server/modules/outbox/dedupe.ts` criado para lookup por dedupe e deteccao de duplicate insert
+- [x] `server/modules/outbox/index.ts` exporta enqueue, processor, retry e dedupe boundaries
+- [x] `server/modules/outbox/README.md` atualizado para separar enqueue e processor/retry/dedupe
+- [x] `server/messaging/actionOutbox.ts` continua compatível como fachada publica
+- [x] Estados queued, processing, sent, failed e dead preservados
+- [x] dedupeKey, availableAt, attemptCount, lastError e processedAt preservados
+- [x] Processor, retry e dedupe extraidos sem alterar schema, migration, frontend, banco, deploy ou VPS
+- [x] Dead-letter continua dentro da fronteira de retry; deliveryStatus separado ficou para fase futura
+- [x] `server/modules/outbox/processor.test.ts`, `server/modules/outbox/retry.test.ts` e `server/modules/outbox/dedupe.test.ts` adicionados
+- [x] `server/messaging/actionOutbox.test.ts` e `server/messaging/outbound.test.ts` continuam verdes
+- [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 11.4 nao iniciada
+- [x] Fase 12 nao iniciada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
