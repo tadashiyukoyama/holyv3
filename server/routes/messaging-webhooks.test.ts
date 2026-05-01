@@ -1,7 +1,7 @@
 import express from "express";
 import { createHmac } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 
 const { dbMock, enqueuePublicInboundMessageMock, flushPublicInboundMessageQueueSoonMock, ingestPublicMessageMock, ingestTelegramEventMock } = vi.hoisted(() => {
@@ -41,6 +41,11 @@ beforeEach(() => {
   flushPublicInboundMessageQueueSoonMock.mockReset();
   ingestPublicMessageMock.mockReset();
   ingestTelegramEventMock.mockReset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function createApp() {
@@ -87,6 +92,16 @@ function mockSettingsRows(settings: Record<string, string>) {
         value,
       }))
     ),
+  });
+}
+
+function mockInstagramChannelRows(rows: Array<Record<string, unknown>>) {
+  dbMock.select.mockReturnValueOnce({
+    from: vi.fn(() => ({
+      where: vi.fn(() => ({
+        limit: vi.fn(async () => rows),
+      })),
+    })),
   });
 }
 
@@ -199,6 +214,119 @@ describe("messaging webhook router", () => {
       count: 1,
     });
     expect(enqueuePublicInboundMessageMock).toHaveBeenCalledTimes(1);
+    expect(flushPublicInboundMessageQueueSoonMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts Instagram Meta webhooks with a valid signature and preserves multi-instance metadata", async () => {
+    const secret = "synthetic-instagram-meta-secret-1234567890";
+    mockSettingsRows({
+      instagram_app_secret: secret,
+    });
+    mockInstagramChannelRows([
+      {
+        config: {
+          defaultInstanceKey: "instagram_jundiai",
+          instances: [
+            {
+              instanceKey: "instagram_scs",
+              houseKey: "scs",
+              username: "cervejariaholywater",
+              businessAccountId: "17841449236124079",
+              accessToken: "token-scs",
+              appSecret: secret,
+              webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+              enabled: true,
+            },
+            {
+              instanceKey: "instagram_jundiai",
+              houseKey: "jundiai",
+              username: "cervejariaholywater_jundiai",
+              businessAccountId: "27284142694523111",
+              accessToken: "token-jundiai",
+              appSecret: secret,
+              webhookUrl: "https://app.meugerenciador.pro/webhooks/messaging/instagram",
+              enabled: true,
+            },
+          ],
+        },
+      },
+    ]);
+
+    const realFetch = globalThis.fetch.bind(globalThis);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: any, init?: any) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes("graph.facebook.com")) {
+          return new Response(
+            JSON.stringify({
+              id: "ig-sender-1",
+              username: "cliente.instagram",
+              name: "Cliente Instagram",
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }
+          );
+        }
+        return realFetch(input, init);
+      })
+    );
+
+    const body = {
+      object: "instagram",
+      entry: [
+        {
+          id: "ig-entry-1",
+          messaging: [
+            {
+              sender: {
+                id: "ig-sender-1",
+                username: "cliente.instagram",
+              },
+              recipient: {
+                id: "27284142694523111",
+              },
+              timestamp: "1710000001",
+              message: {
+                mid: "mid.1",
+                text: "Oi, queria saber do horario",
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const rawBody = JSON.stringify(body);
+    const signature = `sha256=${createHmac("sha256", secret).update(rawBody, "utf8").digest("hex")}`;
+    enqueuePublicInboundMessageMock.mockResolvedValueOnce({ id: "outbox-ig-1" });
+
+    const accepted = await request(createApp(), "POST", "/webhooks/messaging/instagram", body, {
+      "x-hub-signature-256": signature,
+    });
+
+    expect(accepted.response.status).toBe(200);
+    expect(accepted.body).toMatchObject({
+      ok: true,
+      meta: true,
+      queued: true,
+      count: 1,
+    });
+    expect(enqueuePublicInboundMessageMock).toHaveBeenCalledTimes(1);
+    expect(enqueuePublicInboundMessageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channelCode: "instagram",
+        externalId: "instagram_jundiai:ig-sender-1",
+        metadata: expect.objectContaining({
+          instagramInstanceKey: "instagram_jundiai",
+          instagramHouseKey: "jundiai",
+          instagramBusinessAccountId: "27284142694523111",
+          instagramSenderId: "ig-sender-1",
+          instagramExternalId: "instagram_jundiai:ig-sender-1",
+        }),
+      })
+    );
     expect(flushPublicInboundMessageQueueSoonMock).toHaveBeenCalledTimes(1);
   });
 });

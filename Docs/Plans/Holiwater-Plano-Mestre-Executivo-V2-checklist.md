@@ -464,7 +464,17 @@
 - [x] Instagram legado e multi-instancia continuam compativeis
 - [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
 - [x] Docs, checklist e memoria atualizados para a fatia 10.1
-- [x] Fase 10.2 continua bloqueada ate aprovacao explicita do Arquiteto
+
+## Fase 10.2 - Instagram webhook boundary + inbound normalization
+
+- [x] Fase 10.2 executada na branch `refactor/channel-instagram-webhook-boundary`
+- [x] `server/modules/channels/instagram/webhook.ts` criado para normalizacao e inbound
+- [x] `server/modules/channels/instagram/index.ts` e `server/modules/channels/instagram/README.md` atualizados para a fronteira nova
+- [x] `server/routes/messaging-webhooks.ts` continua compatível e consome o modulo de Instagram
+- [x] Instagram legado e multi-instancia continuam compativeis
+- [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto
+- [x] Docs, checklist e memoria atualizados para a fatia 10.2
+- [x] Fase 10.3 continua bloqueada ate aprovacao explicita do Arquiteto
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
