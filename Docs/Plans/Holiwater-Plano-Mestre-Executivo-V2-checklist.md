@@ -542,7 +542,7 @@
 - [x] `server/messaging/actionOutbox.test.ts` e `server/messaging/outbound.test.ts` continuam verdes
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 11.4 nao iniciada
-- [x] Fase 12.3 nao iniciada
+- [x] Fase 12.4 nao iniciada
 
 ## Fase 11.4 - Delivery status / dead-letter decision
 
@@ -556,7 +556,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.3 nao iniciada
+- [x] Fase 12.4 nao iniciada
 
 ## Fase 11.5 - Final parity closure
 
@@ -570,7 +570,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] Docs, checklist e memoria atualizados para o fechamento final
-- [x] Fase 12.3 nao iniciada
+- [x] Fase 12.4 nao iniciada
 
 ## Fase 12.1 - IA publica / concierge - inventario e governanca
 
@@ -597,7 +597,21 @@
 - [x] Nenhum codigo funcional fora da boundary minima foi alterado
 - [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.3 nao iniciada
+- [x] Fase 12.4 nao iniciada
+
+## Fase 12.3 - IA publica / concierge - prompts boundary
+
+- [x] `server/modules/ai/prompts/` criado para a boundary pura de prompts
+- [x] `server/modules/ai/prompts/index.ts`, `types.ts`, `publicReplyPrompt.ts`, `publicReplyPrompt.test.ts` e `README.md` criados
+- [x] `server/messaging/replyGeneration.ts` continua compativel e delega a composicao do prompt para a nova boundary
+- [x] O prompt manteve idioma, tom, URLs, links, horarios, endereco, greeting, house knowledge, coupon policy, intent instructions e bridgeContext
+- [x] Nenhum prompt, secret, token ou credencial foi exposto
+- [x] Nenhum comportamento publico mudou
+- [x] Fallback deterministico continua preservado
+- [x] Nenhuma acao critica foi habilitada
+- [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
+- [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 12.4 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

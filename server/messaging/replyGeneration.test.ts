@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildPublicReplySystemPrompt } from "../modules/ai/prompts";
+import { buildRecentConversationSummary, isShortConfirmationReply } from "./chatContract";
 import { maybeGenerateAiReply } from "./replyGeneration";
 
 afterEach(() => {
@@ -48,6 +50,30 @@ describe("maybeGenerateAiReply", () => {
 
       expect(fetchMock).toHaveBeenCalledOnce();
       const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
+      const recentConversationSummary = buildRecentConversationSummary([
+        { role: "customer", content: "quero reservar para hoje" },
+        { role: "restaurant", content: "Perfeito. Qual nome devo usar para seguir com a reserva?" },
+      ], 6);
+      expect(requestBody.messages[0].content).toBe(buildPublicReplySystemPrompt({
+        language: "pt",
+        restaurantLabel: "Holy Water",
+        channelCode: "whatsapp",
+        seedReply: "Oi, Cesar! Posso te ajudar com o cardapio, horarios, localizacao, reservas, eventos ou cervejas.",
+        currentDateTime: "2026-04-21 16:40",
+        currentGreeting: "Boa tarde",
+        recentConversationSummary,
+        shortConfirmationReply: isShortConfirmationReply("sim"),
+        responseSummary: null,
+        executionSummary: null,
+        missingFields: null,
+        bridgeContext: null,
+        houseKnowledge: "Jundiai e Sao Caetano do Sul",
+        currentHouseLabel: "Holy Water Jundiai",
+        intent: "faq",
+        couponPolicy: null,
+        channelPrompt: null,
+        repairGuidance: null,
+      }));
       expect(requestBody.messages[0].content).toContain("maximo 3 frases curtas");
       expect(requestBody.messages[0].content).toContain("consultiva");
       expect(requestBody.messages[0].content).toContain("atendente da Holy Water");

@@ -4,8 +4,9 @@
 
 - Phase 12.1 is a docs-only / inventory decision.
 - Phase 12.2 created the first functional boundary in `server/modules/ai/concierge/`.
+- Phase 12.3 created the first functional prompt boundary in `server/modules/ai/prompts/`.
 - No public behavior changed.
-- Fase 12.3 is not started.
+- Fase 12.4 is not started.
 
 ## Decision summary
 
@@ -16,6 +17,7 @@
 - `server/messaging/service.ts` and the current helper modules remain compatibility facades for the public flow.
 - The first functional concierge boundary now lives in `server/modules/ai/concierge/`, where pure policy, guardrail and deterministic fallback helpers are centralized.
 - `server/messaging/replyGeneration.ts` now delegates the fallback-mode decision to the new concierge boundary helper.
+- `server/modules/ai/prompts/` now owns the pure public-reply prompt composition boundary while `server/messaging/replyGeneration.ts` remains the compatibility facade.
 
 ## Current public AI surface
 
@@ -48,6 +50,7 @@
 - `server/modules/channels/telegram-manager/webhook/*`
 - `server/modules/ai/README.md`
 - `server/modules/ai/concierge/*`
+- `server/modules/ai/prompts/*`
 - `server/shared/aiGovernance.test.ts` exists, but there is no production `server/shared/aiGovernance.ts` boundary yet.
 
 ### Existing test surface
@@ -76,7 +79,6 @@
 
 ## Future functional boundary candidates
 
-- `server/modules/ai/prompts/`
 - `server/modules/ai/safety/`
 - `server/modules/ai/audit/`
 - `server/modules/ai/reply-composer/` or `server/modules/ai/policy/`
@@ -98,4 +100,5 @@
 - Prompt and secret material still stay hidden from UI, logs and client payloads.
 - `server/messaging/service.ts` and the helper modules still work as compatibility facades.
 - `server/modules/ai/concierge/` stays the first functional boundary and remains pure, testable and compatibility-safe.
-- No future slice may start `Fase 12.3` without a new Guardiao gate.
+- `server/modules/ai/prompts/` stays the pure prompt composition boundary and remains compatibility-safe.
+- No future slice may start `Fase 12.4` without a new Guardiao gate.

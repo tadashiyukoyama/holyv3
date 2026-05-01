@@ -2343,6 +2343,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao humana, pol
 
 - `server/modules/ai/README.md`
 - `server/modules/ai/concierge/`
+- `server/modules/ai/prompts/`
 - `server/messaging/replyGeneration.ts`
 - `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`
 - `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
@@ -2386,7 +2387,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - frontend, schema, migration, deploy e VPS
 - prompts reais ou settings sensiveis
 - qualquer acao critica automatica
-- Fase 12.3
+- Fase 12.4
 
 #### Criterio de aceite
 
@@ -2395,7 +2396,72 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - fallback deterministico continua preservado
 - nenhum prompt ou secret e exposto
 - `server/messaging/service.ts` e helpers continuam como facades
-- Fase 12.3 nao iniciada
+- Fase 12.4 nao iniciada
+
+### Fase 12.3 - IA publica / concierge - prompts boundary
+
+#### Branch
+
+`refactor/ai-prompts-boundary`
+
+#### Destino
+
+- `server/modules/ai/prompts/`
+- `server/modules/ai/README.md`
+- `server/messaging/replyGeneration.ts`
+- `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`
+- `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`
+- `Docs/Architecture/PARITY-MATRIX.md`
+- `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`
+- `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`
+- `Memory/memory.md`
+- `Memory/memory.json`
+
+#### Preservar
+
+- idioma, tom, URLs, links, horarios e endereco
+- greeting, house knowledge, coupon policy e intent instructions
+- bridgeContext, recentConversationSummary e shortConfirmationReply
+- fallback deterministico sem `OPENAI_API_KEY`
+- `server/messaging/replyGeneration.ts` como fachada compativel
+- `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts` e `server/messaging/publicReplyRouting.ts` compativeis
+
+#### Regra
+
+IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exigindo confirmacao explicita, politica aprovada ou handoff humano.
+
+#### O que muda
+
+- boundary pura de composicao de prompts
+- helpers estaticos para montar o prompt publico
+- testes focados da boundary
+
+#### O que fica fora
+
+- frontend, schema, migration, banco, deploy e VPS
+- settings reais, prompts reais sensiveis, tokens e credenciais
+- qualquer mudanca semantica no prompt
+- qualquer acao critica automatica
+- Fase 12.4
+
+#### Criterio de aceite
+
+- boundary criada e testada
+- comportamento publico nao muda
+- prompt semanticamente preservado
+- fallback deterministico continua preservado
+- nenhum prompt ou secret e exposto
+- `server/messaging/replyGeneration.ts` e helpers continuam como facades
+- Fase 12.4 nao iniciada
+
+#### Relatorio de Paridade do Inventario
+
+Listar `server/modules/ai/prompts/`, `server/messaging/replyGeneration.ts`, `server/modules/ai/concierge/`, `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts`, `server/messaging/publicReplyRouting.ts`, handoff humano, Telegram approvals, fallback deterministico e protecao de prompts/settings/credenciais.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se qualquer comportamento publico mudar, se o prompt sofrer alteracao semantica, se secrets/prompt settings aparecerem, ou se a Fase 12.4 for adiantada.
 
 ### Fase 13 - Suporte interno governado
 
@@ -3583,7 +3649,7 @@ Confirmar que a IA nao cria reserva nem altera dado sensivel sem regra, que fall
 `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.3.
+Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.4.
 
 #### Criterio de conclusao
 Fallback deterministico continua ativo, `server/messaging/service.ts` e helpers atuais seguem como facades compativeis e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
