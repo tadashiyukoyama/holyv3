@@ -24,14 +24,14 @@ Use it together with:
 
 | Method | Path | Auth / role | Body / query | Response | Risk | Status | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `POST` | `/api/login` | public | body: `email`, `password` | `{ token, user }` | medium | active | `server/routes/auth.ts` |
-| `GET` | `/api/me` | auth middleware | none | `{ user }` | low | active | `server/routes/auth.ts` |
+| `POST` | `/api/auth/login` | public | body: `email`, `password` | `{ token, user }` | medium | active | `server/routes/auth.ts` |
+| `GET` | `/api/auth/me` | auth middleware | none | `{ user }` | low | active | `server/routes/auth.ts` |
 | `GET` | `/api/settings` | `settings:read` -> admin, manager, support, viewer | none | `{ settings }` with redaction rules | high | guarded | `server/routes/settings.ts` |
 | `POST` | `/api/settings` | `settings:write` -> admin, manager | body: record of setting keys/values | `{ ok: true }` | high | guarded | `server/routes/settings.ts` |
 | `PATCH` | `/api/messaging/channels/instagram` | `settings:write` -> admin, manager | body: channel config patch | `{ ok: true }` | high | guarded | `server/routes/messaging.ts` |
 | `GET/POST/PUT/DELETE` | `/api/customers` | `customers:read` / `customers:write` -> admin, manager, attendant, support, viewer(read) | GET query `q`; create/update body with `name`, `company`, `phone`, `notes` | `{ customers }`, `{ customer }`, `{ ok: true }` | medium | active | `server/routes/customers.ts` |
-| `GET/POST/PUT/DELETE` | `/api/events` | public for current route family | GET query `houseKey`; create/update body with `title`, `eventDate`, `houseKey`, `notes` | `{ events }`, `{ event }`, `{ ok: true }` | medium | public | `server/routes/events.ts` |
-| `GET/POST/PUT` | `/api/coupons` | public for current route family | body with `code`, `description`, `couponType`, `discountPercent`, `minimumPartySize`, `appliesToBirthday`, `active` | `{ coupons }`, `{ coupon }` | medium | public | `server/routes/coupons.ts` |
+| `GET/POST/PUT/DELETE` | `/api/events` | auth middleware / authenticated roles | GET query `houseKey`; create/update body with `title`, `eventDate`, `houseKey`, `notes` | `{ events }`, `{ event }`, `{ ok: true }` | medium | guarded | `server/routes/events.ts` |
+| `GET/POST/PUT` | `/api/coupons` | auth middleware / authenticated roles | body with `code`, `description`, `couponType`, `discountPercent`, `minimumPartySize`, `appliesToBirthday`, `active` | `{ coupons }`, `{ coupon }` | medium | guarded | `server/routes/coupons.ts` |
 | `GET` | `/api/reservations` | `reservations:read` -> admin, manager, attendant, support, viewer | query `date`, `roomId` | `{ reservations }` | high | active | `server/routes/reservations.ts` |
 | `POST/PUT` | `/api/reservations` and `/api/reservations/:id` | `reservations:write` -> admin, manager, attendant | create/update body with customer, room, date/time, party size, status, table info and source | `{ reservation }` / `{ reservations }` bundle depending on route | high | active | `server/routes/reservations.ts` |
 | `POST` | `/api/reservations/:id/check-in`, `/api/reservations/:id/return-to-queue`, `/api/reservations/:id/cancel` | `reservations:write` -> admin, manager, attendant | action-only | updated reservation / queue result | high | active | `server/routes/reservations.ts` |
@@ -47,18 +47,20 @@ Use it together with:
 | `GET` | `/api/messaging/status`, `/api/messaging/channels` | `messaging:read` -> admin, manager, support, viewer | none | status payload, channels list | high | active | `server/routes/messaging.ts` |
 | `GET` | `/api/messaging/contacts`, `/conversations`, `/conversations/:id`, `/alerts`, `/tasks`, `/documents`, `/manager-contacts` | route-family access is inherited; intended for admin/manager/support | list/detail queries, optional filters | list/detail bundles | high | active | `server/routes/messaging.ts` |
 | `POST` | `/api/messaging/inbound`, `/outbound`, `/outbound/:id/retry`, `/conversations/:id/status`, `/manager/task`, `/manager/document`, `/manager/alert` | route-family access is inherited; intended for manager/support/automation | inbound/outbound payloads, status patch, manager record bodies | enqueue / persist result | high | active | `server/routes/messaging.ts` |
-| `GET` | `/api/webhooks/messaging/:channelCode` | public challenge verification | query challenge params from Meta | challenge echo | high | guarded | `server/routes/messaging-webhooks.ts` |
-| `POST` | `/api/webhooks/messaging/telegram` | secret header / telegram manager bridge | webhook payload | webhook ack | high | guarded | `server/routes/messaging-webhooks.ts` |
-| `POST` | `/api/webhooks/messaging/:channelCode` | secret header / provider webhook bridge | inbound webhook payload | webhook ack | high | guarded | `server/routes/messaging-webhooks.ts` |
+| `GET` | `/webhooks/messaging/:channelCode` | public challenge verification | query challenge params from Meta | challenge echo | high | guarded | `server/routes/messaging-webhooks.ts` |
+| `POST` | `/webhooks/messaging/telegram` | secret header / telegram manager bridge | webhook payload | webhook ack | high | guarded | `server/routes/messaging-webhooks.ts` |
+| `POST` | `/webhooks/messaging/:channelCode` | secret header / provider webhook bridge | inbound webhook payload | webhook ack | high | guarded | `server/routes/messaging-webhooks.ts` |
 | `GET` | `/api/whatsapp/status` | `whatsapp:read` -> admin, manager, support | none | status / diagnostics | medium | guarded | `server/routes/whatsapp.ts` |
 | `POST` | `/api/whatsapp/send-test` | `whatsapp:test` -> admin, manager, support | test body | send-test result | medium | guarded | `server/routes/whatsapp.ts` |
 | `GET` | `/api/public/site/snapshot`, `/api/public/events`, `/api/public/reservations`, `/api/public/site-chat` | public | public site query/body shapes | public snapshot, events, reservation result, chat result | high | public | `server/routes/public.ts` |
 | `GET/POST` | `/api/support/tools`, `/api/support/history`, `/api/support/scan`, `/api/support/tool`, `/api/support/chat` | `support:read` / `support:execute` -> admin, support, manager(read where allowed) | tool params, chat payload, scan args | tools, history, scan result, tool result, chat reply | high | guarded | `server/routes/support.ts` |
-| `POST` | `/api/maintenance/cleanup-test-data` | `maintenance:admin` -> admin only | cleanup params | cleanup result | high | guarded | `server/routes/maintenance.ts` |
+| `POST` | `/api/admin/maintenance/cleanup-test-data` | `maintenance:admin` -> admin only | cleanup params | cleanup result | high | guarded | `server/routes/maintenance.ts` |
 | `GET` | `/api/health`, `/api/health/readiness`, `/api/health/liveness` | public | none | health snapshot | low | active | `server/routes/health.ts` |
 
 ## Notes
 
 - The messaging route family has some handlers that rely on inherited or internal access instead of an explicit permission check in the file. This is recorded as an inventory risk until the boundary is tightened in a later phase.
+- `server/_core/index.ts` mounts the auth-protected API family under `/api`, so `events` and `coupons` are authenticated routes even without route-level permission guards.
+- Messaging webhooks are mounted at `/webhooks/messaging`, not under `/api/webhooks/messaging`.
 - Public routes are intentionally separated from authenticated routes so the route matrix can be used as a smoke checklist before any future settings refactor.
 - The tables, reservations and waitlist route families are the highest-risk API surfaces because they affect seat allocation, capacity, and customer-visible state.
