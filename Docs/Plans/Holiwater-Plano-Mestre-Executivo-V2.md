@@ -1836,19 +1836,20 @@ Devem ficar em modulo proprio ou registry:
 
 ### Fase 10 - Modularizar Instagram
 
+#### Fase 10.1 - Instagram backend boundary + multi-instance baseline
+
 #### Branch
 
-`refactor/channel-instagram-module`
+`refactor/channel-instagram-backend-boundary`
 
 #### Destino
 
 - `server/modules/channels/instagram/`
   - `instances.ts`
-  - `webhook.ts`
-  - `delivery.ts`
-  - `diagnostics.ts`
-  - `schemas.ts`
-  - `settings.ts`
+  - `index.ts`
+  - `README.md`
+- `server/messaging/instagramInstances.ts` permanece como fachada de compatibilidade
+- `server/routes/messaging-webhooks.ts` segue como a orquestracao do webhook e consome a fronteira do modulo
 
 #### Preservar
 
@@ -1859,18 +1860,20 @@ Devem ficar em modulo proprio ou registry:
 - `houseKey`
 - `username`
 - `businessAccountId`
-- webhook assinado
+- webhook protegido
 - normalizacao inbound
 - inbox
-- outbound se suportado
+- `messaging-core`
+- outbound se ja suportado
 - tokens protegidos
 
 #### Criterio de aceite
 
 - testes `instagramInstances` verdes
-- webhook Meta verde
+- webhook Meta compativel
 - config nao expoe token
 - instancia legado preservada
+- Fase 10.2 continua bloqueada
 
 ### Fase 11 - Modularizar outbox
 
