@@ -11,6 +11,7 @@ This module hosts the first functional boundary for the public AI concierge.
 
 ## Current integration points
 
+- `server/modules/ai/prompts/` owns the pure prompt composition boundary for the public reply flow
 - `server/messaging/replyGeneration.ts` uses the deterministic fallback helper
 - `server/messaging/service.ts` keeps the orchestration facade
 - `server/messaging/assistantBrain.ts`, `assistantKnowledge.ts`, `publicResponseTools.ts` and `publicReplyRouting.ts` remain compatibility facades for the existing public flow
