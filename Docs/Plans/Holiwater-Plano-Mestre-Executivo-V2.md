@@ -1824,7 +1824,15 @@ Devem ficar em modulo proprio ou registry:
 - Escopo: `client/src/pages/WhatsApp.tsx`, `client/src/features/channels/whatsapp/`
 - Guardrails: sem backend, sem banco, sem migration, sem deploy e sem VPS
 - Prova de paridade: `WhatsAppPage.tsx` continua a composição clara, `WhatsApp.tsx` continua wrapper fino, o layout e os blocos menores preservam status, send-test, diagnostics, outbound/retry e redaction visual
-- Fase 9.4+ segue bloqueada
+
+#### Fase 9.4 - Final parity closure
+
+- Branch: `refactor/whatsapp-final-parity-closure`
+- Status: concluida localmente, PR draft aberto
+- Escopo: validacao final de paridade, documentacao final e fechamento de inventario sem mudar comportamento
+- Guardrails: sem backend funcional, sem banco, sem migration, sem deploy e sem VPS
+- Prova de paridade: `server/routes/whatsapp.ts` continua fachada compatível, `server/modules/channels/whatsapp/` concentra a fronteira backend, `client/src/pages/WhatsApp.tsx` continua wrapper fino, `WhatsAppPage.tsx` continua composicao clara, os componentes internos continuam separados e `status`, `send-test`, `diagnostics`, `outbound/retry` e `inbound/webhook` permanecem preservados
+- Fase 9 fechada; Fase 10 continua bloqueada ate aprovacao explicita do Arquiteto
 
 ### Fase 10 - Modularizar Instagram
 

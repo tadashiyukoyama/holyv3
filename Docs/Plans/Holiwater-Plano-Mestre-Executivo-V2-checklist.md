@@ -442,7 +442,18 @@
 - [x] Hero, conversas, restaurante, conversa selecionada, resposta, canais e gerente continuam renderizados
 - [x] Status, send-test, diagnostics, outbound/retry e redaction visual continuaram compativeis
 - [x] Docs, checklist e memoria atualizados para a fatia 9.3
-- [x] Fase 9.4 permanece bloqueada ate aprovacao do Arquiteto
+
+## Fase 9.4 - WhatsApp final parity closure
+
+- [x] `server/routes/whatsapp.ts` continua fachada compatível
+- [x] `server/modules/channels/whatsapp/` continua a fronteira backend da fase 9.1
+- [x] `client/src/pages/WhatsApp.tsx` continua wrapper fino
+- [x] `client/src/features/channels/whatsapp/WhatsAppPage.tsx` continua composicao clara dos cards
+- [x] Os componentes internos continuam separados e exportados
+- [x] Status, send-test, diagnostics, outbound/retry e inbound/webhook continuam compativeis
+- [x] Nenhum token, secret, QR, sessao ou config sensivel foi exposto pela UI
+- [x] Docs, checklist e memoria atualizados para o fechamento final da fase 9
+- [x] Fase 9 fechada; Fase 10 continua bloqueada ate aprovacao explicita do Arquiteto
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

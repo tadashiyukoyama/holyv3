@@ -29,3 +29,4 @@ Esta feature concentra a shell de WhatsApp no frontend e a divide em blocos visu
 - O backend de status, send-test, diagnostics, webhook e delivery continua na Fase 9.1.
 - A UI nao deve expor token, secret, QR, sessao ou config sensivel.
 - Esta fase e decomposicao visual e organizacional sem mudanca funcional.
+- A Fase 9.4 fechou a paridade final: wrapper, shell, cards e fronteira backend permanecem explicitamente separados.
