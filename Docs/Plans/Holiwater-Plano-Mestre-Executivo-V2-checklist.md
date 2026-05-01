@@ -558,6 +558,20 @@
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 12 nao iniciada
 
+## Fase 11.5 - Final parity closure
+
+- [x] Fase 11 formalmente fechada com 11.1, 11.2, 11.3, 11.4 e 11.5
+- [x] Outbox boundary agora cobre enqueue, processor, retry e dedupe
+- [x] `deadLetter` permanece em `server/modules/outbox/retry.ts`
+- [x] `deliveryStatus` nao virou boundary separada nesta fase
+- [x] Estados `queued`, `processing`, `sent`, `failed` e `dead` seguem intactos
+- [x] `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt` seguem preservados
+- [x] Nenhum `deliveryStatus.ts` ou `deadLetter.ts` foi criado nesta fase
+- [x] Nenhum codigo funcional foi alterado
+- [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
+- [x] Docs, checklist e memoria atualizados para o fechamento final
+- [x] Fase 12 nao iniciada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

@@ -3393,10 +3393,10 @@ Bloqueia se multi-instancia for perdida, se token aparecer ou se o legado deixar
 ### Fase 11 - Modularizar outbox
 
 #### Objetivo
-Separar o mecanismo de outbox para garantir fila, retry, dedupe e status de entrega sem acoplar a falha externa.
+Fechar formalmente a modularizacao do outbox para garantir fila, retry, dedupe e status de entrega sem acoplar a falha externa.
 
 #### O que muda
-A decisão atual não cria `deliveryStatus` nem `deadLetter` como novas fronteiras funcionais; `deadLetter` segue coberto por `retry.ts` e `deliveryStatus` só vira trabalho futuro se surgir uma fronteira real separável.
+A fase 11 agora está fechada com 11.1 inventário, 11.2 enqueue, 11.3 processor/retry/dedupe, 11.4 decisão docs-only e 11.5 final parity closure; `deadLetter` segue coberto por `retry.ts` e `deliveryStatus` continua fora da fronteira real enquanto não surgir uma boundary separável.
 
 #### Como testar
 Rodar testes de outbox e validar enqueue, processamento, retry, dedupe e falha controlada.
@@ -3411,13 +3411,80 @@ Confirmar que a API nao cai quando o provider falha e que a entrega nao duplica.
 Registrar as regras de `availableAt`, `attemptCount`, `lastError` e `processedAt`.
 
 #### Criterio de conclusao
-Testes verdes, retry controlado e nenhuma duplicacao indevida.
+Testes verdes, retry controlado, nenhuma duplicacao indevida e Fase 11 formalmente fechada.
 
 #### Relatorio de Paridade do Inventario
 Provar preservacao de queued, processing, sent, failed, dead, dedupeKey e status de entrega.
 
 #### Ponto de veto do Guardiao
 Bloqueia se falha externa puder derrubar a API ou se a deduplicacao desaparecer.
+
+### Fase 11.5 - Final parity closure
+
+#### Branch
+
+`refactor/outbox-final-parity-closure`
+
+#### Objetivo
+
+Fechar formalmente a Fase 11, confirmando que o outbox agora cobre enqueue, processor, retry e dedupe, enquanto `deadLetter` permanece em `server/modules/outbox/retry.ts` e `deliveryStatus` segue fora da fronteira real.
+
+#### Decisao
+
+- Fase 11 fica formalmente fechada com 11.1, 11.2, 11.3, 11.4 e 11.5
+- `server/modules/outbox/` cobre enqueue, processor, retry e dedupe
+- `deadLetter` permanece dentro de `server/modules/outbox/retry.ts`
+- `deliveryStatus` nao virou boundary separada nesta fase
+- `server/messaging/actionOutbox.ts` continua como fachada compativel
+- `server/messaging/outbound.ts` continua como consumidor/fluxo de delivery provider sem alteracao funcional
+- `queued`, `processing`, `sent`, `failed` e `dead` seguem intactos
+- `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt` seguem preservados
+- Fase 12 nao foi iniciada
+
+#### O que muda
+
+- apenas documentacao, checklist e memoria para registrar o fechamento final
+
+#### O que fica fora
+
+- `deliveryStatus.ts`
+- `deadLetter.ts`
+- qualquer codigo funcional novo
+- schema
+- migration
+- frontend
+- deploy
+- VPS
+
+#### Como validar
+
+- `npm.cmd run check`
+- `npm.cmd test`
+- `npm.cmd run build`
+- `git diff --check`
+- `git diff --cached --check`
+- `node -e "JSON.parse(require('fs').readFileSync('Memory/memory.json','utf8')); console.log('memory.json ok')"`
+- `gh pr checks <PR> --watch`
+
+#### Docs a atualizar
+
+`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar o fechamento formal da Fase 11 e a permanencia de `deadLetter` em `retry.ts` com `deliveryStatus` fora da fronteira real.
+
+#### Criterio de conclusao
+
+Fase 11 fechada formalmente, sem mudanca funcional, com Fase 12 ainda bloqueada.
+
+#### Relatorio de Paridade do Inventario
+
+Provar preservacao de `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeKey`, `availableAt`, `attemptCount`, `lastError` e `processedAt`, alem da continuidade de `actionOutbox.ts` e `outbound.ts` como compatibilidades.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o fechamento final introduzir qualquer `deliveryStatus.ts`/`deadLetter.ts`, se mudar comportamento funcional, ou se a Fase 12 for adiantada.
 
 ### Fase 12 - IA publica / concierge
 

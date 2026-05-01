@@ -5,7 +5,7 @@
 - Branch: `refactor/outbox-boundary-inventory`
 - Status: docs-only inventory and boundary proposal
 - Goal: map the current outbox, retry, dedupe, delivery-status and messaging side effects before any functional extraction, without changing behavior.
-- Phase 11.2 extracted the enqueue boundary and Phase 11.3 extracted processor, retry and dedupe helpers behind `server/modules/outbox/` without changing the public contract.
+- Phase 11.2 extracted the enqueue boundary and Phase 11.3 extracted processor, retry and dedupe helpers behind `server/modules/outbox/` without changing the public contract, while Phase 11.5 now closes the phase without changing the public contract.
 
 ## Current outbox surface
 
@@ -127,17 +127,19 @@
 ## Proposed Phase 11 split
 
 1. `11.2` enqueue/boundary
-   - already started as the first functional slice
+   - completed as the first functional slice
    - isolate queue writes and public inbound enqueueing
 2. `11.3` processor/retry/dedupe
-   - started on `refactor/outbox-processor-retry-dedupe`
+   - completed on `refactor/outbox-processor-retry-dedupe`
    - isolate claim, retry control, dedupe handling and retry-state transitions
 3. `11.4` deliveryStatus/deadLetter decision
    - docs-only boundary decision
    - deadLetter stays in `retry.ts`
    - deliveryStatus remains future work only if a separable boundary is later confirmed
 4. `11.5` final parity closure
+   - completed as the formal close of Phase 11
    - prove no duplicate delivery, no API regression and no secret exposure
+   - keep enqueue, processor, retry and dedupe as the real outbox boundary
 
 ## Phase 11.4 decision
 
@@ -147,9 +149,19 @@
 - Compatibility: `server/messaging/actionOutbox.ts` and `server/messaging/outbound.ts` remain unchanged.
 - Result: no new outbox code files were created in this slice.
 
+## Phase 11.5 final parity closure
+
+- Branch: `codex/outbox-final-parity-closure`
+- Status: docs-only / final parity closure
+- Decision: Phase 11 is now formally closed after 11.1 inventory, 11.2 enqueue, 11.3 processor/retry/dedupe and 11.4 deliveryStatus/deadLetter decision; the outbox boundary covers enqueue, processor, retry and dedupe, `deadLetter` stays covered by `retry.ts`, and `deliveryStatus` remains outside the boundary unless a future separable boundary is confirmed.
+- Compatibility: `server/messaging/actionOutbox.ts` and `server/messaging/outbound.ts` remain unchanged.
+- Result: no new outbox code files were created and no functional code was altered for the final closure.
+- Preserved state: `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeKey`, `availableAt`, `attemptCount`, `lastError` and `processedAt`.
+- Phase 12: not started.
+
 ## Safety note
 
 - This inventory does not change behavior.
 - No functional code was altered for Phase 11.1.
-- Phase 11.2 extracted enqueue and Phase 11.3 extracted processor/retry/dedupe while keeping the public contract intact.
-- Delivery-status reporting remains a later boundary only if it still needs to be isolated.
+- Phase 11.2 extracted enqueue, Phase 11.3 extracted processor/retry/dedupe, Phase 11.4 documented the deliveryStatus/deadLetter decision and Phase 11.5 formally closed the phase while keeping the public contract intact.
+- Delivery-status reporting remains outside the outbox boundary unless a separable future boundary is confirmed.
