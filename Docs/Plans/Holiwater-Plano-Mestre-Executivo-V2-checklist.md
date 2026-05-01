@@ -410,6 +410,16 @@
 - [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` linkado aos anexos e com legenda canônica file-based
 - [x] Fase 8 continua bloqueada
 
+## Fase 9.1 - WhatsApp backend boundary / diagnostics baseline
+
+- [x] `server/modules/channels/whatsapp/` criado
+- [x] `server/routes/whatsapp.ts` virou fachada fina
+- [x] `server/routes/messaging-webhooks.ts` passou a usar os helpers de WhatsApp para challenge/signature/payload
+- [x] `server/messaging/outbound.ts` passou a usar a fronteira compartilhada de delivery de WhatsApp
+- [x] Status, send-test, diagnostics, inbound webhook e outbound continuaram compatíveis
+- [x] Docs, checklist e memória atualizados para a fatia 9.1
+- [x] Fase 9.2 permanece bloqueada até aprovacao do Arquiteto
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
