@@ -542,7 +542,7 @@
 - [x] `server/messaging/actionOutbox.test.ts` e `server/messaging/outbound.test.ts` continuam verdes
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 11.4 nao iniciada
-- [x] Fase 12.2 nao iniciada
+- [x] Fase 12.3 nao iniciada
 
 ## Fase 11.4 - Delivery status / dead-letter decision
 
@@ -556,7 +556,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.2 nao iniciada
+- [x] Fase 12.3 nao iniciada
 
 ## Fase 11.5 - Final parity closure
 
@@ -570,7 +570,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] Docs, checklist e memoria atualizados para o fechamento final
-- [x] Fase 12.2 nao iniciada
+- [x] Fase 12.3 nao iniciada
 
 ## Fase 12.1 - IA publica / concierge - inventario e governanca
 
@@ -582,7 +582,22 @@
 - [x] Prompts, settings e credenciais mantidos fora de UI, docs, logs e payloads
 - [x] Nenhum codigo funcional foi alterado
 - [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.2 nao iniciada
+- [x] Fase 12.2 concluida como primeira boundary funcional minima
+
+## Fase 12.2 - IA publica / concierge - core boundary / governance helpers
+
+- [x] `server/modules/ai/README.md` criado para documentar a boundary do concierge
+- [x] `server/modules/ai/concierge/` criado com tipos, policy, guardrails e fallback deterministico
+- [x] `server/messaging/replyGeneration.ts` continua compativel e usa o helper deterministico da nova boundary
+- [x] `server/modules/ai/concierge/concierge.test.ts` criado e a boundary nova foi validada com testes focados
+- [x] `server/messaging/service.ts` e helpers relacionados continuam como facades compativeis
+- [x] IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exigindo confirmacao explicita, politica aprovada ou handoff humano
+- [x] Fallback deterministico continua ativo sem `OPENAI_API_KEY`
+- [x] Prompts, settings e credenciais continuam fora de UI, docs, logs e payloads
+- [x] Nenhum codigo funcional fora da boundary minima foi alterado
+- [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
+- [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 12.3 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

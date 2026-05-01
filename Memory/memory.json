@@ -50,7 +50,7 @@
                      "2026-05-01 Phase 11.4 recorded as a docs-only boundary decision: deadLetter remains covered in server/modules/outbox/retry.ts, deliveryStatus is not a real outbox boundary today, and future deliveryStatus.ts or deadLetter.ts helpers only make sense if a separable boundary emerges.",
                      "The deploy_vps workflow is manual/gated only and does not auto-run on main merges.",
                       "2026-05-01 Phase 11.5 formally closed Phase 11 on refactor/outbox-final-parity-closure, confirming enqueue, processor, retry and dedupe as the outbox boundaries while deadLetter stays in retry.ts and deliveryStatus remains outside the boundary unless a future separable boundary emerges.",
-                      "2026-05-01 Phase 12.1 opened as a docs-only inventory decision for AI concierge, mapping the current public AI surface and keeping Phase 12.2 blocked until a new Guardiao gate."
+                      "2026-05-01 Phase 12.1 opened as a docs-only inventory decision for AI concierge, mapping the current public AI surface. 2026-05-01 Phase 12.2 completed on refactor/ai-concierge-core-boundary, creating the first functional boundary in server/modules/ai/concierge/ while service.ts and the helper modules remain compatibility facades."
                  ],
     "work_mode":  [
                       "Always inspect the real app before planning",
@@ -302,7 +302,7 @@
                             "2026-05-01: Phase 11.4 recorded as a docs-only boundary decision: deadLetter remains covered in `server/modules/outbox/retry.ts`, deliveryStatus is not a real outbox boundary today, and future `deliveryStatus.ts` or `deadLetter.ts` helpers only make sense if a separable boundary emerges.",
                             "2026-05-01: The deploy_vps workflow is manual/gated only and does not auto-run on main merges.",
                              "On 2026-05-01 the same flow completed Phase 11.5 on `refactor/outbox-final-parity-closure`, formally closing Phase 11 and confirming that enqueue, processor, retry and dedupe are the outbox boundaries while deadLetter stays in retry.ts and deliveryStatus remains outside the boundary unless a future separable boundary emerges.",
-                             "On 2026-05-01 the same flow opened Phase 12.1 on `codex/ai-concierge-inventory-governance` as a docs-only inventory decision for the public AI concierge, mapping the current reply orchestration, deterministic fallback, policy and handoff guardrails without creating a new runtime boundary yet."
+                             "On 2026-05-01 the same flow opened Phase 12.1 on `codex/ai-concierge-inventory-governance` as a docs-only inventory decision for the public AI concierge, mapping the current reply orchestration, deterministic fallback, policy and handoff guardrails without creating a new runtime boundary yet. On 2026-05-01 the same flow completed Phase 12.2 on `refactor/ai-concierge-core-boundary`, creating the first functional boundary in `server/modules/ai/concierge/` with pure governance helpers and deterministic fallback wiring while `server/messaging/service.ts` and the current helper modules remain compatibility facades."
                         ],
     "referencias_ui":  {
                            "nome":  "BankDash Dashboard UI Kit",

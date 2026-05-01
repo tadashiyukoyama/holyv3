@@ -1,6 +1,7 @@
 import type { PublicMessageInput } from "./service";
 import { buildChannelVoiceGuidance, buildCurrentDateTimeLine, buildRecentConversationSummary, isShortConfirmationReply } from "./chatContract";
 import type { ReplyLanguage } from "./conversationHelpers";
+import { shouldUseDeterministicAiConciergeFallback } from "../modules/ai/concierge/fallback";
 
 export type PublicCoupon = {
   code: string;
@@ -64,7 +65,7 @@ export async function maybeGenerateAiReply(context: {
   const language = context.preferredLanguage ?? "pt";
   const recentConversationSummary = buildRecentConversationSummary(context.history, 6);
   const shortConfirmationReply = isShortConfirmationReply(context.message);
-  if (!apiKey) return null;
+  if (shouldUseDeterministicAiConciergeFallback(apiKey)) return null;
 
   const intentInstructions: Record<NonNullable<PublicMessageInput["intent"]>, string> = language === "en"
     ? {

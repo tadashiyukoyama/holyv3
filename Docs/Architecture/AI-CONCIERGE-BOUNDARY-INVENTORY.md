@@ -3,8 +3,9 @@
 ## Phase status
 
 - Phase 12.1 is a docs-only / inventory decision.
-- No functional code was changed.
-- Fase 12.2 is not started.
+- Phase 12.2 created the first functional boundary in `server/modules/ai/concierge/`.
+- No public behavior changed.
+- Fase 12.3 is not started.
 
 ## Decision summary
 
@@ -12,8 +13,9 @@
 - Critical actions require explicit confirmation, approved policy or human handoff.
 - Deterministic fallback must remain active when `OPENAI_API_KEY` is absent.
 - Prompts, settings and credentials must stay out of UI, logs, docs and client payloads.
-- `server/messaging/service.ts` and the current helper modules remain compatibility facades until a future functional slice is approved.
-- No boundary was created in `server/modules/ai/` yet.
+- `server/messaging/service.ts` and the current helper modules remain compatibility facades for the public flow.
+- The first functional concierge boundary now lives in `server/modules/ai/concierge/`, where pure policy, guardrail and deterministic fallback helpers are centralized.
+- `server/messaging/replyGeneration.ts` now delegates the fallback-mode decision to the new concierge boundary helper.
 
 ## Current public AI surface
 
@@ -44,6 +46,8 @@
 - `server/modules/channels/telegram-manager/assistant/*`
 - `server/modules/channels/telegram-manager/reports/*`
 - `server/modules/channels/telegram-manager/webhook/*`
+- `server/modules/ai/README.md`
+- `server/modules/ai/concierge/*`
 - `server/shared/aiGovernance.test.ts` exists, but there is no production `server/shared/aiGovernance.ts` boundary yet.
 
 ### Existing test surface
@@ -68,10 +72,10 @@
 - `server/modules/channels/telegram-manager/webhook/service.test.ts`
 - `server/modules/messaging/public-chat/service.test.ts`
 - `server/modules/messaging/replies/service.test.ts`
+- `server/modules/ai/concierge/concierge.test.ts`
 
 ## Future functional boundary candidates
 
-- `server/modules/ai/concierge/`
 - `server/modules/ai/prompts/`
 - `server/modules/ai/safety/`
 - `server/modules/ai/audit/`
@@ -93,4 +97,5 @@
 - Deterministic fallback still works without `OPENAI_API_KEY`.
 - Prompt and secret material still stay hidden from UI, logs and client payloads.
 - `server/messaging/service.ts` and the helper modules still work as compatibility facades.
-- No future slice may start `Fase 12.2` without a new Guardiao gate.
+- `server/modules/ai/concierge/` stays the first functional boundary and remains pure, testable and compatibility-safe.
+- No future slice may start `Fase 12.3` without a new Guardiao gate.
