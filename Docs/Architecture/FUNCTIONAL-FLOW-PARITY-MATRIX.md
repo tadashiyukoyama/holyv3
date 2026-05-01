@@ -12,6 +12,19 @@ Phase 8 is blocked until this matrix and the Phase 8 proposal are approved by th
 - `risco`
 - `futuro`
 
+## Annex legend
+
+- `A` [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- `B` [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- `C` [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- `D` [STATE-MACHINES.md](STATE-MACHINES.md)
+- `E` [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- `F` [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- `G` [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- `H` [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- `I` [CLASSIFICATION.md](CLASSIFICATION.md)
+- `J` [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
+
 ## Matrix
 
 | # | Fluxo | Capacidade / anexos | Modulos envolvidos | Rotas/API envolvidas | Tabelas / campos envolvidos | UI / telas envolvidas | Testes existentes | Smoke necessario | Status atual | Fase responsavel | Risco de perda silenciosa | Criterio de aceite do Guardiao |
@@ -85,6 +98,7 @@ The master inventory final is completed by the following annexes:
 - [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
 - [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
 - [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- [CLASSIFICATION.md](CLASSIFICATION.md)
 - [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 These annexes do not start Phase 8. They only make the pre-gate executable and traceable.

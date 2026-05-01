@@ -6,7 +6,7 @@ Versao para revisao do Guardiao do Inventario
 
 Este plano usa como base:
 
-- Inventario Mestre + Anexos A-J como contrato de paridade funcional. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
+- Inventario Mestre + Anexos A-J como contrato de paridade funcional, com legenda canonica file-based em `Docs/Architecture/MODULES.md` e `Docs/Architecture/README.md`. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
 - Patch 1 do Inventario, que confirma que nao ha grande funcao perdida, apenas lacunas documentais pequenas.
 - Snapshot real V2 `06ad7b3`, que mostra que o projeto ja tem estrutura modular parcial, mas ainda contem arquivos gigantes.
 
@@ -179,7 +179,7 @@ Todo PR precisa ter:
 - matriz da fase com objetivo, mudanca, teste, validacao, docs, memoria, criterio de conclusao, relatorio de paridade do inventario e ponto de veto do Guardiao
 - todo PR deve ter Relatorio de Paridade do Inventario
 - refatoracao nao pode mudar comportamento funcional sem aprovacao
-- cada modulo deve linkar explicitamente com os Anexos A-J
+- cada modulo deve linkar explicitamente com os Anexos A-J conforme a legenda canonica file-based
 - o Guardiao tem veto antes do merge de qualquer PR que toque funcao inventariada
 
 Comandos obrigatorios quando houver codigo:
@@ -293,7 +293,7 @@ Para cada um:
 
 `PARITY-MATRIX.md`
 
-Ligar inventario e Anexos A-J a modulos:
+Ligar inventario e Anexos A-J a modulos, seguindo a legenda canonica file-based:
 
 - Mesas -> `tables`
 - Reservas -> `reservations`
@@ -306,7 +306,7 @@ Ligar inventario e Anexos A-J a modulos:
 - Suporte -> `support-agent`
 - Site publico -> `public-site-api` + `content`
 
-Cada modulo deve citar explicitamente quais Anexos A-J o sustentam e qual capacidade do inventario ele preserva.
+Cada modulo deve citar explicitamente quais Anexos A-J o sustentam, segundo a legenda canonica file-based, e qual capacidade do inventario ele preserva.
 
 #### Criterio de aceite
 
@@ -1534,6 +1534,8 @@ O inventario mestre final agora fecha com os anexos rastreaveis abaixo:
 - `Docs/Architecture/FLOW-ACCEPTANCE-CRITERIA.md`
 - `Docs/Architecture/FILE-TEST-TRACEABILITY.md`
 - `Docs/Architecture/PUBLIC-SITE-INVENTORY.md`
+- `Docs/Architecture/CLASSIFICATION.md`
+- `Docs/Architecture/CLASSIFICATION.md`
 - `Docs/Architecture/PRODUCTION-RISK-REGISTER.md`
 
 Esses anexos fecham o pre-gate documental e nao iniciam a Fase 8.
@@ -2153,7 +2155,7 @@ Registrar a decisao de arquitetura monolito modular incremental e a lista de mod
 Docs de arquitetura claros, com paridade e limites suficientes para aprovar os proximos PRs.
 
 #### Relatorio de Paridade do Inventario
-Mapear inventario -> modulo e Anexos A-J para mesas, reservas, fila, atendimento, WhatsApp, Instagram, Telegram, IA, suporte e site publico.
+Mapear inventario -> modulo e Anexos A-J, com a legenda canonica file-based, para mesas, reservas, fila, atendimento, WhatsApp, Instagram, Telegram, IA, suporte e site publico.
 
 #### Ponto de veto do Guardiao
 Bloqueia se algum modulo proposto apagar funcao existente, trocar stack sem prova tecnica ou introduzir microservicos sem aprovacao.

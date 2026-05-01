@@ -356,8 +356,9 @@
 - [x] `Docs/Architecture/FLOW-ACCEPTANCE-CRITERIA.md` criado
 - [x] `Docs/Architecture/FILE-TEST-TRACEABILITY.md` criado
 - [x] `Docs/Architecture/PUBLIC-SITE-INVENTORY.md` criado
+- [x] `Docs/Architecture/CLASSIFICATION.md` criado
 - [x] `Docs/Architecture/PRODUCTION-RISK-REGISTER.md` criado
-- [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` linkado aos anexos
+- [x] `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md` linkado aos anexos e com legenda canônica file-based
 - [x] Fase 8 continua bloqueada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)

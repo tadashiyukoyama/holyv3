@@ -26,6 +26,7 @@ the inventory parity map, and the execution rules that future PRs must follow.
 
 ## Master inventory annexes
 
+- The canonical A-J annex legend is file-based and defined in [MODULES.md](MODULES.md); `I` maps to [CLASSIFICATION.md](CLASSIFICATION.md).
 - [FUNCTIONAL-FLOW-PARITY-MATRIX.md](FUNCTIONAL-FLOW-PARITY-MATRIX.md)
 - [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
 - [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
@@ -35,6 +36,7 @@ the inventory parity map, and the execution rules that future PRs must follow.
 - [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
 - [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
 - [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- [CLASSIFICATION.md](CLASSIFICATION.md)
 - [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 ## Phase 1 exit criteria

@@ -66,16 +66,16 @@
 
 ## Annex legend
 
-- `A` routes/API
-- `B` data schemas and migrations
-- `C` state and lifecycle
-- `D` policies and routing decisions
-- `E` realtime and events
-- `F` UI and page shells
-- `G` persistence and repository behavior
-- `H` public site and content
-- `I` tooling and validation
-- `J` external integrations and side effects
+- `A` [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- `B` [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- `C` [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- `D` [STATE-MACHINES.md](STATE-MACHINES.md)
+- `E` [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- `F` [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- `G` [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- `H` [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- `I` [CLASSIFICATION.md](CLASSIFICATION.md)
+- `J` [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 | Inventory area | Module target | Main files | Annexes | Parity note |
 | --- | --- | --- | --- | --- |

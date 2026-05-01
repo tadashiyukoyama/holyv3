@@ -5,16 +5,16 @@ Each module below is a domain boundary, not a repo folder to fill randomly.
 
 ## Annex legend
 
-- `A` routes/API
-- `B` RBAC
-- `C` tables and fields
-- `D` state machines
-- `E` alerts and automations
-- `F` acceptance criteria by flow
-- `G` traceability by file/test
-- `H` public site inventory
-- `I` maintain/refactor/remove classification
-- `J` production risks, LGPD, secrets and deploy
+- `A` [API-ROUTE-MATRIX.md](API-ROUTE-MATRIX.md)
+- `B` [RBAC-ACTION-MATRIX.md](RBAC-ACTION-MATRIX.md)
+- `C` [DATA-FIELD-INVENTORY.md](DATA-FIELD-INVENTORY.md)
+- `D` [STATE-MACHINES.md](STATE-MACHINES.md)
+- `E` [ALERTS-CATALOG.md](ALERTS-CATALOG.md)
+- `F` [FLOW-ACCEPTANCE-CRITERIA.md](FLOW-ACCEPTANCE-CRITERIA.md)
+- `G` [FILE-TEST-TRACEABILITY.md](FILE-TEST-TRACEABILITY.md)
+- `H` [PUBLIC-SITE-INVENTORY.md](PUBLIC-SITE-INVENTORY.md)
+- `I` [CLASSIFICATION.md](CLASSIFICATION.md)
+- `J` [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
 ## Final module list
 
