@@ -656,7 +656,7 @@
 - [x] Historico e auditoria mantidos como obrigatorios
 - [x] Nenhum codigo funcional foi alterado
 - [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 13.2 iniciada em `refactor/support-tools-history-scan-boundary`
+- [x] Fase 13.2 concluida em `refactor/support-tools-history-scan-boundary`
 
 ## Fase 13.2 - Support tools/history/scan boundary
 
@@ -670,19 +670,27 @@
 - [x] `server/modules/support/tools.test.ts` criado
 - [x] `server/modules/support/history.test.ts` criado
 - [x] `server/modules/support/scan.test.ts` criado
+- [x] `server/modules/support/chat.ts` criado
+- [x] `server/modules/support/audit.ts` criado
+- [x] `server/modules/support/chat.test.ts` criado
+- [x] `server/modules/support/audit.test.ts` criado
 - [x] `server/routes/support.ts` continua compativel
 - [x] `GET /api/support/tools` preservado
 - [x] `GET /api/support/history` preservado
 - [x] `POST /api/support/scan` preservado
-- [x] `db_scan` continua leitura
-- [x] `run_checklist` continua seguro
-- [x] `fix_inconsistencies` continua approval mandatory e nao entrou nesta fatia
-- [x] `support_audit` e `support_messages` continuam obrigatorios
-- [x] redaction continua funcionando
-- [x] nenhum write novo foi criado
-- [x] nenhum segredo, token ou credencial foi exposto
-- [x] sem frontend, schema, migration, deploy ou VPS
-- [x] Fase 13.3 nao iniciada
+- [x] `POST /api/support/chat` preservado
+  - [x] `db_scan` continua leitura
+  - [x] `run_checklist` continua seguro
+  - [x] `fix_inconsistencies` continua approval mandatory e nao entrou nesta fatia
+  - [x] `support_messages` continua preservado
+  - [x] `support_audit` e `support_messages` continuam obrigatorios
+  - [x] fallback offline continua preservado
+  - [x] redaction continua funcionando
+  - [x] nenhum write novo foi criado
+  - [x] nenhum segredo, token ou credencial foi exposto
+  - [x] sem frontend, schema, migration, deploy ou VPS
+- [x] Fase 13.3 concluida em `refactor/support-chat-audit-boundary`
+- [x] Fase 13.4 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
