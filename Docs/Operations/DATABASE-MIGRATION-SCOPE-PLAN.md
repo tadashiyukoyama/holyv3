@@ -75,6 +75,15 @@ The intended delta, not yet implemented, is:
 - If the helper returns `blocked`, the migration slice stays blocked until the data hygiene issue is handled under separate approval
 - This audit does not touch a real database and does not correct data
 
+## Read-only audit runner
+
+- Before any real migration is written, prepare the runner in `server/modules/database-integrity/orphanAnchorAuditRunner.ts`
+- The runner must collect only `table_groups.id`, `table_groups.anchorTableId` and `tables.id`
+- The runner must remain isolated from public routes and startup hooks
+- The runner delegates to the pure helper and must not add write paths, backfill logic or schema changes
+- `ok` from the runner does not authorize migration automatically
+- `blocked` from the runner keeps the migration slice blocked until separate approval resolves the data hygiene issue
+
 ## Validation gates for a future migration slice
 
 ### Pre-migration
@@ -102,4 +111,4 @@ The intended delta, not yet implemented, is:
 
 ## Phase gate
 
-Phase 14.4 is the read-only audit gate. The next real migration slice remains blocked until the audit evidence is reviewed and the Guardiao explicitly approves it.
+Phase 14.5 is the read-only audit runner gate. The next real migration slice remains blocked until the audit evidence is reviewed and the Guardiao explicitly approves it.

@@ -2852,6 +2852,44 @@ Provar que a auditoria nao escreve, nao corrige dados e nao toca banco real; lis
 
 Bloqueia se a auditoria deixar de ser read-only, se qualquer write ou conexao real for introduzida, se os testes nao cobrirem os casos fake e edge case, se a documentacao sugerir que a migracao real foi liberada, ou se a Fase 14.5 for iniciada sem novo gate.
 
+### Fase 14.5 - Database read-only audit runner / operational gate
+
+#### Branch
+
+`hardening/database-readonly-audit-runner`
+
+#### Objetivo
+
+Criar um caminho operacional seguro para uma futura execucao read-only da auditoria de `table_groups.anchorTableId`, sem executar contra banco real agora, sem migration, sem schema change e sem correcao de dados.
+
+#### O que muda
+
+Adiciona o runner puro `server/modules/database-integrity/orphanAnchorAuditRunner.ts` e seu teste, junto com o runbook operacional `Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md`. O runner coleta somente `table_groups.id`, `table_groups.anchorTableId` e `tables.id`, delega para o helper puro e retorna `ok` ou `blocked` sem criar rota, write, backfill ou startup hook.
+
+#### Como testar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `npm.cmd exec vitest run server/modules/database-integrity/orphanAnchorAudit.test.ts server/modules/database-integrity/orphanAnchorAuditRunner.test.ts server/db/migrate.test.ts server/db/migrationJournal.test.ts`, `git diff --check`, `git diff --cached --check`, a validacao de `Memory/memory.json` e `gh pr checks <PR> --watch`.
+
+#### Como validar
+
+Confirmar que o runner e read-only, que ele coleta apenas os campos minimos, que ele chama o helper puro, que nenhum write foi executado, que nao existe rota publica nova, que nenhum banco real foi tocado, que `ok` nao autoriza migracao automaticamente e que `blocked` continua impedindo a migracao ate um novo gate separado do Guardiao.
+
+#### Docs a atualizar
+
+`Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar o runner read-only, o runbook operacional, o fato de que ele nao roda sozinho e o fato de que `ok` nao autoriza migracao automaticamente.
+
+#### Relatorio de Paridade do Inventario
+
+Provar que o runner nao escreve, nao corrige dados, nao toca banco real e nao cria rota publica; listar os campos minimos coletados; mostrar que o runner chama o helper puro; registrar que `blocked` continua bloqueando migracao e que `ok` nao substitui um gate separado do Guardiao.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se o runner deixar de ser read-only, se qualquer write ou conexao real for introduzida, se a documentacao sugerir que `ok` libera migracao automaticamente, se os testes nao cobrirem os casos de coleta minima e de retorno ok/blocked, ou se a Fase 14.6 for iniciada sem novo gate.
+
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
 #### Branch
