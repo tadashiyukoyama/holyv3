@@ -174,6 +174,77 @@ describe("contacts service", () => {
     });
   });
 
+  it("reuses the same contact and customer when the external identity changes but the phone stays canonical", async () => {
+    const contact = {
+      id: "contact-reused-again",
+      customerId: "customer-existing-again",
+      displayName: "Visitante do site",
+      phone: "5511987654321",
+      email: null,
+      notes: null,
+      profile: null,
+      sourceChannel: "site_chat",
+    };
+
+    findContactIdentityMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    findContactByPhoneMock.mockResolvedValueOnce(null).mockResolvedValueOnce(contact);
+    findCustomerByPhoneMock.mockResolvedValueOnce(null);
+    findContactByCustomerIdMock.mockResolvedValueOnce(null).mockResolvedValueOnce(contact);
+    createCustomerMock.mockResolvedValueOnce("customer-existing-again");
+    createContactMock.mockResolvedValueOnce("contact-reused-again");
+    findContactByIdMock.mockResolvedValueOnce(contact);
+    updateContactMock.mockResolvedValue(undefined);
+    updateCustomerMock.mockResolvedValue(undefined);
+    upsertContactIdentityMock.mockResolvedValue(undefined);
+
+    const first = await ensureCustomerAndContact({
+      channelCode: "site_chat",
+      externalId: "site-1",
+      displayName: "Visitante do site",
+      phone: "11 98765-4321",
+      email: null,
+      message: "oi",
+      metadata: null,
+    });
+
+    const second = await ensureCustomerAndContact({
+      channelCode: "site_chat",
+      externalId: "site-2",
+      displayName: "Visitante do site",
+      phone: "+55 (11) 98765-4321",
+      email: null,
+      message: "oi de novo",
+      metadata: null,
+    });
+
+    expect(first).toBe(contact);
+    expect(second).toBe(contact);
+    expect(createCustomerMock).toHaveBeenCalledTimes(1);
+    expect(createContactMock).toHaveBeenCalledTimes(1);
+    expect(updateContactMock).toHaveBeenCalled();
+    expect(upsertContactIdentityMock).toHaveBeenCalledTimes(2);
+    expect(upsertContactIdentityMock).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        contactId: "contact-reused-again",
+        channelCode: "site_chat",
+        externalId: "site-1",
+        externalPhone: "5511987654321",
+        metadata: null,
+      })
+    );
+    expect(upsertContactIdentityMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        contactId: "contact-reused-again",
+        channelCode: "site_chat",
+        externalId: "site-2",
+        externalPhone: "5511987654321",
+        metadata: null,
+      })
+    );
+  });
+
   it("creates a contact, customer and identity when the inbound identity is new", async () => {
     const contact = {
       id: "contact-new",

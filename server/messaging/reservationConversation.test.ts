@@ -198,6 +198,131 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationId).toBe("res-1");
   });
 
+  it("prefers the explicit payload phone over digits parsed from the message", async () => {
+    const setMock = vi.fn(() => ({
+      where: vi.fn().mockResolvedValue(undefined),
+    }));
+    dbMock.update.mockReturnValue({
+      set: setMock,
+    });
+
+    createReservationRecordMock.mockResolvedValue({
+      reservation: {
+        id: "res-3",
+        code: "R-FIX",
+        partySize: 2,
+      },
+      tableAssigned: null,
+      status: "pending",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "site_chat",
+        externalId: "site-phone-fix",
+        displayName: "Cliente",
+        phone: "11 98765-4321",
+        email: null,
+        message: "Confirmado",
+        intent: "reservation",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-1",
+        displayName: "Cliente",
+        phone: null,
+        customerId: null,
+      },
+      conversationId: "conv-phone-fix",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify({
+            flowId: "draft-phone-fix",
+            active: true,
+            pausedAt: null,
+            step: "completed",
+            stepAttempts: { name: 0, house: 0, phone: 0, partySize: 0 },
+            houseKey: "scs",
+            roomId: null,
+            name: "Cliente",
+            phone: null,
+            email: null,
+            date: "2026-05-02",
+            time: "19:30:00",
+            partySize: 2,
+            waitlistOfferPending: false,
+            waitlistEntryId: null,
+            waitlistRequestedAt: null,
+            waitlistRequestedDate: null,
+            waitlistRequestedTime: null,
+            waitlistAvailableSeats: null,
+            rescheduleOfferPending: false,
+            rescheduleMode: null,
+            rescheduleAskedAt: null,
+            confirmationPending: true,
+            confirmationAskedAt: "2026-05-02T21:41:00.000Z",
+            reservationId: null,
+            startedAt: "2026-05-02T21:40:00.000Z",
+            updatedAt: "2026-05-02T21:41:00.000Z",
+          }),
+        },
+      ],
+      analysis: {
+        analysisSource: "deterministic",
+        intent: "reservation",
+        confidence: 0.9,
+        house: { key: "scs", confidence: 1, evidence: [] },
+        action: "reservation_continue",
+        shouldClarify: false,
+        clarificationType: "none",
+        clarificationQuestion: null,
+        reservation: {
+          step: "completed",
+          houseKey: "scs",
+          name: "Cliente",
+          phone: "5520260502214",
+          email: null,
+          date: "2026-05-02",
+          time: "19:30:00",
+          partySize: 2,
+          missing: [],
+        },
+        serviceSector: "general",
+        serviceUrgent: false,
+        missingFields: [],
+        responseSummary: "Resposta premium com proximo passo",
+        executionSummary: "Fluxo de reserva continuado",
+        customerCapture: {
+          needsName: false,
+          needsPhone: false,
+          needsCompany: false,
+          shouldConfirmPhone: false,
+        },
+        shouldHandoff: false,
+        confirmationRequired: true,
+        handoffReason: null,
+        draftReply: "Cliente, sua reserva esta quase pronta.",
+        notes: null,
+      },
+    });
+
+    expect(createReservationRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerPhone: "5511987654321",
+      }),
+      expect.any(Object)
+    );
+    expect(setMock.mock.calls.some(([patch]) => (patch as Record<string, unknown>)?.phone === "5511987654321")).toBe(true);
+    expect(setMock.mock.calls.some(([patch]) => (patch as Record<string, unknown>)?.phone === "5520260502214")).toBe(false);
+    expect(result?.reservationCreated).toBe(true);
+    expect(result?.reservationId).toBe("res-3");
+  });
+
   it("creates the reservation when the client answers ok to the confirmation prompt", async () => {
     createReservationRecordMock.mockResolvedValue({
       reservation: {

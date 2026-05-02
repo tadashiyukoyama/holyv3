@@ -246,6 +246,12 @@ export async function maybeHandleReservationConversation(params: {
 
   const draft: ReservationDraftState = savedDraft ? buildActiveReservationDraft(savedDraft, nowIso) : buildFreshReservationDraft(nowIso);
   const explicitHouseKey = normalizeHouseKeyFromMetadata(input.metadata ?? null) ?? conversationHouseKey;
+  const explicitPhone = normalizePhone(input.phone);
+  if (explicitPhone) {
+    // The chat payload phone is the authoritative customer identity.
+    // Message text may contain unrelated digit sequences (for example, smoke prefixes).
+    draft.phone = explicitPhone;
+  }
   applyReservationAnalysisToDraft(draft, analysis, explicitHouseKey, input.message);
 
   const parsedName = !draft.name ? parseReservationName(input.message) : null;
