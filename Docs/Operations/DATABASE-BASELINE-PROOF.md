@@ -28,6 +28,10 @@ No schema was changed, no migration was created or run, and no real database was
 - `settings.value` and `messaging_channels.config` remain sensitive surfaces that require redaction.
 - No schema change, no migration file, no migration run, no seed run and no real DB access occurred in this slice.
 
+## Program smoke coordination
+
+The companion matrix lives in [PROGRAM-REGRESSION-SMOKE-MATRIX.md](PROGRAM-REGRESSION-SMOKE-MATRIX.md). It classifies the current surfaces as `automated-covered`, `manual-smoke-needed`, `post-deploy-needed` or `blocked` so the project can answer "already runs?", "changed behavior?" and "can approve?" without pretending that CI alone proves production behavior. The matrix covers login, settings, mesas, reservas, fila/waitlist, assign, WhatsApp, Instagram, Telegram/webhooks, IA publica, outbox, suporte interno, banco/integridade, site publico, app interno and deploy/VPS.
+
 ## Future migration requirements
 
 Before any future migration slice, the project must prove:

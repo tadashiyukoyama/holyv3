@@ -761,8 +761,10 @@
 ## Fase 14.2 - Database baseline proof / integrity verification
 
 - [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md` criado
+- [x] `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md` criado
 - [x] `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md` cruzado com `server/db/schema.ts`, `server/db/migrate.ts`, `drizzle/*.sql`, `drizzle/meta/_journal.json` e `Docs/Architecture/DATA-FIELD-INVENTORY.md`
 - [x] Baseline de schema, migrations, journal e campos protegidos provado documentalmente
+- [x] Matriz formal de smoke/regressao do programa criada com classificacao `automated-covered`, `manual-smoke-needed`, `post-deploy-needed` e `blocked`
 - [x] Relacoes FK-backed e application-governed separadas no relatorio de prova
 - [x] `table_groups.anchorTableId` manteve-se como lacuna nao corrigida
 - [x] `settings.value` e `messaging_channels.config` permaneceram como superficies sensiveis
