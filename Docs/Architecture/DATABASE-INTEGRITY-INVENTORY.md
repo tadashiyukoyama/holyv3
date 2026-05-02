@@ -85,6 +85,13 @@ No schema was changed, no migration was created or run, and no real database was
   review
 - fake seed coverage is only a baseline reference here; no real seed is created or run in this slice
 
+## Phase 14.4 read-only audit gate
+
+- `server/modules/database-integrity/orphanAnchorAudit.ts` provides the pure orphan-anchor audit helper for `table_groups.anchorTableId`
+- the helper is read-only, testable with fake rows and returns `ok` when there are no orphans and `blocked` when at least one orphan is found
+- the helper does not touch a real database and does not correct data
+- any future real migration slice must be blocked until the read-only audit proves the current anchors or the data hygiene issue is resolved under separate approval
+
 ## Proof required before Phase 14.2
 
 - The inventory must match `server/db/schema.ts`, `drizzle/` and `drizzle/meta/_journal.json`
@@ -102,7 +109,7 @@ No schema was changed, no migration was created or run, and no real database was
 
 ## Guardrail
 
-Phase 14.4 stays blocked until the migration scope plan is reviewed and a real migration slice is explicitly authorized.
+The next real migration slice stays blocked until the read-only audit evidence is reviewed and a real migration slice is explicitly authorized.
 
 ## Phase 14.2 proof alignment
 

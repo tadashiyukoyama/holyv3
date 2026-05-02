@@ -2812,7 +2812,45 @@ Documentar a primeira migration candidata, o delta de schema sem implementacao, 
 
 #### Ponto de veto do Guardiao
 
-Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a migration scope plan nao documentar rollback/backfill e validacoes, ou se a Fase 14.4 for iniciada sem autorizacao.
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a migration scope plan nao documentar rollback/backfill e validacoes, ou se uma migracao real for criada sem a prova read-only do orphan-anchor audit.
+
+### Fase 14.4 - Pre-migration read-only audit / orphan-anchor proof
+
+#### Branch
+
+`hardening/database-orphan-anchor-audit`
+
+#### Objetivo
+
+Criar uma auditoria read-only e testavel para provar se `table_groups.anchorTableId` possui anchors orfaos contra `tables.id`, sem criar migration, sem alterar schema, sem tocar banco real e sem corrigir dados.
+
+#### O que muda
+
+Adiciona o helper puro `server/modules/database-integrity/orphanAnchorAudit.ts`, o `index.ts`, o README de boundary e seus testes, mantendo o fluxo todo read-only. O helper recebe rows fake ou controladas, retorna `ok` quando nao ha orfaos e `blocked` quando ha orfaos, e expõe apenas contagens seguras e a lista segura de anchors orfaos.
+
+#### Como testar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `npm.cmd exec vitest run server/modules/database-integrity/orphanAnchorAudit.test.ts server/db/migrate.test.ts server/db/migrationJournal.test.ts`, `git diff --check`, `git diff --cached --check`, a validacao de `Memory/memory.json` e `gh pr checks <PR> --watch`.
+
+#### Como validar
+
+Confirmar que a auditoria e read-only, que funciona com dados fake, que nenhum banco real foi tocado, que nenhum write foi criado, que `ok` aparece quando nao ha orfaos, que `blocked` aparece quando ha orfaos e que a migracao real continua bloqueada ate a auditoria ser aceita e a autorizacao seguinte ser concedida pelo Guardiao.
+
+#### Docs a atualizar
+
+`Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar a auditoria read-only, a prova de anchors orfaos, a classificacao ok/blocked, o destino `server/modules/database-integrity/` e o fato de que a migracao real continua bloqueada ate novo gate do Guardiao.
+
+#### Relatorio de Paridade do Inventario
+
+Provar que a auditoria nao escreve, nao corrige dados e nao toca banco real; listar os totais de grupos, anchors validos e anchors orfaos; mostrar a lista segura de anchors orfaos; registrar os casos de nenhum grupo, todos anchors validos, anchors orfaos e duplicidades de edge case; e deixar claro que a prova e read-only e nao substitui a migracao aprovada.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a auditoria deixar de ser read-only, se qualquer write ou conexao real for introduzida, se os testes nao cobrirem os casos fake e edge case, se a documentacao sugerir que a migracao real foi liberada, ou se a Fase 14.5 for iniciada sem novo gate.
 
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 

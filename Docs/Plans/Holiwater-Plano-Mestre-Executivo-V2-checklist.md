@@ -773,7 +773,7 @@
 - [x] Nenhum banco real foi tocado e nenhum dado real foi acessado ou exposto
 - [x] Nenhum seed real foi criado
 - [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 14.3 registrada como docs-only migration design gate, com Fase 14.4 permanecendo bloqueada ate aprovacao do Guardiao
+- [x] Fase 14.3 registrada como docs-only migration design gate, com Fase 14.4 aberta como auditoria read-only / orphan-anchor proof
 
 ## Fase 14.3 - Database migration scope / rollback-backfill plan
 
@@ -786,7 +786,21 @@
 - [x] Nenhuma migration foi criada ou executada
 - [x] Nenhum banco real foi tocado e nenhum seed real foi criado
 - [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 14.4 permanece bloqueada ate aprovacao do Guardiao
+- [x] Fase 14.4 aberta como auditoria read-only / orphan-anchor proof em `hardening/database-orphan-anchor-audit`
+
+## Fase 14.4 - Pre-migration read-only audit / orphan-anchor proof
+
+- [x] `server/modules/database-integrity/README.md` criado
+- [x] `server/modules/database-integrity/index.ts` criado
+- [x] `server/modules/database-integrity/orphanAnchorAudit.ts` criado
+- [x] `server/modules/database-integrity/orphanAnchorAudit.test.ts` criado
+- [x] Auditoria read-only de `table_groups.anchorTableId` criada e testada com dados fake
+- [x] Status `ok` e `blocked` documentados
+- [x] Nenhum schema foi alterado
+- [x] Nenhuma migration foi criada ou executada
+- [x] Nenhum banco real foi tocado e nenhum dado real foi corrigido
+- [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 14.5 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
