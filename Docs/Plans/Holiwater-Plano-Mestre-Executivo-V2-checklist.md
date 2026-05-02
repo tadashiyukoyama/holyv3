@@ -712,7 +712,37 @@
 - [x] Nenhum codigo funcional fora da boundary foi alterado
 - [x] Sem frontend, schema, migration, deploy ou VPS
 - [x] `Docs/Architecture/SUPPORT-AGENT-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 13.5 nao iniciada
+- [x] Fase 13.5 concluida em `codex/support-final-parity-closure`
+
+## Fase 13.5 - Support final parity closure
+
+- [x] Fase 13 formalmente fechada
+- [x] 13.1, 13.2, 13.3, 13.4 e 13.5 registradas como concluidas
+- [x] `server/modules/support/` cobre tools, history, scan, chat, audit, approvals e fixes
+- [x] `server/routes/support.ts` segue como fachada compatível
+- [x] `GET /api/support/tools` preservado
+- [x] `GET /api/support/history` preservado
+- [x] `POST /api/support/scan` preservado
+- [x] `POST /api/support/chat` preservado
+- [x] `POST /api/support/tool` preservado
+- [x] `db_scan` continua read-only
+- [x] `run_checklist` continua safe
+- [x] `fix_inconsistencies` continua approval mandatory
+- [x] `fix_inconsistencies` sem confirmacao continua retornando `409 approval_required`
+- [x] `fix_inconsistencies` continua limitado ao sync de channels existente
+- [x] `support_audit` e `support_messages` continuam obrigatorios
+- [x] Auditoria, historico e redaction preservadas
+- [x] Nenhum segredo, token ou credencial foi exposto
+- [x] Nenhum write novo fora do fluxo existente foi criado
+- [x] Sem frontend, schema, migration, deploy ou VPS
+- [x] Nenhuma proxima fase foi iniciada
+- [x] `npm.cmd run check` passou
+- [x] `npm.cmd test` passou
+- [x] `npm.cmd run build` passou
+- [x] `git diff --check` passou
+- [x] `git diff --cached --check` passou
+- [x] `Memory/memory.json` validado
+- [x] `gh pr checks <PR> --watch` passou
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
