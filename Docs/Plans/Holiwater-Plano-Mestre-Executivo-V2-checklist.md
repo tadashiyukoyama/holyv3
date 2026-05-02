@@ -802,6 +802,20 @@
 - [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 14.5 nao iniciada
 
+## Fase 14.5 - Database read-only audit runner / operational gate
+
+- [x] `server/modules/database-integrity/orphanAnchorAuditRunner.ts` criado
+- [x] `server/modules/database-integrity/orphanAnchorAuditRunner.test.ts` criado
+- [x] `Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md` criado
+- [x] Runner read-only coleta somente `table_groups.id`, `table_groups.anchorTableId` e `tables.id`
+- [x] Runner chama o helper puro e retorna `ok` ou `blocked`
+- [x] Runner nao executa write, nao cria rota e nao roda automaticamente
+- [x] Nenhum schema foi alterado
+- [x] Nenhuma migration foi criada ou executada
+- [x] Nenhum banco real foi tocado e nenhum dado real foi corrigido
+- [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 14.6 nao iniciada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

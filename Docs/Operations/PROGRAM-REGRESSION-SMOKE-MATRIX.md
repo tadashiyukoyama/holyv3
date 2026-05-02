@@ -6,7 +6,7 @@ Docs-only / evidence verification. This matrix classifies the current program su
 
 CI, build and unit tests are necessary but they do not prove production behavior by themselves. This matrix keeps deploy/manual smoke separate and does not execute any deployment, migration or real database access.
 
-Phase 14.3 documents the migration scope plan for the first database candidate in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md), and Phase 14.4 adds the read-only orphan-anchor audit helper in `server/modules/database-integrity/`; neither one changes any runtime smoke classification or opens deploy work in this slice.
+Phase 14.3 documents the migration scope plan for the first database candidate in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md), Phase 14.4 adds the read-only orphan-anchor audit helper in `server/modules/database-integrity/`, and Phase 14.5 adds the read-only audit runner in the same module; none of them changes any runtime smoke classification or opens deploy work in this slice.
 
 ## Decision legend
 

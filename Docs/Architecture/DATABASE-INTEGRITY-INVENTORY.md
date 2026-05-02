@@ -92,6 +92,13 @@ No schema was changed, no migration was created or run, and no real database was
 - the helper does not touch a real database and does not correct data
 - any future real migration slice must be blocked until the read-only audit proves the current anchors or the data hygiene issue is resolved under separate approval
 
+## Phase 14.5 read-only audit runner gate
+
+- `server/modules/database-integrity/orphanAnchorAuditRunner.ts` collects only `table_groups.id`, `table_groups.anchorTableId` and `tables.id`
+- the runner is isolated from public routes and startup hooks and delegates to the pure helper
+- the runner is preparation only; `ok` does not authorize migration automatically and `blocked` keeps the migration slice blocked
+- any future real migration slice must still wait for the read-only runner evidence and separate Guardiao approval
+
 ## Proof required before Phase 14.2
 
 - The inventory must match `server/db/schema.ts`, `drizzle/` and `drizzle/meta/_journal.json`

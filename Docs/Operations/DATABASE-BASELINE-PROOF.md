@@ -28,6 +28,7 @@ No schema was changed, no migration was created or run, and no real database was
 - `settings.value` and `messaging_channels.config` remain sensitive surfaces that require redaction.
 - No schema change, no migration file, no migration run, no seed run and no real DB access occurred in this slice.
 - The read-only orphan-anchor audit helper in `server/modules/database-integrity/orphanAnchorAudit.ts` is the next proof gate before any real migration; it is pure, testable with fake rows and still does not touch a real database in this slice.
+- Phase 14.5 adds the operational runner in `server/modules/database-integrity/orphanAnchorAuditRunner.ts`, which only prepares the minimal read-only source for the helper and still does not authorize migration automatically.
 
 ## Program smoke coordination
 
@@ -60,6 +61,13 @@ Phase 14.3 is documented in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATIO
 - The helper is pure and testable with fake rows; it does not correct data.
 - Any future real migration slice must stay blocked until the audit evidence is reviewed and the Guardiao explicitly authorizes the next migration step.
 
+## Phase 14.5 read-only audit runner gate
+
+- `server/modules/database-integrity/orphanAnchorAuditRunner.ts` is an isolated operational helper that collects only `table_groups.id`, `table_groups.anchorTableId` and `tables.id` from an approved read-only source.
+- It delegates to the pure orphan-anchor helper and does not add a public route, startup hook or write path.
+- The runner is preparation only: `ok` does not authorize migration automatically and `blocked` keeps the migration slice blocked.
+- Any future real migration slice must still wait for separate approval after the read-only runner evidence is reviewed.
+
 ## Guardrail
 
-CI, build and automated tests are not the same as production validation. Deploy remains manual/gated and is not executed in this slice. The read-only orphan-anchor audit is an evidence gate, not a migration, and it does not touch a real database.
+CI, build and automated tests are not the same as production validation. Deploy remains manual/gated and is not executed in this slice. The read-only orphan-anchor audit and its runner are evidence gates, not migrations, and they do not touch a real database.
