@@ -32,3 +32,14 @@ export type SupportScanResult = {
   counts: SupportScanCounts;
   alerts: SupportScanAlert[];
 };
+
+export type SupportChatInput = {
+  sessionId: string;
+  message: string;
+};
+
+export type SupportChatResult = {
+  reply: string;
+  mode: "openai" | "offline";
+  fallbackReason?: string;
+};

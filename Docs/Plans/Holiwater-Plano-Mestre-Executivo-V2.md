@@ -2635,7 +2635,33 @@ Criar a primeira boundary funcional de suporte em `server/modules/support/`, ext
 - `run_checklist` continua seguro
 - redaction continua funcionando
 - audit/historico continuam obrigatorios
-- Fase 13.3 nao iniciada
+### Fase 13.3 - Support chat/audit boundary
+
+#### Status
+
+boundary created
+
+#### Branch
+
+`refactor/support-chat-audit-boundary`
+
+#### Objetivo
+
+Extrair chat de suporte, redaction e audit logging para `server/modules/support/` sem alterar comportamento, fallback offline ou contratos.
+
+#### O que muda
+
+Move o fluxo de chat de suporte, a persistencia em `support_messages` e a auditoria em `support_audit` para a nova boundary, mantendo `server/routes/support.ts` como fachada compativel.
+
+#### Criterio de aceite
+
+- `POST /api/support/chat` preservado
+- `support_messages` preservado
+- `support_audit` preservado
+- fallback offline preservado
+- redaction preservada
+- `fix_inconsistencies` nao entrou nesta fatia
+- Fase 13.4 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 
@@ -3875,7 +3901,33 @@ Criar a primeira boundary funcional de suporte em `server/modules/support/`, ext
 - `run_checklist` continua seguro
 - redaction continua funcionando
 - audit/historico continuam obrigatorios
-- Fase 13.3 nao iniciada
+### Fase 13.3 - Support chat/audit boundary
+
+#### Status
+
+boundary created
+
+#### Branch
+
+`refactor/support-chat-audit-boundary`
+
+#### Objetivo
+
+Extrair chat de suporte, redaction e audit logging para `server/modules/support/` sem alterar comportamento, fallback offline ou contratos.
+
+#### O que muda
+
+Move o fluxo de chat de suporte, a persistencia em `support_messages` e a auditoria em `support_audit` para a nova boundary, mantendo `server/routes/support.ts` como fachada compativel.
+
+#### Criterio de aceite
+
+- `POST /api/support/chat` preservado
+- `support_messages` preservado
+- `support_audit` preservado
+- fallback offline preservado
+- redaction preservada
+- `fix_inconsistencies` nao entrou nesta fatia
+- Fase 13.4 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 

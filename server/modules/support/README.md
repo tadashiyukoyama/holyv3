@@ -7,6 +7,8 @@ This module holds the first functional support boundary for Phase 13.2.
 - `tools.ts` exposes the governed support tool registry.
 - `history.ts` loads support history with redaction.
 - `scan.ts` performs the read-only support scan.
+- `chat.ts` keeps the governed support chat flow, fallback and redaction.
+- `audit.ts` records support audit rows with mandatory redaction.
 
 ## Compatibility
 
@@ -18,8 +20,7 @@ This module holds the first functional support boundary for Phase 13.2.
 
 ## What stays out
 
-- Support chat.
-- Deeper audit workflows.
-- Approval execution changes.
-- Any new write path.
+- `fix_inconsistencies` execution changes.
+- Deeper approval workflows.
+- Any new write path beyond the existing chat history and audit persistence.
 - Any schema or migration change.
