@@ -2656,12 +2656,44 @@ Move o fluxo de chat de suporte, a persistencia em `support_messages` e a audito
 #### Criterio de aceite
 
 - `POST /api/support/chat` preservado
-- `support_messages` preservado
-- `support_audit` preservado
-- fallback offline preservado
-- redaction preservada
-- `fix_inconsistencies` nao entrou nesta fatia
-- Fase 13.4 nao iniciada
+  - `support_messages` preservado
+  - `support_audit` preservado
+  - fallback offline preservado
+  - redaction preservada
+  - `fix_inconsistencies` nao entrou nesta fatia
+  - Fase 13.4 concluida em `refactor/support-approvals-fix-boundary`
+
+### Fase 13.4 - Support approvals / fix_inconsistencies boundary
+
+#### Status
+
+completed
+
+#### Branch
+
+`refactor/support-approvals-fix-boundary`
+
+#### Objetivo
+
+Extrair a governanca de approval e o fluxo existente de `fix_inconsistencies` para `server/modules/support/`, mantendo o contrato atual de `POST /api/support/tool`, a exigencia de aprovacao obrigatoria, a auditoria, a redaction e o reparo existente limitado ao sync de channels.
+
+#### O que muda
+
+Move a regra de approval e o reparo existente para a boundary de suporte, mantendo `server/routes/support.ts` como fachada compativel, `db_scan` read-only, `run_checklist` safe e `fix_inconsistencies` approval-mandatory sem ampliar o tipo de reparo.
+
+#### Criterio de aceite
+
+- `POST /api/support/tool` preservado
+- `db_scan` continua read-only
+- `run_checklist` continua safe
+- `fix_inconsistencies` continua approval mandatory
+- `fix_inconsistencies` sem confirmacao continua retornando `409 approval_required`
+- `fix_inconsistencies` com confirmacao continua executando somente o sync de channels existente
+- auditoria de bloqueio e execucao preservada
+- redaction preservada em args, result e decision
+- nenhum write novo foi criado
+- nenhum segredo, token ou credencial foi exposto
+- Fase 13.5 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 
@@ -3927,7 +3959,39 @@ Move o fluxo de chat de suporte, a persistencia em `support_messages` e a audito
 - fallback offline preservado
 - redaction preservada
 - `fix_inconsistencies` nao entrou nesta fatia
-- Fase 13.4 nao iniciada
+  - Fase 13.4 concluida em `refactor/support-approvals-fix-boundary`
+
+### Fase 13.4 - Support approvals / fix_inconsistencies boundary
+
+#### Status
+
+completed
+
+#### Branch
+
+`refactor/support-approvals-fix-boundary`
+
+#### Objetivo
+
+Extrair a governanca de approval e o fluxo existente de `fix_inconsistencies` para `server/modules/support/`, mantendo o contrato atual de `POST /api/support/tool`, a exigencia de aprovacao obrigatoria, a auditoria, a redaction e o reparo existente limitado ao sync de channels.
+
+#### O que muda
+
+Move a regra de approval e o reparo existente para a boundary de suporte, mantendo `server/routes/support.ts` como fachada compativel, `db_scan` read-only, `run_checklist` safe e `fix_inconsistencies` approval-mandatory sem ampliar o tipo de reparo.
+
+#### Criterio de aceite
+
+- `POST /api/support/tool` preservado
+- `db_scan` continua read-only
+- `run_checklist` continua safe
+- `fix_inconsistencies` continua approval mandatory
+- `fix_inconsistencies` sem confirmacao continua retornando `409 approval_required`
+- `fix_inconsistencies` com confirmacao continua executando somente o sync de channels existente
+- auditoria de bloqueio e execucao preservada
+- redaction preservada em args, result e decision
+- nenhum write novo foi criado
+- nenhum segredo, token ou credencial foi exposto
+- Fase 13.5 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 

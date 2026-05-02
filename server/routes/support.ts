@@ -2,50 +2,20 @@ import { Router } from "express";
 import { z } from "zod";
 import type { AuthedRequest } from "../auth/middleware";
 import { hasPermission, requirePermission } from "../auth/permissions";
-import { syncMessagingChannelsFromSettings } from "../messaging/service";
 import { getSupportToolGovernance } from "@shared/aiGovernance";
 import {
+  fixSupportInconsistencies,
   getSupportHistory,
   handleSupportChat,
   listSupportTools,
   recordSupportAudit,
+  runSupportChecklist,
   scanSupportState,
+  shouldBlockSupportToolExecution,
 } from "../modules/support";
 
 export const requireSupportRead = requirePermission("support:read");
 export const requireSupportExecute = requirePermission("support:execute");
-
-async function runChecklist(kind: "open" | "close") {
-  const scan = await scanSupportState();
-  const items =
-    kind === "open"
-      ? [
-          { id: "db", ok: true, message: "Banco acessível" },
-          { id: "tables", ok: scan.counts.tables > 0, message: "Mesas cadastradas" },
-          { id: "alerts", ok: scan.alerts.length === 0, message: "Sem alertas críticos" },
-        ]
-      : [
-          { id: "pending", ok: true, message: "Conferir reservas pendentes" },
-          { id: "backups", ok: true, message: "Backup agendado (infra principal)" },
-        ];
-
-  return { kind, items, scan };
-}
-
-async function fixInconsistencies() {
-  const repairedChannels = await syncMessagingChannelsFromSettings();
-  const scan = await scanSupportState();
-  return {
-    ok: true,
-    repairs: [
-      {
-        id: "channel_sync",
-        channels: repairedChannels.map(channel => ({ code: channel.code, enabled: channel.enabled })),
-      },
-    ],
-    scan,
-  };
-}
 
 export function supportRouter() {
   const r = Router();
@@ -79,7 +49,7 @@ export function supportRouter() {
     if (!tool) return res.status(400).json({ error: "invalid_tool" });
     if (!hasPermission(req.user, tool.permission)) return res.status(403).json({ error: "forbidden" });
 
-    if (tool.approvalRequired && body.data.confirm !== true) {
+    if (shouldBlockSupportToolExecution(tool, body.data.confirm)) {
       await recordSupportAudit(`support.tool.${body.data.id}.blocked`, {
         args: body.data.args ?? null,
         reason: "approval_required",
@@ -87,13 +57,20 @@ export function supportRouter() {
       return res.status(409).json({ error: "approval_required", tool });
     }
 
-    let result: any = null;
-    if (body.data.id === "db_scan") result = await scanSupportState();
-    if (body.data.id === "run_checklist") {
-      const kind = body.data.args?.kind === "close" ? "close" : "open";
-      result = await runChecklist(kind);
+    let result: unknown = null;
+    switch (body.data.id) {
+      case "db_scan":
+        result = await scanSupportState();
+        break;
+      case "run_checklist": {
+        const kind = body.data.args?.kind === "close" ? "close" : "open";
+        result = await runSupportChecklist(kind);
+        break;
+      }
+      case "fix_inconsistencies":
+        result = await fixSupportInconsistencies();
+        break;
     }
-    if (body.data.id === "fix_inconsistencies") result = await fixInconsistencies();
 
     await recordSupportAudit(`support.tool.${body.data.id}`, {
       args: body.data.args ?? null,
