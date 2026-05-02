@@ -2929,6 +2929,44 @@ Provar que o pacote nao executa a auditoria, nao abre rota publica, nao toca ban
 
 Bloqueia se a documentacao sugerir que `ok` autoriza migration automaticamente, se `blocked` nao mantiver a migration bloqueada, se a fatia deixar de ser docs-only, se houver qualquer execucao real da auditoria, ou se a Fase 14.7 for iniciada sem novo gate.
 
+### Fase 14.7 - Read-only audit window plan
+
+#### Branch
+
+`docs/phase-14-7-readonly-audit-window-plan`
+
+#### Objetivo
+
+Preparar documentalmente a janela de execucao futura da auditoria read-only de `table_groups.anchorTableId` contra `tables.id`, sem executar a auditoria real, sem conectar no banco, sem tocar VPS, sem migration e sem correcao de dados.
+
+#### O que muda
+
+Adiciona `Docs/Operations/DATABASE-READONLY-AUDIT-WINDOW-PLAN.md` como plano canonico da janela futura e `Docs/Operations/DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md` como template sanitizado de evidencia. O plano exige consulta da fronteira de ambiente, bloqueia Klaus, aceita apenas LAB V2 ou outra fonte read-only explicitamente aprovada e reforca que `ok` nao autoriza migration automaticamente.
+
+#### Como testar
+
+Rodar apenas validacoes de documentacao: `git diff --check`, `git diff --cached --check`, validacao de `Memory/memory.json` e revisao manual de escopo para confirmar que apenas docs/memory permitidos mudaram.
+
+#### Como validar
+
+Confirmar que a fatia e docs-only, que nenhuma auditoria real foi executada, que nenhum banco/VPS/deploy/migration/schema change aconteceu, que Klaus segue bloqueada para V2, que LAB V2 continua sendo `45.39.210.196 / holywater-lab-v2 / deploy / /opt/holiwater-lab` e que a execucao real permanece bloqueada ate autorizacao humana explicita.
+
+#### Docs a atualizar
+
+`Docs/Operations/DATABASE-READONLY-AUDIT-WINDOW-PLAN.md`, `Docs/Operations/DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md`, `Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md`, `Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md`, `Docs/Operations/RELEASE-LOG.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar que a preparacao documental da janela Phase 14.7 foi feita, mas a execucao real continua bloqueada ate autorizacao humana explicita.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar que o plano da janela futura guarda a fronteira Klaus/LAB, limita a coleta a `table_groups.id`, `table_groups.anchorTableId` e `tables.id`, define `ok` e `blocked`, referencia o template de evidencia sanitizado e nao autoriza migration automaticamente.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a documentacao sugerir execucao real, se relaxar a fronteira Klaus/LAB, se `holywater-lab-v2` deixar de ser a grafia canonica, se `ok` passar a autorizar migration ou se o plano implicar correcao automatica de dados.
+
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
 #### Branch

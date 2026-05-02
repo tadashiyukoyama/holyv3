@@ -19,6 +19,8 @@ The execution window must be separate from any migration approval. A result of `
 
 Phase 14.6 adds the authorization package in [DATABASE-READONLY-AUDIT-AUTHORIZATION.md](DATABASE-READONLY-AUDIT-AUTHORIZATION.md). That package defines the explicit approval checklist for any future real execution window and remains docs-only until the Guardiao opens a separate read-only run.
 
+Phase 14.7 adds the window plan in [DATABASE-READONLY-AUDIT-WINDOW-PLAN.md](DATABASE-READONLY-AUDIT-WINDOW-PLAN.md) and the sanitized evidence template in [DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md](DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md). Those docs only prepare the future run and still do not authorize migration automatically.
+
 ## Read-only source requirements
 
 - collect only `table_groups.id`
@@ -40,6 +42,8 @@ npm.cmd exec tsx --eval "import { db } from './server/db/index.ts'; import { run
 
 The command above is only a future reference. It must not be executed in this phase, and it still requires a separate read-only approval window before any real database is touched.
 
+Before any real execution window, confirm the source and environment in [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) and verify that Klaus/producao/V1 is not the target. The expected target is LAB V2 or another explicitly approved read-only source.
+
 ## Result handling
 
 - `ok`: anchors resolved cleanly in the approved read-only source, but that still does not authorize migration automatically
@@ -58,3 +62,4 @@ The command above is only a future reference. It must not be executed in this ph
 
 Phase 14.5 prepares the operational runner only. The next real migration slice remains blocked until the read-only audit evidence is reviewed and the Guardiao explicitly approves the next migration step.
 The operational source used for any future run must match [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
+The report format for that future run must follow [DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md](DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md).
