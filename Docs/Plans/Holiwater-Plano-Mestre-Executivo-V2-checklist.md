@@ -645,6 +645,19 @@
 - [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] backlog futuro limitado a `server/modules/ai/safety/`, `server/modules/ai/audit/` e `server/modules/ai/reply-composer/`
 
+## Fase 13.1 - Support agent inventory + governance boundary
+
+- [x] `Docs/Architecture/SUPPORT-AGENT-BOUNDARY-INVENTORY.md` criado
+- [x] Superficie atual de suporte interno mapeada
+- [x] `server/routes/support.ts`, `server/routes/support.test.ts`, `shared/aiGovernance.ts`, `server/shared/aiGovernance.test.ts`, `server/modules/messaging/handoff/`, `server/modules/ai/tool-policy/` e `server/modules/ai/concierge/` registrados como superficie atual ou dependencias de governanca
+- [x] `db_scan` classificado como leitura
+- [x] `run_checklist` classificado como seguro
+- [x] `fix_inconsistencies` classificado como aprovacao obrigatoria
+- [x] Historico e auditoria mantidos como obrigatorios
+- [x] Nenhum codigo funcional foi alterado
+- [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 13.2 nao iniciada
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

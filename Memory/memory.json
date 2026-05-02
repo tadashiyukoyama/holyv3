@@ -824,5 +824,11 @@
         "scope": "Instagram webhook boundary and inbound normalization on refactor/channel-instagram-webhook-boundary",
         "notes": "server/modules/channels/instagram/webhook.ts now owns the webhook/inbound normalization boundary, server/routes/messaging-webhooks.ts stays as compatibility/orchestration facade, and the Instagram legacy and multi-instance baseline remain preserved.",
         "result": "Phase 10.2 was validated locally with check/test/build, focused Instagram/webhook tests, documentation updates and no change to frontend, banco, migration, deploy or VPS."
+    },
+    "support_agent_inventory_2026_05_01": {
+        "status": "completed",
+        "scope": "docs-only support agent inventory and governance boundary on refactor/support-agent-governance",
+        "notes": "server/routes/support.ts, shared/aiGovernance.ts, server/shared/aiGovernance.test.ts, server/modules/messaging/handoff/, server/modules/ai/tool-policy/, server/modules/ai/concierge/ and the support UI were inventoried; db_scan was classified as read-only, run_checklist as safe, and fix_inconsistencies as approval mandatory.",
+        "result": "Phase 13.1 documented the governed support boundary without changing behavior, writes, secrets handling or approvals."
     }
 }
