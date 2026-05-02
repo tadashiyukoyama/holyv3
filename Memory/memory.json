@@ -897,5 +897,11 @@
     "scope": "docs-only execution authorization package on hardening/database-readonly-audit-gate-package",
     "notes": "Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md defines who authorizes a future read-only run, what evidence to record, how to interpret ok and blocked, and how to keep migration blocked until a separate gate. This package does not execute the audit or touch a real database.",
     "result": "The authorization package, plan notes and checklist notes were published while schema, migration, real database, data corrections and public runtime remained untouched."
+  },
+  "database_readonly_audit_window_plan_2026_05_02": {
+    "status": "completed",
+    "scope": "docs-only read-only audit window plan and evidence template on docs/phase-14-7-readonly-audit-window-plan",
+    "notes": "Docs/Operations/DATABASE-READONLY-AUDIT-WINDOW-PLAN.md and Docs/Operations/DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md prepare the future read-only audit window, require ENVIRONMENT-BOUNDARY.md, block Klaus for V2, and keep ok from authorizing migration automatically.",
+    "result": "The future audit window is documented and sanitized while the real execution remains blocked until explicit human authorization."
   }
 }

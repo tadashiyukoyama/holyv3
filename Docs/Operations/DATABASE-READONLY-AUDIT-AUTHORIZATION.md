@@ -8,6 +8,8 @@ This document is a documentation-only authorization package. It does not run the
 
 Phase 14.5 prepared the runner and runbook for a future read-only audit of `table_groups.anchorTableId`. Phase 14.6 defines the operational authorization package that must exist before any future real execution window is considered.
 
+Phase 14.7 will use [DATABASE-READONLY-AUDIT-WINDOW-PLAN.md](DATABASE-READONLY-AUDIT-WINDOW-PLAN.md) and [DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md](DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md) as the docs-only preparation for a future read-only execution window. Those docs do not execute anything by themselves.
+
 ## Who authorizes
 
 - Architect / Guardiao
@@ -93,7 +95,10 @@ Use this structure for a future read-only execution report:
 7. Decision
 8. Follow-up required
 
+The detailed field template lives in [DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md](DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md).
+
 ## Gate reminder
 
 This package is docs-only. It does not execute the audit and does not authorize migration automatically. It only defines the authorization and evidence requirements for a future read-only execution window.
 The source selection for any future execution window must follow [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
+The future window itself is documented in [DATABASE-READONLY-AUDIT-WINDOW-PLAN.md](DATABASE-READONLY-AUDIT-WINDOW-PLAN.md).

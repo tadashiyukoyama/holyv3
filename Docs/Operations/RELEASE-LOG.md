@@ -16,6 +16,7 @@ Esta pagina resume marcos recentes de deploy/producao.
 - `Docs/Operations/ENVIRONMENT-BOUNDARY.md` created as the canonical source for the environment split
 - `Docs/Operations/CURRENT-STATE.md` now points LAB V2 readers to the boundary doc before any action
 - LAB runbooks were aligned to the canonical `holywater-lab-v2` spelling and the Klaus/LAB separation was reinforced
+- docs-only Phase 14.7 read-only audit window plan prepared with a sanitized evidence template and explicit Klaus/LAB guardrails; the real read-only audit remains blocked until human authorization
 
 ## 2026-04-25
 

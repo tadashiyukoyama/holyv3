@@ -841,6 +841,23 @@
 - [x] Sem deploy e sem VPS
 - [x] Fase 14.7 nao iniciada
 
+## Fase 14.7 - Read-only audit window plan
+
+- [x] `Docs/Operations/DATABASE-READONLY-AUDIT-WINDOW-PLAN.md` criado
+- [x] `Docs/Operations/DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md` criado
+- [x] `Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md` atualizado com a janela futura e o template sanitizado
+- [x] `Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md` atualizado com a referencia ao plano e ao template
+- [x] `Docs/Operations/RELEASE-LOG.md` recebeu entrada docs-only
+- [x] `ENVIRONMENT-BOUNDARY.md` continua como referencia canonica antes de qualquer execucao real
+- [x] Klaus continua bloqueada para V2
+- [x] LAB V2 continua como `45.39.210.196 / holywater-lab-v2 / deploy / /opt/holiwater-lab`
+- [x] `ok` nao autoriza migration automaticamente
+- [x] `blocked` nao autoriza correcao automatica de dados
+- [x] A execucao real continua bloqueada ate autorizacao humana explicita
+- [x] Nenhum banco real foi tocado
+- [x] Nenhuma migration foi criada ou rodada
+- [x] Nenhum deploy ou VPS foi tocado
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
