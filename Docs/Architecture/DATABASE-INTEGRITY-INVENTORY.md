@@ -97,3 +97,10 @@ No schema was changed, no migration was created or run, and no real database was
 ## Guardrail
 
 Phase 14.2 stays blocked until the database baseline, integrity gaps and proof checklist are documented and reviewed.
+
+## Phase 14.2 proof alignment
+
+- The evidence verification for Phase 14.2 is documented in [../Operations/DATABASE-BASELINE-PROOF.md](../Operations/DATABASE-BASELINE-PROOF.md).
+- The regression and smoke classification for the wider program is documented in [../Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md](../Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md).
+- Phase 14.2 cross-checks the versioned schema, migration journal and protected field inventory without changing structure or touching a real database.
+- Phase 14.3 stays blocked until the proof is accepted and a migration slice is explicitly authorized.

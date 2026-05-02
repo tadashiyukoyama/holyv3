@@ -2747,34 +2747,34 @@ Listar `server/modules/support/`, `server/routes/support.ts`, `GET /api/support/
 
 Bloqueia se algum comportamento publico mudar, se `fix_inconsistencies` deixar de ser approval mandatory, se `db_scan` deixar de ser leitura, se auditoria/redaction perderem cobertura, ou se qualquer proxima fase for iniciada.
 
-### Fase 14.1 - Database integrity inventory + migration baseline
+### Fase 14.2 - Database baseline proof / integrity verification
 
 #### Branch
-`hardening/database-integrity-inventory`
+`hardening/database-baseline-proof`
 
 #### Objetivo
-Inventariar schema, migrations, indices, constraints, fake seed, runtime schema e relacoes criticas sem alterar schema, migrations ou banco real.
+Provar documentalmente que o inventario da Fase 14.1 corresponde aos arquivos versionados de schema e migrations e criar a primeira matriz formal de smoke/regressao do programa sem alterar estrutura, sem rodar migration, sem acessar banco real e sem executar deploy.
 
 #### O que muda
-Nada de funcional muda nesta fatia; apenas o inventario documentado do baseline, das lacunas e do que precisa ser provado antes da Fase 14.2.
+Nada de funcional muda nesta fatia; apenas a prova documental do baseline, da ordem do journal, das relacoes FK-backed versus application-governed, das lacunas ainda sem correcao e da classificacao de smoke/regressao por superficie.
 
 #### Como testar
-Rodar `npm.cmd run check`, `npm.cmd test` e `npm.cmd run build` para manter o repo saudavel enquanto os docs do inventario sao atualizados.
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build` e `npm.cmd exec vitest run server/db/migrate.test.ts server/db/migrationJournal.test.ts` para manter o repo saudavel enquanto a prova documental e a matriz de smoke/regressao sao atualizadas.
 
 #### Como validar
-Confirmar que nenhum schema foi alterado, que nenhuma migration foi criada, que nenhum banco real foi tocado e que os dados reais nao foram acessados nem expostos.
+Confirmar que `server/db/schema.ts`, `server/db/migrate.ts`, `drizzle/*.sql` e `drizzle/meta/_journal.json` batem com o inventario, que a matriz de smoke/regressao cobre login, settings, mesas, reservas, fila, assign, WhatsApp, Instagram, Telegram/webhooks, IA publica, outbox, suporte, banco/integridade, site publico, app interno e deploy/VPS, que nenhuma migration foi criada ou rodada, que nenhum banco real foi tocado e que os dados reais nao foram acessados nem expostos.
 
 #### Docs a atualizar
-`Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+`Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a abertura da Fase 14.1 como inventory decision e as lacunas que precisam ser provadas antes da Fase 14.2.
+Registrar a Fase 14.2 como evidence verification docs-only, incluindo a prova do baseline, a matriz de smoke/regressao e os criterios para liberar uma futura Fase 14.3.
 
 #### Relatorio de Paridade do Inventario
-Documentar as tabelas protegidas, as relacoes criticas e as lacunas sem corrigir.
+Provar a correspondencia entre o baseline documentado e os arquivos versionados, separar relacoes FK-backed de relations application-governed, registrar as lacunas sem correcao e classificar o programa por cobertura automatizada, smoke manual, validacao pos-deploy e bloqueio.
 
 #### Ponto de veto do Guardiao
-Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se as relacoes criticas nao forem documentadas, ou se a Fase 14.2 for adiantada sem prova do baseline.
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a prova nao corresponder aos arquivos versionados, se a matriz de smoke/regressao nao classificar os fluxos pedidos, se deploy for iniciado, ou se a Fase 14.3 for adiantada sem autorizacao.
 
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
