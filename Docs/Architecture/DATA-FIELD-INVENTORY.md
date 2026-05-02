@@ -2,7 +2,7 @@
 
 This document is the schema annex of the Master Inventory Final.
 It is documentation only and does not start Phase 8 or Phase 14.
-Phase 14.1 uses this annex as the field baseline for the database integrity inventory, and Phase 14.2 uses it as part of the proof cross-check before any migration is allowed. The companion program smoke matrix in `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md` uses the same field boundaries to classify which surfaces are automated, manual, post-deploy or blocked.
+Phase 14.1 uses this annex as the field baseline for the database integrity inventory, Phase 14.2 uses it as part of the proof cross-check before any migration is allowed, and Phase 14.3 uses it as the field baseline for the migration scope plan. The companion program smoke matrix in `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md` uses the same field boundaries to classify which surfaces are automated, manual, post-deploy or blocked.
 
 Use it together with:
 

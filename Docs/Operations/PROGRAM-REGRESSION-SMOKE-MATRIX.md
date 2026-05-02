@@ -6,6 +6,8 @@ Docs-only / evidence verification. This matrix classifies the current program su
 
 CI, build and unit tests are necessary but they do not prove production behavior by themselves. This matrix keeps deploy/manual smoke separate and does not execute any deployment, migration or real database access.
 
+Phase 14.3 now documents the migration scope plan for the first database candidate in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md), but it does not change any runtime smoke classification or open deploy work in this slice.
+
 ## Decision legend
 
 - `automated-covered`: already protected by deterministic tests or proof docs in the repository.
