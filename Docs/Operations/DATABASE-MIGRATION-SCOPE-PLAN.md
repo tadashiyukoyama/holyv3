@@ -67,6 +67,14 @@ The intended delta, not yet implemented, is:
 - Keep the column and index in place so no data rewrite is required to roll back
 - Preserve the current application flow until the baseline is repaired
 
+## Read-only orphan-anchor audit
+
+- Before any real migration is written, run the read-only orphan-anchor audit in `server/modules/database-integrity/orphanAnchorAudit.ts`
+- The helper is pure and testable with fake rows or controlled query results
+- The helper must return `ok` only when every `table_groups.anchorTableId` resolves to an existing `tables.id`
+- If the helper returns `blocked`, the migration slice stays blocked until the data hygiene issue is handled under separate approval
+- This audit does not touch a real database and does not correct data
+
 ## Validation gates for a future migration slice
 
 ### Pre-migration
@@ -90,7 +98,8 @@ The intended delta, not yet implemented, is:
 - Merge/split order may hide assumptions about group deletion timing
 - The floor map may depend on implicit anchor semantics that are not obvious from the schema alone
 - A rollback could expose stale data quality problems if backfill is skipped
+- The read-only audit helper proves the data shape, but it does not repair it; a separate hygiene step is still required if orphans are found
 
 ## Phase gate
 
-Phase 14.4 remains blocked until the Guardiao explicitly approves a real migration slice.
+Phase 14.4 is the read-only audit gate. The next real migration slice remains blocked until the audit evidence is reviewed and the Guardiao explicitly approves it.
