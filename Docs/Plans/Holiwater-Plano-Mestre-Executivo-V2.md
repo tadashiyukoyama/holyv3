@@ -2747,63 +2747,34 @@ Listar `server/modules/support/`, `server/routes/support.ts`, `GET /api/support/
 
 Bloqueia se algum comportamento publico mudar, se `fix_inconsistencies` deixar de ser approval mandatory, se `db_scan` deixar de ser leitura, se auditoria/redaction perderem cobertura, ou se qualquer proxima fase for iniciada.
 
-### Fase 14 - Banco, migrations e integridade
+### Fase 14.1 - Database integrity inventory + migration baseline
 
 #### Branch
-
-`hardening/database-migrations-integrity`
+`hardening/database-integrity-inventory`
 
 #### Objetivo
+Inventariar schema, migrations, indices, constraints, fake seed, runtime schema e relacoes criticas sem alterar schema, migrations ou banco real.
 
-Fechar pendencias de banco.
+#### O que muda
+Nada de funcional muda nesta fatia; apenas o inventario documentado do baseline, das lacunas e do que precisa ser provado antes da Fase 14.2.
 
-#### Escopo
+#### Como testar
+Rodar `npm.cmd run check`, `npm.cmd test` e `npm.cmd run build` para manter o repo saudavel enquanto os docs do inventario sao atualizados.
 
-- drizzle schema
-- migrations
-- indices
-- constraints
-- dados fake seed
-- runtime schema
-- integridade entre reserva/mesa/fila/messaging
+#### Como validar
+Confirmar que nenhum schema foi alterado, que nenhuma migration foi criada, que nenhum banco real foi tocado e que os dados reais nao foram acessados nem expostos.
 
-#### Preservar tabelas
+#### Docs a atualizar
+`Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
-Do inventario:
+#### Memoria a atualizar
+Registrar a abertura da Fase 14.1 como inventory decision e as lacunas que precisam ser provadas antes da Fase 14.2.
 
-- `users`
-- `settings`
-- `customers`
-- `dining_rooms`
-- `tables`
-- `table_groups`
-- `reservations`
-- `waitlist`
-- `coupons`
-- `restaurant_events`
-- `support_audit`
-- `support_messages`
-- `memory_short`
-- `memory_long`
-- `messaging_channels`
-- `messaging_contacts`
-- `messaging_channel_identities`
-- `messaging_conversations`
-- `messaging_messages`
-- `messaging_preferences`
-- `messaging_alerts`
-- `messaging_action_outbox`
-- `manager_contacts`
-- `manager_tasks`
-- `manager_documents`
+#### Relatorio de Paridade do Inventario
+Documentar as tabelas protegidas, as relacoes criticas e as lacunas sem corrigir.
 
-#### Criterio de aceite
-
-- migrations versionadas
-- schema runtime validado
-- indices documentados
-- sem seed real
-- `check`/`test`/`build` verdes
+#### Ponto de veto do Guardiao
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se as relacoes criticas nao forem documentadas, ou se a Fase 14.2 for adiantada sem prova do baseline.
 
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
@@ -4045,42 +4016,34 @@ Move a regra de approval e o reparo existente para a boundary de suporte, manten
 - nenhum segredo, token ou credencial foi exposto
 - Fase 13.5 concluida como fechamento final em `codex/support-final-parity-closure`
 
-### Fase 14 - Banco, migrations e integridade
+### Fase 14.1 - Database integrity inventory + migration baseline
 
-#### Relatorio de Paridade do Inventario
-Listar `server/routes/support.ts`, `server/routes/support.test.ts`, `shared/aiGovernance.ts`, `server/shared/aiGovernance.test.ts`, `server/modules/messaging/handoff/`, `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, tools, history, scan, chat, db_scan, run_checklist, fix_inconsistencies, support_audit e support_messages.
-
-#### Ponto de veto do Guardiao
-Bloqueia se suporte deixar de ser governado, se db_scan deixar de ser leitura, se run_checklist deixar de ser seguro, se fix_inconsistencies virar escrita livre, se o historico perder auditoria, se secrets completos aparecerem ou se a Fase 13.2 for adiantada sem gate.
-
-### Fase 14 - Banco, migrations e integridade
+#### Branch
+`hardening/database-integrity-inventory`
 
 #### Objetivo
-Fechar schema, migrations e integridade de dados sem seed real nem perda de coerencia entre dominios.
+Inventariar schema, migrations, indices, constraints, fake seed, runtime schema e relacoes criticas sem alterar schema, migrations ou banco real.
 
 #### O que muda
-Versiona o schema, documenta indices, valida runtime schema e amarra reservas, mesa, fila e messaging.
+Nada de funcional muda nesta fatia; apenas o inventario documentado do baseline, das lacunas e do que precisa ser provado antes da Fase 14.2.
 
 #### Como testar
-Rodar os comandos de banco e os testes que validam schema, indices, constraints e integridade entre tabelas.
+Rodar `npm.cmd run check`, `npm.cmd test` e `npm.cmd run build` para manter o repo saudavel enquanto os docs do inventario sao atualizados.
 
 #### Como validar
-Confirmar que migrations versionadas passam, que o runtime schema bate com o banco e que nao existe seed de producao.
+Confirmar que nenhum schema foi alterado, que nenhuma migration foi criada, que nenhum banco real foi tocado e que os dados reais nao foram acessados nem expostos.
 
 #### Docs a atualizar
-`drizzle/`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+`Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar o contrato de banco e qualquer decisao de schema que afete a paridade funcional.
-
-#### Criterio de conclusao
-Migrations versionadas, integridade validada e comandos de check/test/build verdes.
+Registrar a abertura da Fase 14.1 como inventory decision e as lacunas que precisam ser provadas antes da Fase 14.2.
 
 #### Relatorio de Paridade do Inventario
-Relacionar as tabelas e campos inventariados com o schema versionado e com os modulos que os usam.
+Documentar as tabelas protegidas, as relacoes criticas e as lacunas sem corrigir.
 
 #### Ponto de veto do Guardiao
-Bloqueia se houver risco de perda de dados, seed real ou divergencia entre banco e inventario.
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se as relacoes criticas nao forem documentadas, ou se a Fase 14.2 for adiantada sem prova do baseline.
 
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 

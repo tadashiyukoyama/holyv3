@@ -744,6 +744,20 @@
 - [x] `Memory/memory.json` validado
 - [x] `gh pr checks <PR> --watch` passou
 
+## Fase 14.1 - Database integrity inventory + migration baseline
+
+- [x] `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md` criado
+- [x] `server/db/schema.ts`, `server/db/index.ts`, `server/db/migrate.ts`, `server/db/migrate.test.ts`, `server/db/migrationJournal.test.ts`, `drizzle/` e `drizzle/meta/_journal.json` inventariados
+- [x] Tabelas protegidas mapeadas: `users`, `settings`, `customers`, `dining_rooms`, `table_groups`, `tables`, `reservations`, `waitlist`, `coupons`, `restaurant_events`, `support_audit`, `support_messages`, `memory_short`, `memory_long`, `messaging_channels`, `messaging_contacts`, `messaging_channel_identities`, `messaging_conversations`, `messaging_messages`, `messaging_preferences`, `messaging_alerts`, `messaging_action_outbox`, `manager_contacts`, `manager_tasks` e `manager_documents`
+- [x] Relacoes criticas documentadas entre reservas, mesas, fila, assign, messaging, outbox, support, channels e manager
+- [x] `table_groups.anchorTableId` registrado como lacuna de integridade atual
+- [x] `settings.value` e `messaging_channels.config` registrados como superficies sensiveis
+- [x] Nenhum schema foi alterado
+- [x] Nenhuma migration foi criada ou executada
+- [x] Nenhum banco real foi tocado e nenhum dado real foi acessado ou exposto
+- [x] `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 14.2 permanece bloqueada ate prova do baseline
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created

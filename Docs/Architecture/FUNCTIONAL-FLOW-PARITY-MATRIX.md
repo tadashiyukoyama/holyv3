@@ -86,9 +86,9 @@ Phase 8.4 closed the settings parity work: the frontend shell was decomposed int
 
 ## Notes
 
-- This matrix now covers 53 flows, not just the original 40.
+- This matrix now covers 54 flows, not just the original 40.
 - Flows `33` to `39` are the exact pre-gate for Phase 8 and stay blocked until the settings proposal is approved.
-- Flows `41` to `53` extend the pre-gate with the core business surface requested by the Architect, but they do not claim full project coverage yet.
+- Flows `41` to `54` extend the pre-gate with the core business surface requested by the Architect, but they do not claim full project coverage yet.
 - Flow `40` is a later operational guardrail and must keep the protected runtime exclusions explicit.
 - Phase 8.1 completed on `refactor/settings-backend-boundary` as a backend-only pre-gate slice for settings redaction and persistence boundaries, Phase 8.2 completed on `refactor/settings-frontend-shell`, Phase 8.3 completed on `refactor/settings-cards-decomposition`, and Phase 8.4 completed on `refactor/settings-final-parity-closure`, leaving the settings flow closed with `Configuracoes.tsx` as a thin wrapper and the cards separated and exported.
 - Phase 9 is now closed after the final WhatsApp parity closure documented in Phase 9.4.
@@ -100,6 +100,10 @@ Phase 8.4 closed the settings parity work: the frontend shell was decomposed int
 - Phase 11.4 documented the deliveryStatus/deadLetter decision: deadLetter stays covered in `server/modules/outbox/retry.ts`, delivery-status is not a real outbox boundary yet, and future helpers only make sense if a separable boundary emerges.
 - Phase 11.5 completed the final parity closure, formally closing Phase 11 while keeping enqueue, processor, retry and dedupe as the outbox boundary and preserving the compatibility facades.
 - Phase 12.1 opened as a docs-only inventory decision for the AI concierge surface and its governance boundary; Phase 12.2 completed on `refactor/ai-concierge-core-boundary`, creating the first functional boundary in `server/modules/ai/concierge/` with pure governance helpers and deterministic fallback wiring; Phase 12.3 completed on `refactor/ai-prompts-boundary`, creating the pure prompt composition boundary in `server/modules/ai/prompts/`; and Phase 12.4 completed on `refactor/ai-tool-policy-boundary`, creating the pure tool-policy boundary in `server/modules/ai/tool-policy/` while the runtime still can suggest, compose and classify. Phase 12.5 completed on codex/ai-final-parity-closure, formally closing Phase 12 while future safety/audit/reply-composer work (server/modules/ai/safety/, server/modules/ai/audit/, server/modules/ai/reply-composer/) stays backlog-only.
+
+| 54 | Banco e integridade | Database integrity inventory, schema and migration baseline; `C`, `G`, `J` | `drizzle/`, `server/db/`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md` | n/a | `users`, `settings`, `customers`, `dining_rooms`, `table_groups`, `tables`, `reservations`, `waitlist`, `coupons`, `restaurant_events`, `support_audit`, `support_messages`, `memory_short`, `memory_long`, `messaging_channels`, `messaging_contacts`, `messaging_channel_identities`, `messaging_conversations`, `messaging_messages`, `messaging_preferences`, `messaging_alerts`, `messaging_action_outbox`, `manager_contacts`, `manager_tasks`, `manager_documents` | n/a | `server/db/migrate.test.ts`, `server/db/migrationJournal.test.ts` | docs-only inventory decision | Fase 14.1 | alto | Phase 14.1 documents the baseline only; no schema, migration or real DB access is allowed before integrity gaps and proof are documented |
+
+- Phase 14.1 opened on `hardening/database-integrity-inventory` as a docs-only inventory decision for the database and migration baseline; the phase documents schema, migrations, protected tables, relations, indexes, constraints and fake-seed assumptions while Phase 14.2 stays blocked until the baseline is proven.
 
 ## Supporting annexes
 
