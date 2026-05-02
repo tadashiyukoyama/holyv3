@@ -29,6 +29,7 @@ No schema was changed, no migration was created or run, and no real database was
 - No schema change, no migration file, no migration run, no seed run and no real DB access occurred in this slice.
 - The read-only orphan-anchor audit helper in `server/modules/database-integrity/orphanAnchorAudit.ts` is the next proof gate before any real migration; it is pure, testable with fake rows and still does not touch a real database in this slice.
 - Phase 14.5 adds the operational runner in `server/modules/database-integrity/orphanAnchorAuditRunner.ts`, which only prepares the minimal read-only source for the helper and still does not authorize migration automatically.
+- Phase 14.6 adds the execution authorization package in [DATABASE-READONLY-AUDIT-AUTHORIZATION.md](DATABASE-READONLY-AUDIT-AUTHORIZATION.md); it documents who can approve a future read-only run, what evidence to record and why `ok` still does not authorize migration automatically.
 
 ## Program smoke coordination
 
@@ -40,7 +41,7 @@ Before any future migration slice, the project must prove:
 
 1. The inventory still matches the tracked schema and journal.
 2. The intended schema delta is isolated and documented.
-3. Backfill, rollback and the read-only orphan-anchor audit are documented before the migration is written, and the design lives in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md).
+3. Backfill, rollback, the read-only orphan-anchor audit and the read-only execution authorization package are documented before the migration is written, and the design lives in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md) and [DATABASE-READONLY-AUDIT-AUTHORIZATION.md](DATABASE-READONLY-AUDIT-AUTHORIZATION.md).
 4. No protected table or sensitive field is changed without an explicit integrity review.
 5. No real database write is attempted before the migration is approved.
 
@@ -51,6 +52,7 @@ Phase 14.3 is documented in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATIO
 - this proof is accepted by the Architect/Guardiao;
 - the intended migration scope, including the first candidate and the rollback/backfill plan, is documented against the same baseline;
 - rollback and backfill proof are defined;
+- the read-only execution authorization package exists for any future approved audit window;
 - any new integrity gap is explicitly listed before a migration is created;
 - the repository stays free of real database access during the evidence phase.
 
@@ -67,6 +69,13 @@ Phase 14.3 is documented in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATIO
 - It delegates to the pure orphan-anchor helper and does not add a public route, startup hook or write path.
 - The runner is preparation only: `ok` does not authorize migration automatically and `blocked` keeps the migration slice blocked.
 - Any future real migration slice must still wait for separate approval after the read-only runner evidence is reviewed.
+
+## Phase 14.6 read-only audit authorization package
+
+- `Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md` defines the explicit approval checklist for a future real read-only execution window.
+- It records who authorizes, what evidence is required, how to interpret `ok` and `blocked`, and how to handle either outcome.
+- The package is docs-only and does not authorize migration automatically.
+- Any future real migration slice still requires separate Guardiao approval after the authorization package and evidence are reviewed.
 
 ## Guardrail
 

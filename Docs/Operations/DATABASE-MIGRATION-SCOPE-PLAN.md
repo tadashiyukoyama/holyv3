@@ -111,4 +111,4 @@ The intended delta, not yet implemented, is:
 
 ## Phase gate
 
-Phase 14.5 is the read-only audit runner gate. The next real migration slice remains blocked until the audit evidence is reviewed and the Guardiao explicitly approves it.
+Phase 14.5 is the read-only audit runner gate. Phase 14.6 adds the execution authorization package in [DATABASE-READONLY-AUDIT-AUTHORIZATION.md](DATABASE-READONLY-AUDIT-AUTHORIZATION.md). The next real migration slice remains blocked until the audit evidence is reviewed, the authorization package is accepted, and the Guardiao explicitly approves it.

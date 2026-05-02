@@ -16,6 +16,8 @@ Only the Architect/Guardiao can authorize a real execution window.
 
 The execution window must be separate from any migration approval. A result of `ok` does not authorize a migration automatically. A result of `blocked` stops the migration slice until the data hygiene issue is handled under separate approval.
 
+Phase 14.6 adds the authorization package in [DATABASE-READONLY-AUDIT-AUTHORIZATION.md](DATABASE-READONLY-AUDIT-AUTHORIZATION.md). That package defines the explicit approval checklist for any future real execution window and remains docs-only until the Guardiao opens a separate read-only run.
+
 ## Read-only source requirements
 
 - collect only `table_groups.id`

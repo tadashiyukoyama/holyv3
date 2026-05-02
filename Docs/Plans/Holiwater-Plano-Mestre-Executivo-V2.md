@@ -2890,6 +2890,44 @@ Provar que o runner nao escreve, nao corrige dados, nao toca banco real e nao cr
 
 Bloqueia se o runner deixar de ser read-only, se qualquer write ou conexao real for introduzida, se a documentacao sugerir que `ok` libera migracao automaticamente, se os testes nao cobrirem os casos de coleta minima e de retorno ok/blocked, ou se a Fase 14.6 for iniciada sem novo gate.
 
+### Fase 14.6 - Read-only audit execution gate package
+
+#### Branch
+
+`hardening/database-readonly-audit-gate-package`
+
+#### Objetivo
+
+Criar o pacote documental de autorizacao e evidencia para uma futura execucao read-only da auditoria `table_groups.anchorTableId`, sem executar a auditoria real, sem conectar no banco, sem tocar VPS, sem migration e sem correcao de dados.
+
+#### O que muda
+
+Adiciona `Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md`, que define quem autoriza, pre-condicoes, comandos futuros, registro de evidencia, interpretacao de `ok` e `blocked`, resposta a anchors orfaos e criterios minimos para liberar uma futura migration. O pacote reforca que `ok` nao autoriza migration automaticamente e que `blocked` mantem qualquer migration bloqueada ate um plano separado de data hygiene.
+
+#### Como testar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `npm.cmd exec vitest run server/modules/database-integrity/orphanAnchorAudit.test.ts server/modules/database-integrity/orphanAnchorAuditRunner.test.ts server/db/migrate.test.ts server/db/migrationJournal.test.ts`, `git diff --check`, `git diff --cached --check`, a validacao de `Memory/memory.json` e `gh pr checks <PR> --watch`.
+
+#### Como validar
+
+Confirmar que o pacote e docs-only, que nenhum código funcional foi tocado, que nenhum schema foi alterado, que nenhuma migration foi criada ou rodada, que nenhum banco real foi tocado, que a auditoria real nao foi executada, que nenhum dado foi corrigido, que nenhuma rota publica foi criada, que nao houve deploy nem VPS, e que a Fase 14.7 nao foi iniciada.
+
+#### Docs a atualizar
+
+`Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md`, `Docs/Operations/DATABASE-READONLY-AUDIT-RUNBOOK.md`, `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar o pacote de autorizacao, as pre-condicoes operacionais, a interpretacao de `ok` e `blocked` e o fato de que essa fatia nao executa nada.
+
+#### Relatorio de Paridade do Inventario
+
+Provar que o pacote nao executa a auditoria, nao abre rota publica, nao toca banco real, nao cria migration e nao libera execucao automaticamente; deixar claro que o pacote e apenas a autorizacao documental para uma futura janela read-only separada.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a documentacao sugerir que `ok` autoriza migration automaticamente, se `blocked` nao mantiver a migration bloqueada, se a fatia deixar de ser docs-only, se houver qualquer execucao real da auditoria, ou se a Fase 14.7 for iniciada sem novo gate.
+
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
 #### Branch
