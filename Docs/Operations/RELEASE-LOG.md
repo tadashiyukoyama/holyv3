@@ -10,6 +10,13 @@ Esta pagina resume marcos recentes de deploy/producao.
   - `/opt/holyoficialcelso/deployments/release-history.log`
 - Este arquivo e um resumo humano dos marcos mais relevantes.
 
+## 2026-05-02
+
+- docs-only environment boundary reconciliation between Klaus/producao/V1 and LAB V2
+- `Docs/Operations/ENVIRONMENT-BOUNDARY.md` created as the canonical source for the environment split
+- `Docs/Operations/CURRENT-STATE.md` now points LAB V2 readers to the boundary doc before any action
+- LAB runbooks were aligned to the canonical `holywater-lab-v2` spelling and the Klaus/LAB separation was reinforced
+
 ## 2026-04-25
 
 - `ab95e42` - fortalecimento da base multi-instancia de Instagram e bloqueio do bloco legado editavel

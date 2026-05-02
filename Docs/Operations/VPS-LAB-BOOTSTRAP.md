@@ -5,10 +5,11 @@ Status: concluido e revalidado por SSH administrativo no host novo, sem deploy d
 ## Objetivo
 
 Preparar uma VPS LAB nova e separada para uso futuro do Docker LAB do HoliWater, sem tocar na VPS Klaus e sem executar deploy da aplicacao.
+Antes de qualquer acao futura no LAB, consultar [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
 
 ## Host confirmado
 
-- Hostname: `hollywater-lab-v2`
+- Hostname: `holywater-lab-v2`
 - IP publico: `45.39.210.196`
 - SSH administrativo: usado na revalidacao final
 - Sistema operacional: Ubuntu 24.04.4 LTS
@@ -38,6 +39,7 @@ Preparar uma VPS LAB nova e separada para uso futuro do Docker LAB do HoliWater,
 - `hostname` -> `holywater-lab-v2`
 - `docker run --rm hello-world` -> sucesso
 - `getent group docker` -> `deploy` presente
+- A fronteira Klaus x LAB continua separada e documentada em [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md)
 
 ## Acesso e riscos
 

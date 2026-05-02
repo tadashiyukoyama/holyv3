@@ -20,7 +20,9 @@ Phase 14.5 prepared the runner and runbook for a future read-only audit of `tabl
 - Phase 14.3 migration scope remains documented
 - Phase 14.4 helper remains pure and testable
 - Phase 14.5 runner remains isolated and read-only
+- The approved source must be identified through [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) before any real execution window
 - The future execution target must be an approved read-only source
+- Klaus/producao/V1 remains blocked for V2 audit execution
 - No schema change, migration, seed or data correction may be in progress
 - No VPS or deploy activity may be involved
 - The operator must have explicit approval for the read-only window
@@ -94,3 +96,4 @@ Use this structure for a future read-only execution report:
 ## Gate reminder
 
 This package is docs-only. It does not execute the audit and does not authorize migration automatically. It only defines the authorization and evidence requirements for a future read-only execution window.
+The source selection for any future execution window must follow [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).

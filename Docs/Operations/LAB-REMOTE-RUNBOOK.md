@@ -5,6 +5,7 @@ Ultima revisao operacional: `2026-04-29`
 ## Objetivo
 
 Documentar o deploy remoto futuro do LAB V2 em um host separado da VPS Klaus, reutilizando os checks ja validados no PR #13 e sem executar deploy real agora.
+Antes de qualquer execucao LAB, consultar [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
 
 ## O que ja esta consolidado
 
@@ -70,6 +71,7 @@ Logs operacionais:
 ## Pre-requisitos do host remoto
 
 O host remoto LAB precisa ser dedicado e nao pode coincidir com a VPS Klaus.
+O host canonico aprovado para LAB V2 e `holywater-lab-v2`; a fronteira completa fica em [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
 
 Requisitos minimos:
 
@@ -89,6 +91,7 @@ Regras de identificacao:
 - nao reutilizar `/opt/holyoficialcelso`
 - nao reutilizar `holyoficialcelso-app.service`
 - nao reutilizar `holyoficialcelso-site.service`
+- nao confundir Klaus com LAB V2
 
 O root dedicado do LAB remoto deve ser um path proprio do LAB, por exemplo `/opt/holyoficialcelso-laboratoriov2`, e jamais o root de producao.
 
@@ -226,6 +229,7 @@ Antes de qualquer execucao, bloquear se algum sinal apontar para a VPS de produc
 - services iguais a `holyoficialcelso-app.service` ou `holyoficialcelso-site.service`
 - secretos reutilizados da producao
 - inventario de producao reaproveitado por engano
+- se a fronteira estiver duvidosa, consultar [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) e abortar antes de qualquer acao
 
 Se qualquer um desses sinais aparecer, abortar.
 

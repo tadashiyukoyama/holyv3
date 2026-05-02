@@ -5,6 +5,7 @@ Ultima revisao operacional: `2026-04-29`
 ## Objetivo
 
 Registrar a primeira subida controlada do HoliWater LAB na VPS LAB nova, sem tocar a VPS Klaus e sem configurar dominio, TLS ou DNS.
+Este registro deve ser lido junto com [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
 
 ## Host validado
 
@@ -18,6 +19,7 @@ Registrar a primeira subida controlada do HoliWater LAB na VPS LAB nova, sem toc
 - Git: `2.43.0`
 - Root do LAB: `/opt/holiwater-lab`
 - Confirmacao operacional: o host nao e a VPS Klaus
+- A grafia canonica do LAB V2 e `holywater-lab-v2`
 
 ## Commit implantado
 
