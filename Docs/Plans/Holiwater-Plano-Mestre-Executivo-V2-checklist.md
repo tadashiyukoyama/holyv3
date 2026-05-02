@@ -773,7 +773,20 @@
 - [x] Nenhum banco real foi tocado e nenhum dado real foi acessado ou exposto
 - [x] Nenhum seed real foi criado
 - [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 14.3 continua bloqueada ate autorizacao explicita do Guardiao
+- [x] Fase 14.3 registrada como docs-only migration design gate, com Fase 14.4 permanecendo bloqueada ate aprovacao do Guardiao
+
+## Fase 14.3 - Database migration scope / rollback-backfill plan
+
+- [x] `Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md` criado
+- [x] `table_groups.anchorTableId` confirmado como primeira migration candidata recomendada
+- [x] Delta de schema documentado sem implementacao
+- [x] Impacto em `table_groups`, `tables`, merge/split/vacate`, floor map, reservas ligadas a mesas e smoke de Mesas documentado
+- [x] Backfill, rollback e validacoes pre e pos migration documentados
+- [x] Nenhum schema foi alterado
+- [x] Nenhuma migration foi criada ou executada
+- [x] Nenhum banco real foi tocado e nenhum seed real foi criado
+- [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 14.4 permanece bloqueada ate aprovacao do Guardiao
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

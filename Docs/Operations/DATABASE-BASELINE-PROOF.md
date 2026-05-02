@@ -38,20 +38,20 @@ Before any future migration slice, the project must prove:
 
 1. The inventory still matches the tracked schema and journal.
 2. The intended schema delta is isolated and documented.
-3. Backfill and rollback steps are documented before the migration is written.
+3. Backfill and rollback steps are documented before the migration is written, and the design lives in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md).
 4. No protected table or sensitive field is changed without an explicit integrity review.
 5. No real database write is attempted before the migration is approved.
 
 ## Phase 14.3 gate criteria
 
-Phase 14.3 can only start after:
+Phase 14.3 is documented in [DATABASE-MIGRATION-SCOPE-PLAN.md](DATABASE-MIGRATION-SCOPE-PLAN.md) and can only move forward to a real migration after:
 
 - this proof is accepted by the Architect/Guardiao;
-- the intended migration scope is documented against the same baseline;
+- the intended migration scope, including the first candidate and the rollback/backfill plan, is documented against the same baseline;
 - rollback and backfill proof are defined;
 - any new integrity gap is explicitly listed before a migration is created;
 - the repository stays free of real database access during the evidence phase.
 
 ## Guardrail
 
-Phase 14.3 remains blocked until the proof is reviewed and a migration slice is explicitly authorized.
+Phase 14.4 remains blocked until the proof is reviewed and a migration slice is explicitly authorized.

@@ -2768,13 +2768,51 @@ Confirmar que `server/db/schema.ts`, `server/db/migrate.ts`, `drizzle/*.sql` e `
 `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a Fase 14.2 como evidence verification docs-only, incluindo a prova do baseline, a matriz de smoke/regressao e os criterios para liberar uma futura Fase 14.3.
+Registrar a Fase 14.2 como evidence verification docs-only, incluindo a prova do baseline, a matriz de smoke/regressao e os criterios para o migration design gate da Fase 14.3.
 
 #### Relatorio de Paridade do Inventario
 Provar a correspondencia entre o baseline documentado e os arquivos versionados, separar relacoes FK-backed de relations application-governed, registrar as lacunas sem correcao e classificar o programa por cobertura automatizada, smoke manual, validacao pos-deploy e bloqueio.
 
 #### Ponto de veto do Guardiao
-Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a prova nao corresponder aos arquivos versionados, se a matriz de smoke/regressao nao classificar os fluxos pedidos, se deploy for iniciado, ou se a Fase 14.3 for adiantada sem autorizacao.
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a prova nao corresponder aos arquivos versionados, se a matriz de smoke/regressao nao classificar os fluxos pedidos, se deploy for iniciado, ou se uma migration real for criada sem o plano de escopo aprovado.
+
+### Fase 14.3 - Database migration scope / rollback-backfill plan
+
+#### Branch
+
+`hardening/database-migration-scope-plan`
+
+#### Objetivo
+
+Documentar a primeira migration candidata da Fase 14, com rollback, backfill, validacoes e riscos, sem criar migration, sem alterar schema e sem tocar banco real.
+
+#### O que muda
+
+Nada de funcional muda nesta fatia; apenas o plano documental da migration candidata, com `table_groups.anchorTableId` como primeira opcao recomendada e os criterios de aprovacao para a futura migration.
+
+#### Como testar
+
+Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build` e `npm.cmd exec vitest run server/db/migrate.test.ts server/db/migrationJournal.test.ts` para manter o baseline e a matriz de smoke consistentes enquanto o plano documental e atualizado.
+
+#### Como validar
+
+Confirmar que `table_groups.anchorTableId` eh a primeira migration candidata recomendada, que o delta de schema esta descrito sem implementacao, que o impacto em `table_groups`, `tables`, merge/split/vacate, floor map, reservas e smoke de Mesas esta documentado, que o backfill e rollback estao definidos, e que nenhuma migration foi criada ou rodada, nenhum banco real foi tocado, nenhum seed real foi criado e nenhuma lacuna foi corrigida.
+
+#### Docs a atualizar
+
+`Docs/Operations/DATABASE-MIGRATION-SCOPE-PLAN.md`, `Docs/Operations/DATABASE-BASELINE-PROOF.md`, `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md`, `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md`, `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
+
+#### Memoria a atualizar
+
+Registrar a Fase 14.3 como docs-only migration design gate, incluindo `table_groups.anchorTableId` como primeira migration candidata, o delta de schema pretendido, rollback, backfill e criterios de validacao pre e pos migration.
+
+#### Relatorio de Paridade do Inventario
+
+Documentar a primeira migration candidata, o delta de schema sem implementacao, o risco de dados orfaos, o rollback esperado, o backfill necessario, as validacoes antes/depois e o smoke manual que ainda sera exigido para Mesas.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se schema ou migrations forem alterados nesta fatia, se o banco real for tocado, se dados reais forem expostos, se a migration scope plan nao documentar rollback/backfill e validacoes, ou se a Fase 14.4 for iniciada sem autorizacao.
 
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 

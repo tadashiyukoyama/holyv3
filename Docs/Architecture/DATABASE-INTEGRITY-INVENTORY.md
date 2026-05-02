@@ -76,7 +76,7 @@ No schema was changed, no migration was created or run, and no real database was
 
 ## Integrity gaps to document, not fix yet
 
-- `table_groups.anchorTableId` is not FK-backed yet
+- `table_groups.anchorTableId` is not FK-backed yet and is the first recommended migration candidate for Phase 14.3
 - `settings.value` and `messaging_channels.config` can hold secrets and must keep redaction rules
 - `waitlist` -> `reservations` conversion and `assign` are still business logic, not schema-enforced relations
 - `messaging_channel_identities.channelCode`, `messaging_conversations.channelCode` and similar channel selectors are not
@@ -94,13 +94,19 @@ No schema was changed, no migration was created or run, and no real database was
 - No schema change, no migration, no seed and no real DB access is allowed in Phase 14.1
 - The real database must stay untouched until the integrity gaps and proof checklist are approved
 
+## Phase 14.3 migration scope plan
+
+- The migration scope, rollback and backfill plan now lives in [../Operations/DATABASE-MIGRATION-SCOPE-PLAN.md](../Operations/DATABASE-MIGRATION-SCOPE-PLAN.md)
+- `table_groups.anchorTableId` is the first recommended migration candidate
+- No migration was created, run or implied in this docs-only design gate
+
 ## Guardrail
 
-Phase 14.2 stays blocked until the database baseline, integrity gaps and proof checklist are documented and reviewed.
+Phase 14.4 stays blocked until the migration scope plan is reviewed and a real migration slice is explicitly authorized.
 
 ## Phase 14.2 proof alignment
 
 - The evidence verification for Phase 14.2 is documented in [../Operations/DATABASE-BASELINE-PROOF.md](../Operations/DATABASE-BASELINE-PROOF.md).
 - The regression and smoke classification for the wider program is documented in [../Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md](../Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md).
 - Phase 14.2 cross-checks the versioned schema, migration journal and protected field inventory without changing structure or touching a real database.
-- Phase 14.3 stays blocked until the proof is accepted and a migration slice is explicitly authorized.
+- Phase 14.3 is now documented as a docs-only migration design gate in [../Operations/DATABASE-MIGRATION-SCOPE-PLAN.md](../Operations/DATABASE-MIGRATION-SCOPE-PLAN.md); the actual migration slice remains blocked until the Guardiao explicitly authorizes it.
