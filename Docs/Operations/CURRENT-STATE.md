@@ -1,6 +1,8 @@
 # Current State
 
-Ultima revisao operacional: `2026-04-30`
+Ultima revisao operacional: `2026-05-02`
+
+> Este arquivo descreve Klaus/producao/V1. Para LAB V2, consulte [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) antes de qualquer acao.
 
 ## Projeto
 
@@ -19,7 +21,7 @@ Ultima revisao operacional: `2026-04-30`
   - `https://app.meugerenciador.pro/webhooks/messaging/instagram`
   - `https://app.meugerenciador.pro/webhooks/messaging/telegram`
 
-## VPS oficial
+## VPS oficial (Klaus / producao / V1)
 
 - Nome: `klaus-vps-01`
 - IP publico: `45.39.210.21`
@@ -53,7 +55,8 @@ Ultima revisao operacional: `2026-04-30`
 
 ## Fonte de verdade operacional
 
-- Este arquivo e a referencia atual de infraestrutura e operacao.
+- Este arquivo e a referencia atual de infraestrutura e operacao para Klaus/producao/V1.
+- O LAB V2 tem fronteira propria em [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) e nao deve ser inferido deste arquivo.
 - Historico de deploys e mudancas operacionais: [RELEASE-LOG.md](RELEASE-LOG.md)
 - Procedimento oficial de deploy: [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md)
 - Plano atual para Instagram em duas instancias: [INSTAGRAM-MULTI-INSTANCE-PLAN.md](INSTAGRAM-MULTI-INSTANCE-PLAN.md)
@@ -117,6 +120,7 @@ Ultima revisao operacional: `2026-04-30`
 - O workflow `.github/workflows/deploy_vps.yml` e manual/gated; o runbook continua sendo a fonte de verdade e o workflow nao deve executar automaticamente apos merges em `main`.
 - O rsync do workflow e do script remoto nao pode apagar `storage/`, `uploads/`, `sessions/`, `runtime/`, `logs/`, `backups/` ou `.env`.
 - Os artefatos antigos de root e o `site/` legado foram movidos para `backups/legacy-*`; o root ativo deve ficar so com `app/`, `backups/`, `deployments/` e `releases/`.
+- Para qualquer trabalho de LAB V2, consultar [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md) antes de agir.
 
 ## Arquivos locais sensiveis
 

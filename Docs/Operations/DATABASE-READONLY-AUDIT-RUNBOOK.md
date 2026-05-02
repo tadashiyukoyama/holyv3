@@ -9,6 +9,7 @@ This runbook is operational preparation only. It does not create a migration, do
 Provide a safe future path to run the orphan-anchor audit against an approved read-only data source, collect only the minimum rows required, and feed them to the pure helper in `server/modules/database-integrity/orphanAnchorAudit.ts`.
 
 The runner in `server/modules/database-integrity/orphanAnchorAuditRunner.ts` is intentionally isolated from public routes and startup hooks.
+Any future execution window must first resolve the environment boundary in [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).
 
 ## Authorization
 
@@ -25,6 +26,7 @@ Phase 14.6 adds the authorization package in [DATABASE-READONLY-AUDIT-AUTHORIZAT
 - collect only `tables.id`
 - do not insert, update or delete anything
 - do not run against production unless a separate read-only operational gate explicitly allows it
+- do not use Klaus/producao/V1 for LAB V2 work
 - do not connect through VPS automation
 - do not hide the result behind a public route or startup hook
 
@@ -55,3 +57,4 @@ The command above is only a future reference. It must not be executed in this ph
 ## Gate rule
 
 Phase 14.5 prepares the operational runner only. The next real migration slice remains blocked until the read-only audit evidence is reviewed and the Guardiao explicitly approves the next migration step.
+The operational source used for any future run must match [ENVIRONMENT-BOUNDARY.md](ENVIRONMENT-BOUNDARY.md).

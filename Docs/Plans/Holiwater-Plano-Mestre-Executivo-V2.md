@@ -9,6 +9,7 @@ Este plano usa como base:
 - Inventario Mestre + Anexos A-J como contrato de paridade funcional, com legenda canonica file-based em `Docs/Architecture/MODULES.md` e `Docs/Architecture/README.md`. Ele define que o novo app deve preservar as capacidades uteis, mas sem copiar arquitetura ruim.
 - Patch 1 do Inventario, que confirma que nao ha grande funcao perdida, apenas lacunas documentais pequenas.
 - Snapshot real V2 `06ad7b3`, que mostra que o projeto ja tem estrutura modular parcial, mas ainda contem arquivos gigantes.
+- A fronteira entre Klaus/producao/V1 e LAB V2 e canonica em `Docs/Operations/ENVIRONMENT-BOUNDARY.md` e deve ser consultada antes de qualquer trabalho V2.
 
 ## 1. Diagnostico arquitetural do V2 atual
 

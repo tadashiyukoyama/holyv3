@@ -744,6 +744,13 @@
 - [x] `Memory/memory.json` validado
 - [x] `gh pr checks <PR> --watch` passou
 
+## Fronteira de ambientes
+
+- [x] `Docs/Operations/ENVIRONMENT-BOUNDARY.md` criado como fonte canonica da separacao Klaus/producao/V1 x LAB V2
+- [x] `Docs/Operations/CURRENT-STATE.md` agora aponta leitores de LAB V2 para a fronteira canonica antes de qualquer acao
+- [x] Grafia canonica `holywater-lab-v2` consolidada nos docs permitidos
+- [x] Runbooks LAB atualizados para reforcar que Klaus continua bloqueada para V2
+
 ## Fase 14.1 - Database integrity inventory + migration baseline
 
 - [x] `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md` criado
