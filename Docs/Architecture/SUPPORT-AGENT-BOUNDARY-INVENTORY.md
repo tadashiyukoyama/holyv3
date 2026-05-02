@@ -22,7 +22,13 @@
 
 - Branch: `refactor/support-approvals-fix-boundary`
 - Status: completed
-- Goal: extract the approval gate and the existing `fix_inconsistencies` flow into `server/modules/support/` while keeping the route facade compatible and leaving Phase 13.5 blocked.
+- Goal: extract the approval gate and the existing `fix_inconsistencies` flow into `server/modules/support/` while keeping the route facade compatible and leaving Phase 13.5 as the final parity closure step.
+
+## Phase 13.5
+
+- Branch: `codex/support-final-parity-closure`
+- Status: completed
+- Goal: close Phase 13 formally with a docs-only final parity closure while keeping the support facade, the governed module and the approval rules intact.
 
 ## Current support surface
 
@@ -142,7 +148,8 @@
    - completed on `refactor/support-approvals-fix-boundary`
    - keep the approval gate explicit for operational fixes and preserve the existing channel-sync repair only
 4. `13.5` final parity closure
-   - blocked until the Guardiao approves the closure step
+   - completed on `codex/support-final-parity-closure`
+   - formally close Phase 13 while keeping the route facade and governed support modules intact
 
 ## Acceptance criteria
 
@@ -159,11 +166,11 @@
 - no arbitrary command execution is added
 - no write is created without approval, except the existing chat history and audit persistence
 - `server/modules/support/` remains the governed future target for later slices
-- `Fase 13.2`, `Fase 13.3` and `Fase 13.4` are completed locally, and `Fase 13.5` is not started
+- `Fase 13.2`, `Fase 13.3`, `Fase 13.4` and `Fase 13.5` are completed locally, and `Fase 13` is formally closed
 
 ## Safety note
 
 - This inventory does not change behavior.
 - Phase 13.2 creates the first functional support boundary without changing the public contract, Phase 13.3 adds chat/audit governance without changing the public contract, and Phase 13.4 adds the approval/fix boundary without changing the public contract.
 - `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/` and `server/modules/messaging/handoff/` are listed only as governed dependencies for future slices.
-> - Phase 13.5 remains a future final parity closure.
+> - Phase 13.5 completed as the final parity closure, so Phase 13 is formally closed.

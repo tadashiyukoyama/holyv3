@@ -2693,7 +2693,59 @@ Move a regra de approval e o reparo existente para a boundary de suporte, manten
 - redaction preservada em args, result e decision
 - nenhum write novo foi criado
 - nenhum segredo, token ou credencial foi exposto
-- Fase 13.5 nao iniciada
+- Fase 13.5 concluida como fechamento final em `codex/support-final-parity-closure`
+
+### Fase 13.5 - Support final parity closure
+
+#### Branch
+
+`codex/support-final-parity-closure`
+
+#### Status
+
+docs-only / final parity closure
+
+#### Objetivo
+
+Fechar formalmente a Fase 13, registrando paridade, escopo concluido, riscos restantes e criterios de seguranca do suporte interno governado sem alterar codigo funcional.
+
+#### O que muda
+
+Apenas documentacao, checklist e memoria. Nenhum codigo funcional, rota, payload, write ou ferramenta nova foi alterado nesta fatia.
+
+#### Como testar
+
+- `npm.cmd run check`
+- `npm.cmd test`
+- `npm.cmd run build`
+- `git diff --check`
+- `git diff --cached --check`
+- `node -e "JSON.parse(require('fs').readFileSync('Memory/memory.json','utf8')); console.log('memory.json ok')"`
+- `gh pr checks <PR> --watch`
+
+#### Como validar
+
+Confirmar que `server/modules/support/` cobre `tools`, `history`, `scan`, `chat`, `audit`, `approvals` e `fixes`; que `server/routes/support.ts` segue como fachada compatível; que `GET /api/support/tools`, `GET /api/support/history`, `POST /api/support/scan`, `POST /api/support/chat` e `POST /api/support/tool` foram preservados; que `db_scan` continua read-only; que `run_checklist` continua safe; que `fix_inconsistencies` continua approval mandatory e continua limitado ao sync de channels existente; que `support_audit` e `support_messages` seguem obrigatórios; e que nenhuma próxima fase foi iniciada.
+
+#### Docs a atualizar
+
+`Docs/Architecture/SUPPORT-AGENT-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar o fechamento formal da Fase 13, as boundaries de suporte e o backlog futuro apenas como risco, sem iniciar nova fase.
+
+#### Criterio de conclusao
+
+Fase 13 formalmente fechada, 13.1, 13.2, 13.3, 13.4 e 13.5 registradas como concluidas e nenhuma nova fase iniciada.
+
+#### Relatorio de Paridade do Inventario
+
+Listar `server/modules/support/`, `server/routes/support.ts`, `GET /api/support/tools`, `GET /api/support/history`, `POST /api/support/scan`, `POST /api/support/chat`, `POST /api/support/tool`, `db_scan`, `run_checklist`, `fix_inconsistencies`, `support_audit`, `support_messages`, auditoria, redaction e a exclusao de qualquer novo write.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se algum comportamento publico mudar, se `fix_inconsistencies` deixar de ser approval mandatory, se `db_scan` deixar de ser leitura, se auditoria/redaction perderem cobertura, ou se qualquer proxima fase for iniciada.
 
 ### Fase 14 - Banco, migrations e integridade
 
@@ -3991,7 +4043,7 @@ Move a regra de approval e o reparo existente para a boundary de suporte, manten
 - redaction preservada em args, result e decision
 - nenhum write novo foi criado
 - nenhum segredo, token ou credencial foi exposto
-- Fase 13.5 nao iniciada
+- Fase 13.5 concluida como fechamento final em `codex/support-final-parity-closure`
 
 ### Fase 14 - Banco, migrations e integridade
 
