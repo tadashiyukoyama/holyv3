@@ -2527,7 +2527,15 @@ Listar `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, `server
 
 Bloqueia se qualquer comportamento publico mudar, se uma ferramenta real for executada, se writes aparecerem, se secrets/prompt settings aparecerem, ou se uma nova fatia de IA for adiantada sem novo Guardiao gate.
 
-### Fase 13 - Suporte interno governado
+### Fase 13.1 - Support agent inventory + governance boundary
+
+#### Status
+
+docs-only / inventory decision
+
+#### Objetivo
+
+Mapear e registrar a fronteira do suporte interno governado antes de qualquer extração funcional.
 
 #### Branch
 
@@ -2569,6 +2577,11 @@ Bloqueia se qualquer comportamento publico mudar, se uma ferramenta real for exe
 - historico persiste
 - acao perigosa nao roda livre
 - testes de support verdes
+- `db_scan` continua leitura
+- `run_checklist` continua seguro
+- `fix_inconsistencies` continua exigindo aprovacao obrigatoria
+- historico e auditoria permanecem obrigatorios
+- Fase 13.2 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 
@@ -3724,7 +3737,11 @@ Listar `server/modules/ai/concierge/`, `server/modules/ai/prompts/`, `server/mod
 #### Ponto de veto do Guardiao
 Bloqueia se qualquer comportamento publico mudar, se uma acao critica for habilitada, se uma ferramenta real executar, se prompts/settings/credenciais aparecerem ou se alguma futura fatia de IA iniciar sem novo gate do Guardiao.
 
-### Fase 13 - Suporte interno governado
+### Fase 13.1 - Support agent inventory + governance boundary
+
+#### Status
+
+docs-only / inventory decision
 
 #### Objetivo
 Separar suporte interno com scan, chat, tools, history, audit, approvals e policies.
@@ -3736,22 +3753,27 @@ Cria um modulo de suporte que respeita leitura segura, aprovacao para acao perig
 Rodar testes de support e validar listagem de ferramentas, scan, historico, approvals e policies.
 
 #### Como validar
-Confirmar que `db_scan` fica somente leitura e que `run_checklist` e `fix_inconsistencies` seguem a regra de aprovacao.
+Confirmar que `db_scan` fica somente leitura, que `run_checklist` segue a regra de seguro e que `fix_inconsistencies` continua exigindo aprovacao obrigatoria.
 
 #### Docs a atualizar
-`Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md`, `Memory/memory.json`.
+`Docs/Architecture/SUPPORT-AGENT-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
 Registrar o conjunto de ferramentas de suporte e as regras de aprovacao.
 
 #### Criterio de conclusao
 Suporte lista ferramentas, persiste historico e nao executa acao perigosa sem controle.
+- `db_scan` continua leitura
+- `run_checklist` continua seguro
+- `fix_inconsistencies` continua exigindo aprovacao obrigatoria
+- historico e auditoria permanecem obrigatorios
+- Fase 13.2 nao iniciada
 
 #### Relatorio de Paridade do Inventario
-Listar tools, history, scan, chat, db_scan, run_checklist, fix_inconsistencies, support_audit e support_messages.
+Listar `server/routes/support.ts`, `server/routes/support.test.ts`, `shared/aiGovernance.ts`, `server/shared/aiGovernance.test.ts`, `server/modules/messaging/handoff/`, `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, tools, history, scan, chat, db_scan, run_checklist, fix_inconsistencies, support_audit e support_messages.
 
 #### Ponto de veto do Guardiao
-Bloqueia se suporte deixar de ser governado, se scan virar escrita livre ou se o historico perder auditoria.
+Bloqueia se suporte deixar de ser governado, se db_scan deixar de ser leitura, se run_checklist deixar de ser seguro, se fix_inconsistencies virar escrita livre, se o historico perder auditoria, se secrets completos aparecerem ou se a Fase 13.2 for adiantada sem gate.
 
 ### Fase 14 - Banco, migrations e integridade
 
