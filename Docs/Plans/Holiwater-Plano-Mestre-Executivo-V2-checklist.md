@@ -656,7 +656,33 @@
 - [x] Historico e auditoria mantidos como obrigatorios
 - [x] Nenhum codigo funcional foi alterado
 - [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 13.2 nao iniciada
+- [x] Fase 13.2 iniciada em `refactor/support-tools-history-scan-boundary`
+
+## Fase 13.2 - Support tools/history/scan boundary
+
+- [x] `server/modules/support/` criado
+- [x] `server/modules/support/README.md` criado
+- [x] `server/modules/support/index.ts` criado
+- [x] `server/modules/support/types.ts` criado
+- [x] `server/modules/support/tools.ts` criado
+- [x] `server/modules/support/history.ts` criado
+- [x] `server/modules/support/scan.ts` criado
+- [x] `server/modules/support/tools.test.ts` criado
+- [x] `server/modules/support/history.test.ts` criado
+- [x] `server/modules/support/scan.test.ts` criado
+- [x] `server/routes/support.ts` continua compativel
+- [x] `GET /api/support/tools` preservado
+- [x] `GET /api/support/history` preservado
+- [x] `POST /api/support/scan` preservado
+- [x] `db_scan` continua leitura
+- [x] `run_checklist` continua seguro
+- [x] `fix_inconsistencies` continua approval mandatory e nao entrou nesta fatia
+- [x] `support_audit` e `support_messages` continuam obrigatorios
+- [x] redaction continua funcionando
+- [x] nenhum write novo foi criado
+- [x] nenhum segredo, token ou credencial foi exposto
+- [x] sem frontend, schema, migration, deploy ou VPS
+- [x] Fase 13.3 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 

@@ -6,16 +6,31 @@
 - Status: docs-only / inventory decision
 - Goal: map and register the internal support surface before any functional extraction, keeping tools, history, scan, chat, audit and approvals under explicit policy and human control.
 
+## Phase 13.2
+
+- Branch: `refactor/support-tools-history-scan-boundary`
+- Status: functional boundary created, draft PR open
+- Goal: extract the read-only support tools, history and scan boundary while keeping the route facade compatible and leaving chat/audit/approval workflows for later slices.
+
 ## Current support surface
 
 ### Route and audit entrypoints
 
 - `server/routes/support.ts`
   - exposes `/api/support/tools`, `/history`, `/scan`, `/tool` and `/chat`
-  - owns the route-level approval gates, audit logging and secret redaction
+  - remains the HTTP facade for support
   - wires `db_scan`, `run_checklist` and `fix_inconsistencies` through the shared governance table
+- `server/modules/support/`
+  - owns the new tools/history/scan boundary
+  - keeps support tools read-only, history redacted and scan read-only
 - `server/routes/support.test.ts`
   - covers auth, governance, read-only scan, approved fixes and redaction behavior
+- `server/modules/support/tools.test.ts`
+  - covers the governed support tool registry
+- `server/modules/support/history.test.ts`
+  - covers redacted support history
+- `server/modules/support/scan.test.ts`
+  - covers the read-only scan result and alerts
 - `shared/aiGovernance.ts`
   - shared governance table for support tools and Telegram actions
   - redaction helpers for strings and nested payloads
@@ -79,6 +94,9 @@
 
 - `server/routes/support.test.ts`
 - `server/shared/aiGovernance.test.ts`
+- `server/modules/support/tools.test.ts`
+- `server/modules/support/history.test.ts`
+- `server/modules/support/scan.test.ts`
 - `server/modules/messaging/handoff/service.test.ts`
 - `server/modules/channels/telegram-manager/approvals/service.test.ts`
 - `server/modules/ai/tool-policy/toolPolicy.test.ts`
@@ -86,8 +104,8 @@
 
 ## Gaps
 
-- `server/modules/support/` does not exist yet.
-- Support tools, history, scan, chat and audit are still centralized in the route layer plus the shared governance helper.
+- `server/modules/support/` now exists only for tools/history/scan.
+- Support chat, audit and approval execution are still centralized in the route layer plus the shared governance helper.
 - `fix_inconsistencies` can mutate channel sync through `syncMessagingChannelsFromSettings()` and therefore must remain approval-gated.
 - Support chat currently persists history inline and must keep redaction and audit mandatory.
 - Future support/AI integration must remain governed, not automatic.
@@ -95,7 +113,8 @@
 ## Proposed Phase 13 split
 
 1. `13.2` tools/history/scan boundary
-   - isolate read-only support tools and history into `server/modules/support/`
+   - completed on `refactor/support-tools-history-scan-boundary`
+   - isolate read-only support tools, history and scan into `server/modules/support/`
 2. `13.3` chat/audit boundary
    - isolate support chat, redaction and audit logging into `server/modules/support/`
 3. `13.4` approvals/fix_inconsistencies boundary
@@ -105,6 +124,8 @@
 
 ## Acceptance criteria
 
+- `server/modules/support/` exists for tools/history/scan
+- `server/routes/support.ts` remains the compatibility facade
 - `db_scan` remains read-only
 - `run_checklist` remains safe
 - `fix_inconsistencies` requires mandatory approval
@@ -113,11 +134,11 @@
 - no secret is exposed in UI, logs, docs or payloads
 - no arbitrary command execution is added
 - no write is created without approval
-- `server/modules/support/` remains the future target only
-- `Fase 13.2` is not started
+- `server/modules/support/` remains the governed future target for later slices
+- `Fase 13.2` is completed locally, and `Fase 13.3` is not started
 
 ## Safety note
 
 - This inventory does not change behavior.
-- No functional code was altered for Phase 13.1.
+- Phase 13.2 creates the first functional support boundary without changing the public contract.
 - `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/` and `server/modules/messaging/handoff/` are listed only as governed dependencies for future slices.

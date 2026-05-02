@@ -53,7 +53,8 @@
         "2026-05-01 Phase 12.1 opened as a docs-only inventory decision for AI concierge, mapping the current public AI surface. 2026-05-01 Phase 12.2 completed on refactor/ai-concierge-core-boundary, creating the first functional boundary in server/modules/ai/concierge/ while service.ts and the helper modules remain compatibility facades.",
         "2026-05-01 Phase 12.3 completed on refactor/ai-prompts-boundary, creating the pure prompt composition boundary in server/modules/ai/prompts/ while replyGeneration.ts remains a compatibility facade.",
         "2026-05-01 Phase 12.4 completed on refactor/ai-tool-policy-boundary, creating the pure tool-policy boundary in server/modules/ai/tool-policy/ while concierge and prompts remain compatibility facades.",
-        "2026-05-01 Phase 12.5 completed on codex/ai-final-parity-closure, formally closing Phase 12 while `server/modules/ai/concierge/`, `server/modules/ai/prompts/` and `server/modules/ai/tool-policy/` remain compatibility-safe boundaries and future safety/audit/reply-composer work stays backlog-only."
+        "2026-05-01 Phase 12.5 completed on codex/ai-final-parity-closure, formally closing Phase 12 while `server/modules/ai/concierge/`, `server/modules/ai/prompts/` and `server/modules/ai/tool-policy/` remain compatibility-safe boundaries and future safety/audit/reply-composer work stays backlog-only.",
+        "2026-05-02 Phase 13.2 started on refactor/support-tools-history-scan-boundary, creating the first functional support boundary in server/modules/support/ for tools/history/scan while server/routes/support.ts remains the compatibility facade and fix_inconsistencies stays route-owned for later slices."
     ],
     "work_mode": [
         "Always inspect the real app before planning",
@@ -830,5 +831,11 @@
         "scope": "docs-only support agent inventory and governance boundary on refactor/support-agent-governance",
         "notes": "server/routes/support.ts, shared/aiGovernance.ts, server/shared/aiGovernance.test.ts, server/modules/messaging/handoff/, server/modules/ai/tool-policy/, server/modules/ai/concierge/ and the support UI were inventoried; db_scan was classified as read-only, run_checklist as safe, and fix_inconsistencies as approval mandatory.",
         "result": "Phase 13.1 documented the governed support boundary without changing behavior, writes, secrets handling or approvals."
+    },
+    "support_tools_history_scan_boundary_2026_05_02": {
+        "status": "in_progress",
+        "scope": "first functional support boundary for tools/history/scan on refactor/support-tools-history-scan-boundary",
+        "notes": "server/modules/support/ now owns the read-only tools/history/scan boundary while server/routes/support.ts stays as facade for chat and approval-gated operations; db_scan stays read-only, run_checklist stays safe, and fix_inconsistencies remains approval-mandatory outside this slice.",
+        "result": "Phase 13.2 created the first functional support boundary locally with draft PR #51 open."
     }
 }

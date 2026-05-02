@@ -1,92 +1,25 @@
 import { Router } from "express";
-import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { AuthedRequest } from "../auth/middleware";
 import { hasPermission, requirePermission } from "../auth/permissions";
 import { db, schema } from "../db";
-import { isVisibleTable } from "../tables/utils";
 import { syncMessagingChannelsFromSettings } from "../messaging/service";
 import {
   getSupportToolGovernance,
-  listSupportTools,
   redactSensitiveText,
   redactSensitiveValue,
 } from "@shared/aiGovernance";
-
-const CHANNEL_SYNC_RULES = [
-  { code: "whatsapp", enabledKey: "whatsapp_enabled" },
-  { code: "instagram", enabledKey: "instagram_enabled" },
-  { code: "telegram", enabledKey: "telegram_enabled" },
-  { code: "site_chat", enabledKey: "site_chat_enabled" },
-] as const;
+import {
+  getSupportHistory,
+  listSupportTools,
+  scanSupportState,
+} from "../modules/support";
 
 export const requireSupportRead = requirePermission("support:read");
 export const requireSupportExecute = requirePermission("support:execute");
 
-function isTruthySetting(value?: string | null) {
-  return value === "true" || value === "1" || value === "on";
-}
-
-async function getChannelSyncAlerts() {
-  const [settingsRows, channelsRows] = await Promise.all([db.select().from(schema.settings), db.select().from(schema.messagingChannels)]);
-  const settingsMap = Object.fromEntries(settingsRows.map(row => [row.key, row.value ?? ""]));
-  const channelsByCode = new Map(channelsRows.map(channel => [channel.code, channel]));
-  const alerts = [] as Array<{ level: "warn"; message: string }>;
-
-  for (const rule of CHANNEL_SYNC_RULES) {
-    const channel = channelsByCode.get(rule.code);
-    if (!channel) {
-      alerts.push({ level: "warn", message: `Canal ${rule.code} ausente em messaging_channels` });
-      continue;
-    }
-
-    const expectedEnabled = settingsMap[rule.enabledKey] ? isTruthySetting(settingsMap[rule.enabledKey]) : channel.enabled;
-    if (channel.enabled !== expectedEnabled) {
-      alerts.push({ level: "warn", message: `Canal ${rule.code} desincronizado entre settings e messaging_channels` });
-    }
-  }
-
-  return {
-    channelCount: channelsRows.length,
-    activePublicChannels: channelsRows.filter(channel => channel.kind === "public" && channel.enabled).length,
-    alerts,
-  };
-}
-
-async function dbScan() {
-  const channelState = await getChannelSyncAlerts();
-  const tablesRows = await db.select().from(schema.tables).where(eq(schema.tables.isActive, true));
-  const tablesCount = tablesRows.filter(isVisibleTable).length;
-  const reservationsCount = await db.$count(schema.reservations);
-  const waitlistCount = await db.$count(schema.waitlist);
-  const customersCount = await db.$count(schema.customers);
-
-  const orphanReservations = await db
-    .select({ c: count() })
-    .from(schema.reservations)
-    .leftJoin(schema.tables, eq(schema.tables.id, schema.reservations.tableId))
-    .where(and(isNotNull(schema.reservations.tableId), isNull(schema.tables.id)));
-
-  const orphanCount = Number(orphanReservations[0]?.c ?? 0);
-
-  return {
-    counts: {
-      tables: tablesCount,
-      reservations: reservationsCount,
-      waitlist: waitlistCount,
-      customers: customersCount,
-      channels: channelState.channelCount,
-      activeChannels: channelState.activePublicChannels,
-    },
-    alerts: [
-      orphanCount > 0 ? { level: "warn", message: `Reservas apontando para mesas inexistentes: ${orphanCount}` } : null,
-      ...channelState.alerts,
-    ].filter(Boolean),
-  };
-}
-
 async function runChecklist(kind: "open" | "close") {
-  const scan = await dbScan();
+  const scan = await scanSupportState();
   const items =
     kind === "open"
       ? [
@@ -104,7 +37,7 @@ async function runChecklist(kind: "open" | "close") {
 
 async function fixInconsistencies() {
   const repairedChannels = await syncMessagingChannelsFromSettings();
-  const scan = await dbScan();
+  const scan = await scanSupportState();
   return {
     ok: true,
     repairs: [
@@ -155,23 +88,11 @@ export function supportRouter() {
     const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId.trim() : "";
     if (!sessionId) return res.status(400).json({ error: "invalid_body" });
 
-    const messages = await db
-      .select()
-      .from(schema.supportMessages)
-      .where(eq(schema.supportMessages.sessionId, sessionId))
-      .orderBy(schema.supportMessages.createdAt);
-
-    return res.json({
-      sessionId,
-      messages: messages.map(message => ({
-        ...message,
-        content: sanitizeSupportMessage(String(message.content ?? "")),
-      })),
-    });
+    return res.json(await getSupportHistory(sessionId));
   });
 
   r.post("/scan", requireSupportRead, async (_req, res) => {
-    const result = await dbScan();
+    const result = await scanSupportState();
     await logAudit("support.scan", result);
     return res.json(result);
   });
@@ -199,7 +120,7 @@ export function supportRouter() {
     }
 
     let result: any = null;
-    if (body.data.id === "db_scan") result = await dbScan();
+    if (body.data.id === "db_scan") result = await scanSupportState();
     if (body.data.id === "run_checklist") {
       const kind = body.data.args?.kind === "close" ? "close" : "open";
       result = await runChecklist(kind);

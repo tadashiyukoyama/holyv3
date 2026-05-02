@@ -2581,7 +2581,61 @@ Mapear e registrar a fronteira do suporte interno governado antes de qualquer ex
 - `run_checklist` continua seguro
 - `fix_inconsistencies` continua exigindo aprovacao obrigatoria
 - historico e auditoria permanecem obrigatorios
-- Fase 13.2 nao iniciada
+- Fase 13.2 iniciada em `refactor/support-tools-history-scan-boundary`
+
+### Fase 13.2 - Support tools/history/scan boundary
+
+#### Status
+
+boundary created
+
+#### Objetivo
+
+Criar a primeira boundary funcional de suporte em `server/modules/support/`, extraindo apenas ferramentas seguras/read-only, listagem de ferramentas, historico e scan read-only, mantendo `server/routes/support.ts` como fachada compatível e deixando chat/audit e `fix_inconsistencies` para as proximas fatias.
+
+#### Branch
+
+`refactor/support-tools-history-scan-boundary`
+
+#### O que foi criado
+
+- `server/modules/support/`
+- `README.md`
+- `index.ts`
+- `types.ts`
+- `tools.ts`
+- `history.ts`
+- `scan.ts`
+- `tools.test.ts`
+- `history.test.ts`
+- `scan.test.ts`
+
+#### Preservar
+
+- `GET /api/support/tools`
+- `GET /api/support/history`
+- `POST /api/support/scan`
+- `db_scan`
+- `run_checklist`
+- `support_audit`
+- `support_messages`
+
+#### Regra
+
+- `db_scan` = leitura
+- `run_checklist` = seguro
+- `fix_inconsistencies` = aprovacao obrigatoria
+- `fix_inconsistencies` nao entra nesta fatia
+
+#### Criterio de aceite
+
+- boundary tools/history/scan criada
+- route facade compativel
+- `db_scan` continua leitura
+- `run_checklist` continua seguro
+- redaction continua funcionando
+- audit/historico continuam obrigatorios
+- Fase 13.3 nao iniciada
 
 ### Fase 14 - Banco, migrations e integridade
 
@@ -3767,7 +3821,63 @@ Suporte lista ferramentas, persiste historico e nao executa acao perigosa sem co
 - `run_checklist` continua seguro
 - `fix_inconsistencies` continua exigindo aprovacao obrigatoria
 - historico e auditoria permanecem obrigatorios
-- Fase 13.2 nao iniciada
+- Fase 13.2 iniciada em `refactor/support-tools-history-scan-boundary`
+
+### Fase 13.2 - Support tools/history/scan boundary
+
+#### Status
+
+boundary created
+
+#### Objetivo
+
+Criar a primeira boundary funcional de suporte em `server/modules/support/`, extraindo apenas ferramentas seguras/read-only, listagem de ferramentas, historico e scan read-only, mantendo `server/routes/support.ts` como fachada compatível e deixando chat/audit e `fix_inconsistencies` para as proximas fatias.
+
+#### Branch
+
+`refactor/support-tools-history-scan-boundary`
+
+#### O que foi criado
+
+- `server/modules/support/`
+- `README.md`
+- `index.ts`
+- `types.ts`
+- `tools.ts`
+- `history.ts`
+- `scan.ts`
+- `tools.test.ts`
+- `history.test.ts`
+- `scan.test.ts`
+
+#### Preservar
+
+- `GET /api/support/tools`
+- `GET /api/support/history`
+- `POST /api/support/scan`
+- `db_scan`
+- `run_checklist`
+- `support_audit`
+- `support_messages`
+
+#### Regra
+
+- `db_scan` = leitura
+- `run_checklist` = seguro
+- `fix_inconsistencies` = aprovacao obrigatoria
+- `fix_inconsistencies` nao entra nesta fatia
+
+#### Criterio de aceite
+
+- boundary tools/history/scan criada
+- route facade compativel
+- `db_scan` continua leitura
+- `run_checklist` continua seguro
+- redaction continua funcionando
+- audit/historico continuam obrigatorios
+- Fase 13.3 nao iniciada
+
+### Fase 14 - Banco, migrations e integridade
 
 #### Relatorio de Paridade do Inventario
 Listar `server/routes/support.ts`, `server/routes/support.test.ts`, `shared/aiGovernance.ts`, `server/shared/aiGovernance.test.ts`, `server/modules/messaging/handoff/`, `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, tools, history, scan, chat, db_scan, run_checklist, fix_inconsistencies, support_audit e support_messages.
