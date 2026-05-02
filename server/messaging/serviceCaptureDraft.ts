@@ -1,5 +1,5 @@
 import { getHouseByKey, type HouseKey } from "./houseDirectory";
-import { extractReservationPhoneDigits, isTruthlike, normalizeFlowText } from "./conversationHelpers";
+import { extractReservationPhoneDigits, isTruthlike, normalizeFlowText, normalizePhone } from "./conversationHelpers";
 import { normalizeReservationPartySizeValue, normalizeReservationTimeValue, normalizeReservationDraftValues } from "./reservationNormalization";
 import { serviceSectorLabel, type PublicServiceSector } from "./serviceTaxonomy";
 import type { PublicChannelCode } from "./service";
@@ -137,7 +137,7 @@ export function parseServiceCaptureName(message: string) {
 }
 
 export function parseReservationPhone(message: string) {
-  return extractReservationPhoneDigits(message);
+  return normalizePhone(extractReservationPhoneDigits(message));
 }
 
 export function isServiceCaptureAnswerValid(

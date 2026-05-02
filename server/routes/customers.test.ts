@@ -103,6 +103,22 @@ function mockCustomerSelectRows(rows: Array<Record<string, unknown>>) {
   });
 }
 
+function mockCustomerSelectRowsSequence(...rowSets: Array<Array<Record<string, unknown>>>) {
+  for (const rows of rowSets) {
+    const terminal = {
+      limit: vi.fn(async () => rows),
+    };
+    const fromResult = {
+      where: vi.fn(() => terminal),
+      orderBy: vi.fn(async () => rows),
+      limit: vi.fn(async () => rows),
+    };
+    dbMock.select.mockImplementationOnce(() => ({
+      from: vi.fn(() => fromResult),
+    }));
+  }
+}
+
 function mockCustomerInsertReturningId(id = "customer-1") {
   const returningId = vi.fn(async () => [{ id }]);
   const values = vi.fn(() => ({ $returningId: returningId }));
@@ -136,7 +152,7 @@ describe("customers router auth", () => {
   });
 
   it("protects POST /api/customers", async () => {
-    const body = { name: "Ana", company: "Acme", phone: "11999990000", notes: "VIP" };
+    const body = { name: "Ana", company: "Acme", phone: "11 99999-0000", notes: "VIP" };
 
     const unauthenticated = await request(createApp(), "POST", "/api/customers", body);
     expect(unauthenticated.response.status).toBe(401);
@@ -147,13 +163,46 @@ describe("customers router auth", () => {
     expect(viewer.body).toEqual({ error: "forbidden" });
 
     mockCustomerInsertReturningId();
-    mockCustomerSelectRows([
-      { id: "cust-1", name: "Ana", company: "Acme", phone: "11999990000", notes: "VIP", historySummary: null },
-    ]);
+    mockCustomerSelectRowsSequence(
+      [],
+      [{ id: "cust-1", name: "Ana", company: "Acme", phone: "5511999990000", notes: "VIP", historySummary: null }]
+    );
     const allowed = await request(createApp("manager"), "POST", "/api/customers", body);
     expect(allowed.response.status).toBe(200);
     expect(allowed.body).toEqual({
-      customer: { id: "cust-1", name: "Ana", company: "Acme", phone: "11999990000", notes: "VIP", historySummary: null },
+      customer: { id: "cust-1", name: "Ana", company: "Acme", phone: "5511999990000", notes: "VIP", historySummary: null },
+    });
+  });
+
+  it("reuses an existing customer when the phone is equivalent", async () => {
+    mockCustomerSelectRowsSequence(
+      [
+        { id: "cust-1", name: "Ana", company: "Acme", phone: "11777700123", notes: "VIP", historySummary: null },
+      ],
+      [
+        { id: "cust-1", name: "Ana Souza", company: "Acme", phone: "5511777700123", notes: "VIP", historySummary: null },
+      ]
+    );
+
+    const set = vi.fn(() => ({
+      where: vi.fn(async () => undefined),
+    }));
+    dbMock.update.mockReturnValue({ set });
+
+    const body = { name: "Ana Souza", company: "Acme", phone: "11 77770-0123", notes: "VIP" };
+    const allowed = await request(createApp("manager"), "POST", "/api/customers", body);
+
+    expect(allowed.response.status).toBe(200);
+    expect(allowed.body).toEqual({
+      customer: { id: "cust-1", name: "Ana Souza", company: "Acme", phone: "5511777700123", notes: "VIP", historySummary: null },
+    });
+    expect(dbMock.insert).not.toHaveBeenCalled();
+    expect(set).toHaveBeenCalledWith({
+      name: "Ana Souza",
+      company: "Acme",
+      phone: "5511777700123",
+      notes: "VIP",
+      updatedAt: expect.any(Date),
     });
   });
 

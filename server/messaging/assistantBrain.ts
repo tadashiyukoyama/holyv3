@@ -21,7 +21,7 @@ import {
   serviceSectorRequiresCompany,
   type PublicServiceSector,
 } from "./serviceTaxonomy";
-import { extractReservationPhoneDigits } from "./conversationHelpers";
+import { extractReservationPhoneDigits, normalizePhone } from "./conversationHelpers";
 import {
   normalizeReservationDateValue,
   normalizeReservationPartySizeValue,
@@ -415,7 +415,7 @@ function parseReservationPartySize(message: string, allowBareNumber = false) {
 }
 
 function parseReservationPhone(message: string) {
-  return extractReservationPhoneDigits(message);
+  return normalizePhone(extractReservationPhoneDigits(message));
 }
 
 function parseReservationName(message: string) {

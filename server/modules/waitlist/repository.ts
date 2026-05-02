@@ -1,5 +1,6 @@
 import { eq, like } from "drizzle-orm";
 import { db, schema } from "../../db";
+import { normalizePhone } from "../../../shared/phone";
 import type { WaitlistStatus } from "./status";
 
 export type WaitlistClient = Pick<typeof db, "select" | "insert">;
@@ -48,7 +49,7 @@ export async function createWaitlistRecord(input: WaitlistCreateRecordInput, cli
     .insert(schema.waitlist)
     .values({
       customerName: input.customerName,
-      customerPhone: input.customerPhone ?? null,
+      customerPhone: normalizePhone(input.customerPhone) ?? null,
       roomId: input.roomId ?? null,
       partySize: input.partySize,
       status: input.status ?? "waiting",

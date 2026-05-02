@@ -93,8 +93,8 @@ function mockSelectDirectRowsOnce(rows: unknown[]) {
 
 describe("isReservationStepAnswerValid", () => {
   it("extracts a phone number from a mixed reservation message", () => {
-    expect(parseReservationPhone("11971485057 As 20 horas 4 pessoas")).toBe("11971485057");
-    expect(parseReservationPhone("Meu telefone e (11) 97148-5057, as 20h")).toBe("11971485057");
+    expect(parseReservationPhone("11971485057 As 20 horas 4 pessoas")).toBe("5511971485057");
+    expect(parseReservationPhone("Meu telefone e (11) 97148-5057, as 20h")).toBe("5511971485057");
   });
 
   it("treats ok as a truthlike confirmation", () => {

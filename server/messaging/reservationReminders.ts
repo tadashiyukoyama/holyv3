@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "../db";
+import { normalizePhone } from "./conversationHelpers";
 import {
   drainMessagingActionOutbox,
   enqueueMessagingActionOutbox,
@@ -30,11 +31,6 @@ let reservationReminderWorkerStarted = false;
 
 function pad2(value: number) {
   return String(value).padStart(2, "0");
-}
-
-function normalizePhone(value: string | null | undefined) {
-  const digits = `${value ?? ""}`.replace(/\D+/g, "");
-  return digits || null;
 }
 
 function normalizeTime(value: string) {
@@ -339,12 +335,13 @@ async function deliverReservationReminder(
 
   const conversationId = await findReminderConversationId(reservation);
   const houseLabel = await resolveReservationHouseLabel(reservation);
+  const normalizedPhone = normalizePhone(reservation.customerPhone);
   const outbound = await sendPublicOutboundMessage({
     channelCode: "whatsapp",
     displayName: reservation.customerName,
     phone: reservation.customerPhone ?? null,
     content: buildReservationReminderText(reservation, kind, houseLabel),
-    externalId: normalizePhone(reservation.customerPhone) ? `whatsapp:${normalizePhone(reservation.customerPhone)}` : null,
+    externalId: normalizedPhone ? `whatsapp:${normalizedPhone}` : null,
     intent: "reservation",
     metadata: {
       reservationId: reservation.id,

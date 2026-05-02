@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { normalizeBrazilianPhone } from "../../../../shared/phone";
 
 const {
   createContactMock,
@@ -30,15 +31,13 @@ const {
   };
 });
 
-vi.mock("../../../messaging/conversationHelpers", () => ({
-  isGenericDisplayName: (value?: string | null) =>
-    !value || ["visitante", "visitante do site", "visitor", "cliente", "whatsapp", "instagram", "site chat"].includes(value.toLowerCase()),
-  normalizePhone: (phone?: string | null) => {
-    if (!phone) return null;
-    const digits = phone.replace(/\D+/g, "");
-    return digits || null;
-  },
-}));
+vi.mock("../../../messaging/conversationHelpers", async () => {
+  return {
+    normalizePhone: normalizeBrazilianPhone,
+    isGenericDisplayName: (value?: string | null) =>
+      !value || ["visitante", "visitante do site", "visitor", "cliente", "whatsapp", "instagram", "site chat"].includes(value.toLowerCase()),
+  };
+});
 
 vi.mock("./repository", () => ({
   createContact: createContactMock,
@@ -92,7 +91,7 @@ describe("contacts service", () => {
     expect(result).toBe(contact);
     expect(updateContactMock).toHaveBeenCalledWith(contact.id, {
       displayName: "Ana",
-      phone: "11988887777",
+      phone: "5511988887777",
       email: "new@example.com",
       sourceChannel: "whatsapp",
       lastSeenAt: expect.any(Date),
@@ -102,7 +101,7 @@ describe("contacts service", () => {
     });
     expect(updateCustomerMock).toHaveBeenCalledWith("customer-1", {
       name: "Ana",
-      phone: "11988887777",
+      phone: "5511988887777",
       lastContactAt: expect.any(Date),
       lastChannel: "whatsapp",
       updatedAt: expect.any(Date),
@@ -110,6 +109,69 @@ describe("contacts service", () => {
     expect(createCustomerMock).not.toHaveBeenCalled();
     expect(createContactMock).not.toHaveBeenCalled();
     expect(upsertContactIdentityMock).not.toHaveBeenCalled();
+  });
+
+  it("reuses an existing customer when the inbound phone matches a legacy format", async () => {
+    const contact = {
+      id: "contact-reused",
+      customerId: "customer-existing",
+      displayName: "Visitante do site",
+      phone: "5511999999999",
+      email: null,
+      notes: null,
+      profile: null,
+      sourceChannel: "site_chat",
+    };
+
+    findContactIdentityMock.mockResolvedValueOnce(null);
+    findContactByPhoneMock.mockResolvedValueOnce(null);
+    findCustomerByPhoneMock.mockResolvedValueOnce({
+      id: "customer-existing",
+      name: "Ana",
+      company: null,
+      phone: "11999999999",
+      notes: null,
+      historySummary: null,
+      lastContactAt: null,
+      lastChannel: null,
+      lastSector: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    findContactByCustomerIdMock.mockResolvedValueOnce(null);
+    createContactMock.mockResolvedValueOnce("contact-reused");
+    findContactByIdMock.mockResolvedValueOnce(contact);
+
+    const result = await ensureCustomerAndContact({
+      channelCode: "site_chat",
+      externalId: "site-1",
+      displayName: "Visitante do site",
+      phone: "11 99999-9999",
+      email: null,
+      message: "oi",
+      metadata: null,
+    });
+
+    expect(result).toBe(contact);
+    expect(createCustomerMock).not.toHaveBeenCalled();
+    expect(updateCustomerMock).toHaveBeenCalledWith("customer-existing", {
+      name: "Visitante do site",
+      phone: "5511999999999",
+      lastContactAt: expect.any(Date),
+      lastChannel: "site_chat",
+      updatedAt: expect.any(Date),
+    });
+    expect(createContactMock).toHaveBeenCalledWith({
+      customerId: "customer-existing",
+      contactType: "customer",
+      displayName: "Visitante do site",
+      phone: "5511999999999",
+      email: null,
+      notes: null,
+      profile: null,
+      lastSeenAt: expect.any(Date),
+      sourceChannel: "site_chat",
+    });
   });
 
   it("creates a contact, customer and identity when the inbound identity is new", async () => {

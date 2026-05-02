@@ -1,5 +1,6 @@
-import { and, desc, eq, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { db, schema } from "../../../db";
+import { buildBrazilianPhoneSearchValues, normalizePhone } from "../../../../shared/phone";
 import type { PublicChannelCode } from "../core";
 import { listPreferencesByContactId } from "../preferences/repository";
 import type {
@@ -28,12 +29,24 @@ export async function findContactById(contactId: string): Promise<MessagingConta
 }
 
 export async function findContactByPhone(phone: string): Promise<MessagingContactRow | null> {
-  const rows = await db.select().from(schema.messagingContacts).where(eq(schema.messagingContacts.phone, phone)).limit(1);
+  const values = buildBrazilianPhoneSearchValues(phone);
+  if (!values.length) return null;
+  const rows = await db
+    .select()
+    .from(schema.messagingContacts)
+    .where(inArray(sql<string>`regexp_replace(${schema.messagingContacts.phone}, '[^0-9]+', '')`, values))
+    .limit(1);
   return rows[0] ?? null;
 }
 
 export async function findCustomerByPhone(phone: string): Promise<MessagingCustomerRow | null> {
-  const rows = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  const values = buildBrazilianPhoneSearchValues(phone);
+  if (!values.length) return null;
+  const rows = await db
+    .select()
+    .from(schema.customers)
+    .where(inArray(sql<string>`regexp_replace(${schema.customers.phone}, '[^0-9]+', '')`, values))
+    .limit(1);
   return rows[0] ?? null;
 }
 
@@ -56,7 +69,7 @@ export async function createCustomer(input: {
     .values({
       name: input.name,
       company: input.company,
-      phone: input.phone,
+      phone: normalizePhone(input.phone),
       notes: input.notes,
       historySummary: input.historySummary,
       lastContactAt: input.lastContactAt,
@@ -88,7 +101,7 @@ export async function createContact(input: {
       customerId: input.customerId,
       contactType: input.contactType,
       displayName: input.displayName,
-      phone: input.phone,
+      phone: normalizePhone(input.phone),
       email: input.email,
       notes: input.notes,
       profile: input.profile,
@@ -141,17 +154,20 @@ export async function upsertContactIdentity(input: {
 export async function listMessagingContacts(limit = 50, q?: string): Promise<MessagingContactRow[]> {
   const query = q?.trim();
   if (query) {
+    const phoneValues = buildBrazilianPhoneSearchValues(query);
+    const conditions = [
+      like(schema.messagingContacts.displayName, `%${query}%`),
+      like(schema.messagingContacts.phone, `%${query}%`),
+      like(schema.messagingContacts.email, `%${query}%`),
+      like(schema.messagingContacts.notes, `%${query}%`),
+    ];
+    if (phoneValues.length) {
+      conditions.push(inArray(sql<string>`regexp_replace(${schema.messagingContacts.phone}, '[^0-9]+', '')`, phoneValues));
+    }
     return db
       .select()
       .from(schema.messagingContacts)
-      .where(
-        or(
-          like(schema.messagingContacts.displayName, `%${query}%`),
-          like(schema.messagingContacts.phone, `%${query}%`),
-          like(schema.messagingContacts.email, `%${query}%`),
-          like(schema.messagingContacts.notes, `%${query}%`)
-        )
-      )
+      .where(or(...conditions))
       .orderBy(desc(schema.messagingContacts.updatedAt))
       .limit(limit);
   }

@@ -15,7 +15,7 @@ vi.mock("../../../../db", () => {
                   name: "Cesar",
                   company: "Holy Water",
                   role: "manager",
-                  phone: "11961240197",
+                  phone: "5511961240197",
                   email: "cesar@example.com",
                   notes: "Novo contato",
                   metadata: { source: "telegram" },
@@ -69,7 +69,7 @@ describe("telegram-manager contacts", () => {
     });
 
     expect(contact?.id).toBe("contact-1");
-    expect(contact?.phone).toBe("11961240197");
+    expect(contact?.phone).toBe("5511961240197");
     expect(contact?.name).toBe("Cesar");
   });
 });
