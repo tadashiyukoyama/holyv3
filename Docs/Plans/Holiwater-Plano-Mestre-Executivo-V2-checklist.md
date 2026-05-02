@@ -542,7 +542,7 @@
 - [x] `server/messaging/actionOutbox.test.ts` e `server/messaging/outbound.test.ts` continuam verdes
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 11.4 nao iniciada
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
 
 ## Fase 11.4 - Delivery status / dead-letter decision
 
@@ -556,7 +556,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/OUTBOX-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
 
 ## Fase 11.5 - Final parity closure
 
@@ -570,7 +570,7 @@
 - [x] Nenhum codigo funcional foi alterado
 - [x] Nenhum schema, migration, frontend, banco, deploy ou VPS foi tocado
 - [x] Docs, checklist e memoria atualizados para o fechamento final
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
 
 ## Fase 12.1 - IA publica / concierge - inventario e governanca
 
@@ -597,7 +597,7 @@
 - [x] Nenhum codigo funcional fora da boundary minima foi alterado
 - [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
 
 ## Fase 12.3 - IA publica / concierge - prompts boundary
 
@@ -611,7 +611,7 @@
 - [x] Nenhuma acao critica foi habilitada
 - [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
 
 ## Fase 12.4 - IA publica / concierge - tool-policy boundary
 
@@ -625,7 +625,25 @@
 - [x] Nenhum comportamento publico mudou
 - [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
 - [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
-- [x] Fase 12.5 nao iniciada
+- [x] Fase 12.5 concluida como fechamento final da Fase 12
+
+## Fase 12.5 - IA publica / concierge - final parity closure
+
+- [x] Fase 12 formalmente fechada
+- [x] 12.1, 12.2, 12.3, 12.4 e 12.5 registradas como concluidas
+- [x] `server/modules/ai/concierge/` continua cobrindo policy, guardrails e fallback
+- [x] `server/modules/ai/prompts/` continua cobrindo composicao pura do prompt publico
+- [x] `server/modules/ai/tool-policy/` continua cobrindo classificacao/policy pura de acoes/ferramentas
+- [x] `server/messaging/replyGeneration.ts` continua compativel
+- [x] Comportamento publico, rotas, payloads e UX permanecem preservados
+- [x] IA continua limitada a sugerir, compor e classificar
+- [x] Nenhuma acao critica foi habilitada
+- [x] Fallback deterministico sem `OPENAI_API_KEY` continua preservado
+- [x] Nenhum prompt, secret, token ou credencial foi exposto
+- [x] Nenhuma ferramenta real foi executada e nenhum write foi criado
+- [x] Nenhum frontend, schema, migration, banco, deploy ou VPS foi tocado
+- [x] `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] backlog futuro limitado a `server/modules/ai/safety/`, `server/modules/ai/audit/` e `server/modules/ai/reply-composer/`
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
