@@ -6,8 +6,9 @@
 - Phase 12.2 created the first functional boundary in `server/modules/ai/concierge/`.
 - Phase 12.3 created the first functional prompt boundary in `server/modules/ai/prompts/`.
 - Phase 12.4 created the first functional tool-policy boundary in `server/modules/ai/tool-policy/`.
+- Phase 12.5 completed the final parity closure for Phase 12.
 - No public behavior changed.
-- Fase 12.5 is not started.
+- Phase 12 is formally closed.
 
 ## Decision summary
 
@@ -20,6 +21,7 @@
 - `server/messaging/replyGeneration.ts` now delegates the fallback-mode decision to the new concierge boundary helper.
 - `server/modules/ai/prompts/` now owns the pure public-reply prompt composition boundary while `server/messaging/replyGeneration.ts` remains the compatibility facade.
 - `server/modules/ai/tool-policy/` now owns the pure action/tool classification boundary while the concierge and prompt facades remain compatibility-safe.
+- Phase 12.5 on `codex/ai-final-parity-closure` closed Phase 12 formally while keeping the remaining AI backlog limited to future-only candidates.
 
 ## Current public AI surface
 
@@ -81,11 +83,11 @@
 - `server/modules/ai/concierge/concierge.test.ts`
 - `server/modules/ai/tool-policy/toolPolicy.test.ts`
 
-## Future functional boundary candidates
+## Future backlog candidates
 
 - `server/modules/ai/safety/`
 - `server/modules/ai/audit/`
-- `server/modules/ai/reply-composer/` or `server/modules/ai/policy/`
+- `server/modules/ai/reply-composer/`
 
 ## What stays out of the first functional slice
 
@@ -106,4 +108,4 @@
 - `server/modules/ai/concierge/` stays the first functional boundary and remains pure, testable and compatibility-safe.
 - `server/modules/ai/prompts/` stays the pure prompt composition boundary and remains compatibility-safe.
 - `server/modules/ai/tool-policy/` stays the pure tool-policy boundary and remains compatibility-safe.
-- No future slice may start `Fase 12.5` without a new Guardiao gate.
+- Phase 12 is formally closed; any future AI slice starts only from backlog candidates and still requires a new Guardiao gate.

@@ -2387,7 +2387,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - frontend, schema, migration, deploy e VPS
 - prompts reais ou settings sensiveis
 - qualquer acao critica automatica
-- Fase 12.5
+- backlog futuro limitado a server/modules/ai/safety/, server/modules/ai/audit/ e server/modules/ai/reply-composer/
 
 #### Criterio de aceite
 
@@ -2396,7 +2396,7 @@ IA so sugere, compoe e classifica; acoes criticas exigem confirmacao explicita, 
 - fallback deterministico continua preservado
 - nenhum prompt ou secret e exposto
 - `server/messaging/service.ts` e helpers continuam como facades
-- Fase 12.5 nao iniciada
+- Fase 12.5 concluida como fechamento final da Fase 12
 
 ### Fase 12.3 - IA publica / concierge - prompts boundary
 
@@ -2443,7 +2443,7 @@ IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exig
 - settings reais, prompts reais sensiveis, tokens e credenciais
 - qualquer mudanca semantica no prompt
 - qualquer acao critica automatica
-- Fase 12.5
+- backlog futuro limitado a server/modules/ai/safety/, server/modules/ai/audit/ e server/modules/ai/reply-composer/
 
 #### Criterio de aceite
 
@@ -2453,7 +2453,7 @@ IA continua limitada a sugerir, compor e classificar; acoes criticas seguem exig
 - fallback deterministico continua preservado
 - nenhum prompt ou secret e exposto
 - `server/messaging/replyGeneration.ts` e helpers continuam como facades
-- Fase 12.5 nao iniciada
+- Fase 12.5 concluida como fechamento final da Fase 12
 
 #### Relatorio de Paridade do Inventario
 
@@ -2461,7 +2461,7 @@ Listar `server/modules/ai/prompts/`, `server/modules/ai/tool-policy/`, `server/m
 
 #### Ponto de veto do Guardiao
 
-Bloqueia se qualquer comportamento publico mudar, se o prompt sofrer alteracao semantica, se secrets/prompt settings aparecerem, se a tool-policy executar algo real, ou se a Fase 12.5 for adiantada.
+Bloqueia se qualquer comportamento publico mudar, se o prompt sofrer alteracao semantica, se secrets/prompt settings aparecerem, se a tool-policy executar algo real, ou se uma nova fatia de IA for adiantada sem novo Guardiao gate.
 
 ### Fase 12.4 - IA publica / concierge - tool-policy boundary
 
@@ -2507,7 +2507,7 @@ A tool-policy apenas classifica a acao/ferramenta proposta e decide se ela e sug
 - frontend, schema, migration, banco, deploy e VPS
 - settings reais, prompts reais sensiveis, tokens e credenciais
 - qualquer execucao real de ferramenta ou write
-- Fase 12.5
+- backlog futuro limitado a server/modules/ai/safety/, server/modules/ai/audit/ e server/modules/ai/reply-composer/
 
 #### Criterio de aceite
 
@@ -2517,7 +2517,7 @@ A tool-policy apenas classifica a acao/ferramenta proposta e decide se ela e sug
 - nenhuma acao critica e executada
 - nenhum prompt ou secret e exposto
 - `server/modules/ai/concierge/` e `server/modules/ai/prompts/` continuam compativeis
-- Fase 12.5 nao iniciada
+- Fase 12.5 concluida como fechamento final da Fase 12
 
 #### Relatorio de Paridade do Inventario
 
@@ -2525,7 +2525,7 @@ Listar `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/`, `server
 
 #### Ponto de veto do Guardiao
 
-Bloqueia se qualquer comportamento publico mudar, se uma ferramenta real for executada, se writes aparecerem, se secrets/prompt settings aparecerem, ou se a Fase 12.5 for adiantada.
+Bloqueia se qualquer comportamento publico mudar, se uma ferramenta real for executada, se writes aparecerem, se secrets/prompt settings aparecerem, ou se uma nova fatia de IA for adiantada sem novo Guardiao gate.
 
 ### Fase 13 - Suporte interno governado
 
@@ -3695,10 +3695,10 @@ Provar preservacao de `queued`, `processing`, `sent`, `failed`, `dead`, `dedupeK
 
 Bloqueia se o fechamento final introduzir qualquer `deliveryStatus.ts`/`deadLetter.ts`, se mudar comportamento funcional, ou se a Fase 12 for adiantada.
 
-### Fase 12.1 - IA publica / concierge - fechamento do inventario
+### Fase 12.5 - IA publica / concierge - final parity closure
 
 #### Objetivo
-Mapear e registrar a superficie atual da IA publica / AI Concierge antes de qualquer extracao funcional, garantindo que a IA siga apenas sugerindo, compondo ou classificando sem executar acao critica automaticamente.
+Fechar formalmente a Fase 12, registrando que 12.1, 12.2, 12.3, 12.4 e 12.5 ficaram concluidas, sem alterar comportamento funcional.
 
 #### O que muda
 Apenas documentacao, checklist e memoria. Nenhum helper funcional novo foi criado nesta fatia.
@@ -3707,22 +3707,22 @@ Apenas documentacao, checklist e memoria. Nenhum helper funcional novo foi criad
 Rodar `npm.cmd run check`, `npm.cmd test`, `npm.cmd run build`, `git diff --check`, `git diff --cached --check`, a validacao de `Memory/memory.json` e `gh pr checks <PR> --watch` quando houver PR.
 
 #### Como validar
-Confirmar que a IA nao cria reserva nem altera dado sensivel sem regra, que fallback deterministico continua ativo sem `OPENAI_API_KEY`, que handoff humano e Telegram approvals continuam como guardrails e que prompts/settings/credenciais nao aparecem em UI, docs, logs ou payloads.
+Confirmar que a IA publica continua limitada a sugerir, compor e classificar; que acoes criticas seguem exigindo confirmacao explicita, politica aprovada, Telegram approval ou handoff humano; que fallback deterministico sem `OPENAI_API_KEY` continua ativo; que prompts/settings/credenciais seguem fora de UI, docs, logs e payloads; e que nenhum comportamento publico mudou.
 
 #### Docs a atualizar
 `Docs/Architecture/AI-CONCIERGE-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`.
 
 #### Memoria a atualizar
-Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana e o bloqueio da Fase 12.5.
+Registrar a superficie atual de IA, as politicas de safety/audit/confirmacao humana, o fechamento formal da Fase 12 e os candidatos futuros apenas como backlog.
 
 #### Criterio de conclusao
-Fallback deterministico continua ativo, `server/messaging/service.ts` e helpers atuais seguem como facades compativeis e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
+Fase 12 formalmente fechada, 12.1-12.5 concluidas, `server/modules/ai/concierge/`, `server/modules/ai/prompts/` e `server/modules/ai/tool-policy/` permanecem boundaries puras e testaveis, `server/messaging/replyGeneration.ts` continua compativel, fallback deterministico continua ativo e a IA nao executa acao critica sem confirmacao humana, politica aprovada ou handoff.
 
 #### Relatorio de Paridade do Inventario
-Listar `service.ts`, `assistantBrain.ts`, `assistantKnowledge.ts`, `replyGeneration.ts`, `publicResponseTools.ts`, `publicReplyRouting.ts`, `publicConversationOrchestrator.ts`, `conversationPolicy.ts`, `conversationState.ts`, `server/modules/messaging/*`, `server/modules/messaging/handoff/*`, `server/modules/channels/telegram-manager/approvals/*`, fallback deterministico, handoff humano, Telegram approvals e protecao de prompts/settings/credenciais.
+Listar `server/modules/ai/concierge/`, `server/modules/ai/prompts/`, `server/modules/ai/tool-policy/`, `server/messaging/replyGeneration.ts`, `server/messaging/service.ts`, `server/messaging/assistantKnowledge.ts`, `server/messaging/publicResponseTools.ts`, `server/messaging/publicReplyRouting.ts`, handoff humano, Telegram approvals, fallback deterministico, protecao de prompts/settings/credenciais e os futuros candidatos backlog-only `server/modules/ai/safety/`, `server/modules/ai/audit/` e `server/modules/ai/reply-composer/`.
 
 #### Ponto de veto do Guardiao
-Bloqueia se a IA executar acao critica sem confirmacao, se perder handoff, se deixar de pedir gerente via Telegram quando exigido ou se expor prompt/settings/credenciais.
+Bloqueia se qualquer comportamento publico mudar, se uma acao critica for habilitada, se uma ferramenta real executar, se prompts/settings/credenciais aparecerem ou se alguma futura fatia de IA iniciar sem novo gate do Guardiao.
 
 ### Fase 13 - Suporte interno governado
 
