@@ -18,6 +18,12 @@
 - Status: completed
 - Goal: extract support chat, redaction and audit logging while keeping the route facade compatible and leaving `fix_inconsistencies` for later slices.
 
+## Phase 13.4
+
+- Branch: `refactor/support-approvals-fix-boundary`
+- Status: completed
+- Goal: extract the approval gate and the existing `fix_inconsistencies` flow into `server/modules/support/` while keeping the route facade compatible and leaving Phase 13.5 blocked.
+
 ## Current support surface
 
 ### Route and audit entrypoints
@@ -25,10 +31,10 @@
 - `server/routes/support.ts`
   - exposes `/api/support/tools`, `/history`, `/scan`, `/tool` and `/chat`
   - remains the HTTP facade for support
-  - wires `db_scan`, `run_checklist` and `fix_inconsistencies` through the shared governance table
+  - wires `db_scan`, `run_checklist` and `fix_inconsistencies` through the shared governance table and the module approval/fix boundary
 - `server/modules/support/`
-  - owns the new tools/history/scan/chat/audit boundary
-  - keeps support tools read-only, history redacted, scan read-only and chat/audit governed
+  - owns the new tools/history/scan/chat/audit/approvals/fixes boundary
+  - keeps support tools read-only, history redacted, scan read-only, chat/audit governed and approvals/fixes approval-gated
 - `server/routes/support.test.ts`
   - covers auth, governance, read-only scan, approved fixes and redaction behavior
 - `server/modules/support/tools.test.ts`
@@ -41,6 +47,10 @@
   - covers governed support chat, offline fallback and prompt redaction
 - `server/modules/support/audit.test.ts`
   - covers support audit redaction and persistence
+- `server/modules/support/approvals.test.ts`
+  - covers the safe checklist flow and the support tool approval gate
+- `server/modules/support/fixes.test.ts`
+  - covers the existing approval-gated channel-sync repair path
 - `shared/aiGovernance.ts`
   - shared governance table for support tools and Telegram actions
   - redaction helpers for strings and nested payloads
@@ -114,8 +124,8 @@
 
 ## Gaps
 
-- `server/modules/support/` now exists for tools/history/scan/chat/audit.
-- `fix_inconsistencies` still lives in the route layer and remains approval-mandatory.
+- `server/modules/support/` now exists for tools/history/scan/chat/audit/approvals/fixes.
+- `fix_inconsistencies` still remains approval-mandatory and the repair stays limited to channel sync.
 - `fix_inconsistencies` can mutate channel sync through `syncMessagingChannelsFromSettings()` and therefore must remain approval-gated.
 - Support chat persists history and audit through the boundary and must keep redaction mandatory.
 - Future support/AI integration must remain governed, not automatic.
@@ -129,17 +139,19 @@
    - completed on `refactor/support-chat-audit-boundary`
    - isolate support chat, redaction and audit logging into `server/modules/support/`
 3. `13.4` approvals/fix_inconsistencies boundary
-   - keep the approval gate explicit for operational fixes
+   - completed on `refactor/support-approvals-fix-boundary`
+   - keep the approval gate explicit for operational fixes and preserve the existing channel-sync repair only
 4. `13.5` final parity closure
-   - prove the support boundary preserves read-only tools, history, audit and approval gates
+   - blocked until the Guardiao approves the closure step
 
 ## Acceptance criteria
 
-- `server/modules/support/` exists for tools/history/scan/chat/audit
+- `server/modules/support/` exists for tools/history/scan/chat/audit/approvals/fixes
 - `server/routes/support.ts` remains the compatibility facade
 - `db_scan` remains read-only
 - `run_checklist` remains safe
 - `fix_inconsistencies` requires mandatory approval
+- `fix_inconsistencies` stays limited to the existing channel-sync repair
 - `POST /api/support/chat` remains compatible
 - support history and audit persist
 - audit remains mandatory
@@ -147,11 +159,11 @@
 - no arbitrary command execution is added
 - no write is created without approval, except the existing chat history and audit persistence
 - `server/modules/support/` remains the governed future target for later slices
-- `Fase 13.2` and `Fase 13.3` are completed locally, and `Fase 13.4` is not started
+- `Fase 13.2`, `Fase 13.3` and `Fase 13.4` are completed locally, and `Fase 13.5` is not started
 
 ## Safety note
 
 - This inventory does not change behavior.
-- Phase 13.2 creates the first functional support boundary without changing the public contract, and Phase 13.3 adds chat/audit governance without changing the public contract.
+- Phase 13.2 creates the first functional support boundary without changing the public contract, Phase 13.3 adds chat/audit governance without changing the public contract, and Phase 13.4 adds the approval/fix boundary without changing the public contract.
 - `server/modules/ai/tool-policy/`, `server/modules/ai/concierge/` and `server/modules/messaging/handoff/` are listed only as governed dependencies for future slices.
-- Phase 13.4 remains a future approval boundary for `fix_inconsistencies`.
+> - Phase 13.5 remains a future final parity closure.

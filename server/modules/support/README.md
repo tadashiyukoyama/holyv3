@@ -1,6 +1,6 @@
 # Support Boundary
 
-This module holds the first functional support boundary for Phase 13.2.
+This module holds the functional support boundary built across Phases 13.2, 13.3 and 13.4.
 
 ## Responsibilities
 
@@ -9,6 +9,8 @@ This module holds the first functional support boundary for Phase 13.2.
 - `scan.ts` performs the read-only support scan.
 - `chat.ts` keeps the governed support chat flow, fallback and redaction.
 - `audit.ts` records support audit rows with mandatory redaction.
+- `approvals.ts` keeps the safe checklist flow and the support tool approval gate.
+- `fixes.ts` keeps the existing `fix_inconsistencies` repair limited to channel sync plus scan.
 
 ## Compatibility
 
@@ -20,7 +22,7 @@ This module holds the first functional support boundary for Phase 13.2.
 
 ## What stays out
 
-- `fix_inconsistencies` execution changes.
+- New repair paths or new support tools.
 - Deeper approval workflows.
 - Any new write path beyond the existing chat history and audit persistence.
 - Any schema or migration change.

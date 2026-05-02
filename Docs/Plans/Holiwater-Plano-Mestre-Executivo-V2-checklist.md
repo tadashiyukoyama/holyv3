@@ -690,7 +690,29 @@
   - [x] nenhum segredo, token ou credencial foi exposto
   - [x] sem frontend, schema, migration, deploy ou VPS
 - [x] Fase 13.3 concluida em `refactor/support-chat-audit-boundary`
-- [x] Fase 13.4 nao iniciada
+  - [x] Fase 13.4 concluida em `refactor/support-approvals-fix-boundary`
+
+### Fase 13.4 - Support approvals / fix_inconsistencies boundary
+
+- [x] `server/modules/support/approvals.ts` criado
+- [x] `server/modules/support/fixes.ts` criado
+- [x] `server/modules/support/approvals.test.ts` criado
+- [x] `server/modules/support/fixes.test.ts` criado
+- [x] `server/routes/support.ts` continua compativel
+- [x] `POST /api/support/tool` preservado
+- [x] `db_scan` continua leitura
+- [x] `run_checklist` continua seguro
+- [x] `fix_inconsistencies` continua approval mandatory
+- [x] `fix_inconsistencies` sem confirmacao continua retornando `409 approval_required`
+- [x] `fix_inconsistencies` com confirmacao continua executando somente o sync de channels existente
+- [x] Auditoria de bloqueio e execucao preservada
+- [x] Redaction preservada em args, result e decision
+- [x] Nenhum write novo foi criado
+- [x] Nenhum segredo, token ou credencial foi exposto
+- [x] Nenhum codigo funcional fora da boundary foi alterado
+- [x] Sem frontend, schema, migration, deploy ou VPS
+- [x] `Docs/Architecture/SUPPORT-AGENT-BOUNDARY-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 13.5 nao iniciada
 
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
