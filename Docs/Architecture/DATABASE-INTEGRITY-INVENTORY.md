@@ -99,6 +99,13 @@ No schema was changed, no migration was created or run, and no real database was
 - the runner is preparation only; `ok` does not authorize migration automatically and `blocked` keeps the migration slice blocked
 - any future real migration slice must still wait for the read-only runner evidence and separate Guardiao approval
 
+## Phase 14.6 read-only audit authorization package
+
+- `Docs/Operations/DATABASE-READONLY-AUDIT-AUTHORIZATION.md` defines the approval checklist for a future real read-only execution window
+- it documents who authorizes, what evidence to record and how to interpret `ok` and `blocked`
+- it is docs-only and does not authorize migration automatically
+- any future real migration slice still needs separate Guardiao approval after the authorization package and evidence are reviewed
+
 ## Proof required before Phase 14.2
 
 - The inventory must match `server/db/schema.ts`, `drizzle/` and `drizzle/meta/_journal.json`

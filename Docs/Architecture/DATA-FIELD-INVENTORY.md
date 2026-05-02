@@ -2,7 +2,7 @@
 
 This document is the schema annex of the Master Inventory Final.
 It is documentation only and does not start Phase 8 or Phase 14.
-Phase 14.1 uses this annex as the field baseline for the database integrity inventory, Phase 14.2 uses it as part of the proof cross-check before any migration is allowed, Phase 14.3 uses it as the field baseline for the migration scope plan, Phase 14.4 uses it as the field baseline for the read-only orphan-anchor audit, and Phase 14.5 uses it as the field baseline for the read-only audit runner. The companion program smoke matrix in `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md` uses the same field boundaries to classify which surfaces are automated, manual, post-deploy or blocked.
+Phase 14.1 uses this annex as the field baseline for the database integrity inventory, Phase 14.2 uses it as part of the proof cross-check before any migration is allowed, Phase 14.3 uses it as the field baseline for the migration scope plan, Phase 14.4 uses it as the field baseline for the read-only orphan-anchor audit, Phase 14.5 uses it as the field baseline for the read-only audit runner, and Phase 14.6 uses it as the field baseline for the authorization package. The companion program smoke matrix in `Docs/Operations/PROGRAM-REGRESSION-SMOKE-MATRIX.md` uses the same field boundaries to classify which surfaces are automated, manual, post-deploy or blocked.
 
 Use it together with:
 
