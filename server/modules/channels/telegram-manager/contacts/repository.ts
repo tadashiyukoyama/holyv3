@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../../../db";
+import { buildBrazilianPhoneSearchValues } from "../../../../../shared/phone";
 
 type ManagerContactValues = {
   contactType: string;
@@ -13,7 +14,13 @@ type ManagerContactValues = {
 };
 
 export async function findManagerContactsByPhone(phone: string) {
-  return db.select().from(schema.managerContacts).where(eq(schema.managerContacts.phone, phone)).limit(1);
+  const values = buildBrazilianPhoneSearchValues(phone);
+  if (!values.length) return [];
+  return db
+    .select()
+    .from(schema.managerContacts)
+    .where(inArray(sql<string>`regexp_replace(${schema.managerContacts.phone}, '[^0-9]+', '')`, values))
+    .limit(1);
 }
 
 export async function findManagerContactsByEmail(email: string) {

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "../db";
 import { serviceSectorLabel, type PublicServiceSector } from "./serviceTaxonomy";
+import { buildBrazilianPhoneSearchValues, normalizeBrazilianPhone } from "../../shared/phone";
 
 export type ContactPreferences = Record<string, string | number | boolean | null | undefined>;
 export type ReplyLanguage = "pt" | "en";
@@ -15,9 +16,11 @@ export function normalizeFlowText(message: string) {
 }
 
 export function normalizePhone(phone?: string | null) {
-  if (!phone) return null;
-  const digits = phone.replace(/\D+/g, "");
-  return digits || null;
+  return normalizeBrazilianPhone(phone);
+}
+
+export function buildPhoneSearchValues(phone?: string | null) {
+  return buildBrazilianPhoneSearchValues(phone);
 }
 
 export function buildLatestPreferenceMap(preferenceRows: Array<{ prefKey: string; prefValue: string }>) {

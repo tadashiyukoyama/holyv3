@@ -195,7 +195,7 @@ describe("upsertReservationCustomer", () => {
 
     expect(result?.id).toBe(existingCustomer.id);
     expect(result?.name).toBe("Ana Souza");
-    expect(result?.phone).toBe("11999999999");
+    expect(result?.phone).toBe("5511999999999");
     expect(vi.mocked(db.insert)).not.toHaveBeenCalled();
     expect(vi.mocked(db.update)).toHaveBeenCalledTimes(1);
   });

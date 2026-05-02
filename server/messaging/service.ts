@@ -695,7 +695,7 @@ export function parseReservationName(message: string) {
 }
 
 export function parseReservationPhone(message: string) {
-  return extractReservationPhoneDigits(message);
+  return normalizePhone(extractReservationPhoneDigits(message));
 }
 
 export function isGenericReservationNameMessage(message: string) {

@@ -1,6 +1,7 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../db";
 import { findActiveHoursOverride, loadSiteContentState } from "../../content/siteContent";
+import { buildBrazilianPhoneSearchValues, normalizePhone } from "../../../shared/phone";
 export { ReservationSlotBusyError, withReservationDayLock } from "./concurrency";
 
 export interface OperatingHours {
@@ -43,11 +44,6 @@ function appendHistoryEntry(existing: string | null | undefined, entry: string, 
   const base = existing?.trim() ? `${existing.trim()}\n${cleanEntry}` : cleanEntry;
   if (base.length <= maxLength) return base;
   return base.slice(base.length - maxLength);
-}
-
-function normalizePhone(phone?: string | null) {
-  const normalized = phone?.replace(/\D+/g, "") ?? "";
-  return normalized.length ? normalized : null;
 }
 
 function getSaoPauloDate(base = new Date()) {
@@ -171,8 +167,13 @@ export function isReservationEndingWithinOperatingHours(time: string, hours: Ope
 
 export async function upsertReservationCustomer(name: string, phone?: string | null, notes?: string | null) {
   const normalizedPhone = normalizePhone(phone);
-  const phoneRows = normalizedPhone
-    ? await db.select().from(schema.customers).where(eq(schema.customers.phone, normalizedPhone)).limit(1)
+  const phoneSearchValues = buildBrazilianPhoneSearchValues(phone);
+  const phoneRows = phoneSearchValues.length
+    ? await db
+        .select()
+        .from(schema.customers)
+        .where(inArray(sql<string>`regexp_replace(${schema.customers.phone}, '[^0-9]+', '')`, phoneSearchValues))
+        .limit(1)
     : [];
 
   const existing = phoneRows[0] ?? null;
