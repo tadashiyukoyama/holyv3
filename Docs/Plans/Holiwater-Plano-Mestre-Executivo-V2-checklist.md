@@ -758,6 +758,21 @@
 - [x] `Docs/Architecture/DATA-FIELD-INVENTORY.md`, `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
 - [x] Fase 14.2 permanece bloqueada ate prova do baseline
 
+## Fase 14.2 - Database baseline proof / integrity verification
+
+- [x] `Docs/Operations/DATABASE-BASELINE-PROOF.md` criado
+- [x] `Docs/Architecture/DATABASE-INTEGRITY-INVENTORY.md` cruzado com `server/db/schema.ts`, `server/db/migrate.ts`, `drizzle/*.sql`, `drizzle/meta/_journal.json` e `Docs/Architecture/DATA-FIELD-INVENTORY.md`
+- [x] Baseline de schema, migrations, journal e campos protegidos provado documentalmente
+- [x] Relacoes FK-backed e application-governed separadas no relatorio de prova
+- [x] `table_groups.anchorTableId` manteve-se como lacuna nao corrigida
+- [x] `settings.value` e `messaging_channels.config` permaneceram como superficies sensiveis
+- [x] Nenhum schema foi alterado
+- [x] Nenhuma migration foi criada ou executada
+- [x] Nenhum banco real foi tocado e nenhum dado real foi acessado ou exposto
+- [x] Nenhum seed real foi criado
+- [x] `Docs/Architecture/BIG-FILES-DECOMPOSITION.md`, `Docs/Architecture/PARITY-MATRIX.md`, `Docs/Architecture/FUNCTIONAL-FLOW-PARITY-MATRIX.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2.md`, `Memory/memory.md` e `Memory/memory.json` atualizados
+- [x] Fase 14.3 continua bloqueada ate autorizacao explicita do Guardiao
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
