@@ -314,6 +314,96 @@ describe("observational runtime wiring", () => {
     expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["whatsapp", "conv-w", "msg-w", "contact-w"],
+    ["instagram", "conv-i", "msg-i", "contact-i"],
+    ["site_chat", "conv-s", "msg-s", "contact-s"],
+  ] as const)(
+    "keeps ingestPublicMessage neutral across %s when observation is off",
+    async (channelCode, conversationId, messageId, contactId) => {
+      instrumentationMock.safeRunContactCenterObservation.mockReturnValue({
+        enabled: false,
+        warnings: ["observation_disabled"],
+        legacyComponents: ["server/messaging/service.ingestPublicMessage"],
+        droppedReason: "observation_disabled",
+      });
+
+      mockSelectRowsOnce([
+        {
+          id: messageId,
+          conversationId,
+          externalMessageId: messageId,
+          direction: "inbound",
+          role: "customer",
+          content: "Oi",
+          payload: null,
+          status: "received",
+          createdAt: new Date("2026-05-01T10:00:00.000Z"),
+          updatedAt: new Date("2026-05-01T10:00:00.000Z"),
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: conversationId,
+          contactId,
+          channelCode,
+          status: "open",
+          summary: null,
+          metadata: null,
+          reservationId: null,
+          createdAt: new Date("2026-05-01T10:00:00.000Z"),
+          updatedAt: new Date("2026-05-01T10:00:00.000Z"),
+          lastMessageAt: null,
+          lastIncomingAt: null,
+          lastOutgoingAt: null,
+        },
+      ]);
+      mockSelectRowsOnce([
+        {
+          id: contactId,
+          customerId: null,
+          displayName: "Cliente teste",
+          phone: null,
+          email: null,
+          notes: null,
+          profile: null,
+          lastSeenAt: new Date("2026-05-01T10:00:00.000Z"),
+          sourceChannel: channelCode,
+          contactType: "customer",
+        },
+      ]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+
+      const result = await ingestPublicMessage({
+        channelCode,
+        externalId: `web-${channelCode}`,
+        messageId,
+        displayName: "Cliente teste",
+        message: "Oi",
+      });
+
+      expect(instrumentationMock.safeRunContactCenterObservation).toHaveBeenCalledTimes(1);
+      expect(instrumentationMock.safeRunContactCenterObservation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enabled: false,
+          mode: "disabled",
+          sourceComponent: "server/messaging/service.ingestPublicMessage",
+          legacySignal: expect.objectContaining({
+            channel: channelCode,
+          }),
+        })
+      );
+      expect(result.reply).toBeNull();
+      expect(result.outgoing).toBeNull();
+      expect(result.conversation.id).toBe(conversationId);
+      expect(dbMock.update).not.toHaveBeenCalled();
+      expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
+    }
+  );
+
   it("keeps ingestPublicMessage neutral when house detection throws during observation setup", async () => {
     const houseSpy = vi.spyOn(houseDirectory, "detectHouseFromMessage").mockImplementation(() => {
       throw new Error("boom");

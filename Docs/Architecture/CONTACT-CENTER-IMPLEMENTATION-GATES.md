@@ -68,6 +68,21 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [server/modules/contactCenter/instrumentation/observationalRuntime.ts](../../server/modules/contactCenter/instrumentation/observationalRuntime.ts)
   - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 
+## Gate 4B-3 - Observational runtime smoke / regression
+
+- objective: prove the runtime hook is neutral when observation stays OFF
+- scope: validation-only tests and smoke evidence, no runtime wiring changes
+- status: approved for execution
+- deliverables:
+  - neutral smoke regression for `ingestPublicMessage`
+  - channel parity smoke for public channels
+  - proof that the observational output is ignored by the main flow
+  - no delivery, persistence, state, or reply change
+- references:
+  - [server/messaging/service.test.ts](../../server/messaging/service.test.ts)
+  - [server/modules/contactCenter/instrumentation/observationalRuntime.test.ts](../../server/modules/contactCenter/instrumentation/observationalRuntime.test.ts)
+  - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
+
 ## Gate 4 - Minimum service case / protocol
 
 - objective: make protocol a first-class entity
