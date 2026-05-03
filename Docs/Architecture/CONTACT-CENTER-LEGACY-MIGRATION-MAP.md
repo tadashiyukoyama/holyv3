@@ -100,6 +100,15 @@ Supporting references:
 - The runtime call is observational only and must not become a second central brain.
 - Gate 4B-3 can only proceed after smoke proves the hook is neutral and controlled.
 
+### B3. Observational smoke / regression (Gate 4B-3)
+
+- Execute smoke-only validation against the existing runtime hook.
+- Keep `enabled=false` as the default operational posture.
+- Prove that `safeRunContactCenterObservation` does not affect reply, outgoing message, conversation state, persistence, or delivery.
+- Exercise the public-channel path for `whatsapp`, `instagram`, and `site_chat` without changing runtime behavior.
+- Do not promote the observational output into the main flow.
+- If the smoke fails, fix only validation/docs unless the Guardião explicitly authorizes a runtime correction.
+
 ### C. Official replacement
 
 - The official module takes over the responsibility.
