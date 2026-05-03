@@ -1,6 +1,6 @@
 ﻿import { Router } from "express";
 import { z } from "zod";
-import { requirePermission } from "../auth/permissions";
+import { requirePermission, requireRole } from "../auth/permissions";
 import {
   createTelegramAlert,
   createTelegramDocument,
@@ -124,6 +124,7 @@ function summarizeInstagramConfigForLog(config: Record<string, unknown>) {
 
 export function messagingRouter() {
   const r = Router();
+  const requireConversationAccess = requireRole(["admin", "manager", "support", "attendant"]);
 
   r.get("/status", requirePermission("messaging:read"), async (_req, res) => {
     const status = await getMessagingStatus();
@@ -172,7 +173,7 @@ export function messagingRouter() {
     return res.json({ contacts });
   });
 
-  r.get("/conversations", async (req, res) => {
+  r.get("/conversations", requireConversationAccess, async (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q : undefined;
     const channelCode = typeof req.query.channelCode === "string" ? req.query.channelCode : undefined;
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
@@ -185,7 +186,7 @@ export function messagingRouter() {
     return res.json({ conversations });
   });
 
-  r.get("/conversations/:id", async (req, res) => {
+  r.get("/conversations/:id", requireConversationAccess, async (req, res) => {
     const bundle = await getConversationBundle(req.params.id);
     if (!bundle) return res.status(404).json({ error: "not_found" });
     return res.json(bundle);
@@ -239,7 +240,7 @@ export function messagingRouter() {
     return res.json({ ok: true, message });
   });
 
-  r.post("/conversations/:id/status", async (req, res) => {
+  r.post("/conversations/:id/status", requireConversationAccess, async (req, res) => {
     const body = ConversationStatusSchema.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "invalid_body", issues: body.error.issues });
 
