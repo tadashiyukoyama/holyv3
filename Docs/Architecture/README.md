@@ -39,6 +39,26 @@ the inventory parity map, and the execution rules that future PRs must follow.
 - [CLASSIFICATION.md](CLASSIFICATION.md)
 - [PRODUCTION-RISK-REGISTER.md](PRODUCTION-RISK-REGISTER.md)
 
+## Contact Center Premium / AI Concierge Core
+
+This block defines the premium contact-center master plan for the app.
+It is the architecture gate for conversation -> intent -> state -> context -> protocol/action -> follow-up -> resolution.
+
+- [CONTACT-CENTER-PREMIUM-README.md](CONTACT-CENTER-PREMIUM-README.md)
+- [CONTACT-CENTER-PREMIUM-MASTERPLAN.md](CONTACT-CENTER-PREMIUM-MASTERPLAN.md)
+- [CONTACT-CENTER-COVERAGE-MATRIX.md](CONTACT-CENTER-COVERAGE-MATRIX.md)
+- [CONVERSATION-ORCHESTRATOR.md](CONVERSATION-ORCHESTRATOR.md)
+- [SERVICE-CASE-PROTOCOLS.md](SERVICE-CASE-PROTOCOLS.md)
+- [NOTIFICATION-REMINDER-POLICY.md](NOTIFICATION-REMINDER-POLICY.md)
+- [FIELD-EXTRACTION-VALIDATION-CONFIRMATION.md](FIELD-EXTRACTION-VALIDATION-CONFIRMATION.md)
+- [CHANNELS-WHATSAPP-INSTAGRAM-SITECHAT.md](CHANNELS-WHATSAPP-INSTAGRAM-SITECHAT.md)
+- [TELEGRAM-MANAGER-EXPERIENCE.md](TELEGRAM-MANAGER-EXPERIENCE.md)
+- [CRM-CUSTOMER-360.md](CRM-CUSTOMER-360.md)
+- [OPERATOR-INBOX-RESOLUTION-UX.md](OPERATOR-INBOX-RESOLUTION-UX.md)
+- [AI-HYBRID-RESPONSE-POLICY.md](AI-HYBRID-RESPONSE-POLICY.md)
+- [CONTACT-CENTER-IMPLEMENTATION-GATES.md](CONTACT-CENTER-IMPLEMENTATION-GATES.md)
+- [CONTACT-CENTER-ANTI-GAMBIARRA-RULES.md](CONTACT-CENTER-ANTI-GAMBIARRA-RULES.md)
+
 ## Phase 1 exit criteria
 
 - Target modules are named.
@@ -52,4 +72,3 @@ the inventory parity map, and the execution rules that future PRs must follow.
 - [Current state](../Operations/CURRENT-STATE.md)
 - [Deploy runbook](../Operations/DEPLOY-RUNBOOK.md)
 - [Executive master plan](../Plans/Holiwater-Plano-Mestre-Executivo-V2.md)
-
