@@ -17,14 +17,18 @@ function normalizeTime(value: string) {
   return value.slice(0, 5);
 }
 
-async function loadAverageReservationMinutes() {
+async function loadAverageReservationMinutes(overrideMinutes?: number | null) {
+  if (Number.isFinite(overrideMinutes) && (overrideMinutes as number) > 0) {
+    return Math.floor(overrideMinutes as number);
+  }
+
   const rows = await db.select().from(schema.settings).where(eq(schema.settings.key, "tempo_medio_mesa")).limit(1);
   const parsed = rows.length ? Number.parseInt(rows[0].value || "", 10) : 60;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 60;
 }
 
-export async function getTableAvailability(date: string, time: string, roomId?: string | null) {
-  const avgMinutes = await loadAverageReservationMinutes();
+export async function getTableAvailability(date: string, time: string, roomId?: string | null, averageMinutesOverride?: number | null) {
+  const avgMinutes = await loadAverageReservationMinutes(averageMinutesOverride);
   const selectedMinutes = toMinutes(normalizeTime(time));
 
   const tables = await db
@@ -66,8 +70,8 @@ export async function getTableAvailability(date: string, time: string, roomId?: 
   };
 }
 
-export async function getRoomCapacityAvailability(date: string, time: string, roomId?: string | null) {
-  const availability = await getTableAvailability(date, time, roomId);
+export async function getRoomCapacityAvailability(date: string, time: string, roomId?: string | null, averageMinutesOverride?: number | null) {
+  const availability = await getTableAvailability(date, time, roomId, averageMinutesOverride);
   const availableSeats = availability.availableTables.reduce((total, table) => total + Math.max(0, Number(table.capacity) || 0), 0);
 
   return {

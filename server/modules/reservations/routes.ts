@@ -105,7 +105,7 @@ export function reservationsRouter() {
     if (!isWithinOperatingHours(nextTime, hours)) {
       return res.status(400).json({ error: "outside_business_hours", open: hours.openTime, close: hours.closeTime, label: hours.label ?? null });
     }
-    const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+    const effectiveDurationMinutes = await loadReservationEffectiveMinutes(nextRoom?.houseKey === "jundiai" || nextRoom?.houseKey === "scs" ? nextRoom.houseKey : null);
     if (!isReservationEndingWithinOperatingHours(nextTime, hours, effectiveDurationMinutes)) {
       return res.status(400).json({
         error: "outside_business_hours",

@@ -2,6 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../db";
 import { findActiveHoursOverride, loadSiteContentState } from "../../content/siteContent";
 import { buildBrazilianPhoneSearchValues, normalizePhone } from "../../../shared/phone";
+import { loadReservationOperationalSnapshot, loadReservationOperationalWindow } from "../operationalConfig/service";
 export { ReservationSlotBusyError, withReservationDayLock } from "./concurrency";
 
 export interface OperatingHours {
@@ -113,24 +114,11 @@ export async function loadReservationOperatingHours(
   date: string = getSaoPauloDate(),
   houseKey?: "jundiai" | "scs" | null
 ): Promise<OperatingHours | null> {
-  const hours = await loadOperatingHours(date);
-  if (!hours) return null;
-
-  if (houseKey === "scs" && getSaoPauloWeekday(date) === "sunday") {
-    const openMinutes = toMinutes(SCS_SUNDAY_OPERATING_HOURS.openTime);
-    const closeMinutes = toMinutes(SCS_SUNDAY_OPERATING_HOURS.closeTime);
-    return {
-      ...hours,
-      openTime: SCS_SUNDAY_OPERATING_HOURS.openTime,
-      closeTime: SCS_SUNDAY_OPERATING_HOURS.closeTime,
-      openMinutes,
-      closeMinutes,
-      label: SCS_SUNDAY_OPERATING_HOURS.label,
-      notes: hours.notes ?? `Reservas aos domingos em São Caetano do Sul: ${formatOperatingWindowLabel(SCS_SUNDAY_OPERATING_HOURS.openTime, SCS_SUNDAY_OPERATING_HOURS.closeTime)}.`,
-      isClosed: false,
-    };
+  if (houseKey === "jundiai" || houseKey === "scs") {
+    return loadReservationOperationalWindow(houseKey, date);
   }
 
+  const hours = await loadOperatingHours(date);
   return hours;
 }
 
@@ -150,8 +138,12 @@ async function loadAverageReservationMinutes() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 60;
 }
 
-export async function loadReservationEffectiveMinutes() {
-  return loadAverageReservationMinutes();
+export async function loadReservationEffectiveMinutes(houseKey?: "jundiai" | "scs" | null) {
+  const snapshot = await loadReservationOperationalSnapshot({
+    date: getSaoPauloDate(),
+    houseKey: houseKey ?? null,
+  });
+  return snapshot.averageStayMinutes;
 }
 
 export function isReservationEndingWithinOperatingHours(time: string, hours: OperatingHours, durationMinutes: number) {

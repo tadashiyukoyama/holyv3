@@ -1,20 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 
-const { dbMock, alertMock, remindersMock, rulesMock } = vi.hoisted(() => {
+const { dbMock, alertMock, remindersMock, rulesMock, operationalMock } = vi.hoisted(() => {
   const dbMock = {
     select: vi.fn(),
     insert: vi.fn(),
   };
   const alertMock = vi.fn().mockResolvedValue(undefined);
   const remindersMock = vi.fn().mockResolvedValue([]);
+  const operationalMock = {
+    loadReservationOperationalSnapshot: vi.fn(),
+  };
   const rulesMock = {
-    loadReservationOperatingHours: vi.fn().mockResolvedValue({
-      openTime: "11:30",
-      closeTime: "23:00",
-      openMinutes: 690,
-      closeMinutes: 1380,
-    }),
     loadReservationEffectiveMinutes: vi.fn().mockResolvedValue(60),
     isSCSReservationDateAllowed: vi.fn().mockReturnValue(true),
     isWithinOperatingHours: vi.fn().mockReturnValue(true),
@@ -50,14 +47,47 @@ const { dbMock, alertMock, remindersMock, rulesMock } = vi.hoisted(() => {
     }),
     withReservationDayLock: vi.fn(async (_date: string, handler: () => Promise<unknown>) => handler()),
   };
-  return { dbMock, alertMock, remindersMock, rulesMock };
+  return { dbMock, alertMock, remindersMock, rulesMock, operationalMock };
 });
+
+function makeOperationalSnapshot(overrides: Record<string, unknown> = {}) {
+  return {
+    config: { version: 1, units: {} },
+    houseKey: "jundiai",
+    date: "2026-04-16",
+    unit: {
+      reservationsEnabled: true,
+      maxPartySize: 200,
+      averageStayMinutes: 60,
+      capacityCapPercent: 100,
+      weeklyHours: {},
+      dateOverrides: [],
+    },
+    window: {
+      houseKey: "jundiai",
+      date: "2026-04-16",
+      weekday: "thursday",
+      openTime: "11:30",
+      closeTime: "22:00",
+      openMinutes: 690,
+      closeMinutes: 1320,
+      label: "Todos os dias · 11h30 as 22h00",
+      notes: null,
+      isClosed: false,
+      source: "weekly",
+    },
+    averageStayMinutes: 60,
+    capacityCapPercent: 100,
+    ...overrides,
+  };
+}
 
 vi.mock("../db", () => ({
   db: dbMock,
   schema,
 }));
 
+vi.mock("../modules/operationalConfig/service", () => operationalMock);
 vi.mock("../modules/reservations/rules", () => rulesMock);
 vi.mock("../modules/reservations/capacity", () => ({
   getRoomCapacityAvailability: rulesMock.getRoomCapacityAvailability,
@@ -67,7 +97,6 @@ vi.mock("../modules/reservations/capacity", () => ({
 vi.mock("../modules/reservations/reminders", () => ({
   scheduleReservationRemindersForReservation: remindersMock,
 }));
-
 vi.mock("../messaging/service", () => ({
   createTelegramAlertSafe: alertMock,
 }));
@@ -77,6 +106,7 @@ import { ReservationStatus, createReservationRecord } from "./service";
 describe("createReservationRecord", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValue(makeOperationalSnapshot());
 
     const reservationRow = {
       id: "reservation-1",
@@ -101,7 +131,6 @@ describe("createReservationRecord", () => {
       from: (table: unknown) => ({
         where: () => ({
           limit: async () => {
-            if (table === schema.settings) return [];
             if (table === schema.diningRooms) {
               return [{ id: "room-jundiai-1", houseKey: "jundiai", name: "Holy Water Jundiai" }];
             }
@@ -136,7 +165,16 @@ describe("createReservationRecord", () => {
     expect(result.reservation.tableId).toBeNull();
     expect(result.reservation.tableAssignedAt).toBeNull();
     expect(result.reservation.notes).toBe("Mesa perto da janela");
-    expect(rulesMock.getRoomCapacityAvailability).toHaveBeenCalled();
+    expect(operationalMock.loadReservationOperationalSnapshot).toHaveBeenCalledWith({
+      houseKey: "jundiai",
+      date: "2026-04-16",
+    });
+    expect(rulesMock.getRoomCapacityAvailability).toHaveBeenCalledWith(
+      "2026-04-16",
+      "19:00",
+      "room-jundiai-1",
+      60,
+    );
     expect(rulesMock.pickBestTable).not.toHaveBeenCalled();
     expect(alertMock).not.toHaveBeenCalled();
     expect(remindersMock).toHaveBeenCalledTimes(1);
@@ -216,19 +254,38 @@ describe("createReservationRecord", () => {
   });
 
   it("rejects Sunday reservations in SCS outside the allowed Sunday hours", async () => {
-    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
-      openTime: "12:00",
-      closeTime: "17:00",
-      openMinutes: 720,
-      closeMinutes: 1020,
-      label: "Domingo · 12h as 17h",
-    });
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValueOnce(makeOperationalSnapshot({
+      houseKey: "scs",
+      date: "2026-05-17",
+      unit: {
+        reservationsEnabled: true,
+        maxPartySize: 80,
+        averageStayMinutes: 60,
+        capacityCapPercent: 100,
+        weeklyHours: {},
+        dateOverrides: [],
+      },
+      window: {
+        houseKey: "scs",
+        date: "2026-05-17",
+        weekday: "sunday",
+        openTime: "12:00",
+        closeTime: "17:00",
+        openMinutes: 720,
+        closeMinutes: 1020,
+        label: "Domingo · 12h as 17h",
+        notes: null,
+        isClosed: false,
+        source: "weekly",
+      },
+      averageStayMinutes: 60,
+      capacityCapPercent: 100,
+    }) as never);
     rulesMock.isWithinOperatingHours.mockReturnValueOnce(false);
     dbMock.select.mockImplementation(() => ({
       from: (table: unknown) => ({
         where: () => ({
           limit: async () => {
-            if (table === schema.settings) return [];
             if (table === schema.diningRooms) {
               return [{ id: "room-scs-1", houseKey: "scs", name: "Holy Water Sao Caetano do Sul" }];
             }
@@ -262,21 +319,33 @@ describe("createReservationRecord", () => {
   });
 
   it("rejects reservations in SCS when the temporary block toggle is active", async () => {
-    dbMock.select.mockImplementation(() => ({
-      from: (table: unknown) => ({
-        where: () => ({
-          limit: async () => {
-            if (table === schema.diningRooms) {
-              return [{ id: "room-scs-1", houseKey: "scs", name: "Holy Water Sao Caetano do Sul" }];
-            }
-            if (table === schema.settings) {
-              return [{ key: "scs_reservations_blocked", value: "true" }];
-            }
-            return [];
-          },
-        }),
-      }),
-    }));
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValueOnce(makeOperationalSnapshot({
+      houseKey: "scs",
+      date: "2026-05-17",
+      unit: {
+        reservationsEnabled: false,
+        maxPartySize: 80,
+        averageStayMinutes: 60,
+        capacityCapPercent: 100,
+        weeklyHours: {},
+        dateOverrides: [],
+      },
+      window: {
+        houseKey: "scs",
+        date: "2026-05-17",
+        weekday: "sunday",
+        openTime: "12:00",
+        closeTime: "17:00",
+        openMinutes: 720,
+        closeMinutes: 1020,
+        label: "Domingo · 12h as 17h",
+        notes: null,
+        isClosed: false,
+        source: "weekly",
+      },
+      averageStayMinutes: 60,
+      capacityCapPercent: 100,
+    }) as never);
 
     await expect(
       createReservationRecord({
@@ -298,21 +367,33 @@ describe("createReservationRecord", () => {
   });
 
   it("rejects reservations in Jundiai when the temporary block toggle is active", async () => {
-    dbMock.select.mockImplementation(() => ({
-      from: (table: unknown) => ({
-        where: () => ({
-          limit: async () => {
-            if (table === schema.diningRooms) {
-              return [{ id: "room-jundiai-1", houseKey: "jundiai", name: "Holy Water Jundiai" }];
-            }
-            if (table === schema.settings) {
-              return [{ key: "jundiai_reservations_blocked", value: "true" }];
-            }
-            return [];
-          },
-        }),
-      }),
-    }));
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValueOnce(makeOperationalSnapshot({
+      houseKey: "jundiai",
+      date: "2026-05-17",
+      unit: {
+        reservationsEnabled: false,
+        maxPartySize: 200,
+        averageStayMinutes: 60,
+        capacityCapPercent: 100,
+        weeklyHours: {},
+        dateOverrides: [],
+      },
+      window: {
+        houseKey: "jundiai",
+        date: "2026-05-17",
+        weekday: "sunday",
+        openTime: "11:30",
+        closeTime: "22:00",
+        openMinutes: 690,
+        closeMinutes: 1320,
+        label: "Todos os dias · 11h30 as 22h00",
+        notes: null,
+        isClosed: false,
+        source: "weekly",
+      },
+      averageStayMinutes: 60,
+      capacityCapPercent: 100,
+    }) as never);
 
     await expect(
       createReservationRecord({
@@ -341,13 +422,21 @@ describe("createReservationRecord", () => {
   });
 
   it("accepts a reservation that ends exactly at closing time", async () => {
-    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
-      openTime: "11:30",
-      closeTime: "23:00",
-      openMinutes: 690,
-      closeMinutes: 1380,
-    });
-    rulesMock.loadReservationEffectiveMinutes.mockResolvedValueOnce(60);
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValueOnce(makeOperationalSnapshot({
+      window: {
+        houseKey: "jundiai",
+        date: "2026-04-16",
+        weekday: "thursday",
+        openTime: "11:30",
+        closeTime: "23:00",
+        openMinutes: 690,
+        closeMinutes: 1380,
+        label: "Todos os dias · 11h30 as 23h00",
+        notes: null,
+        isClosed: false,
+        source: "weekly",
+      },
+    }) as never);
 
     await expect(
       createReservationRecord({
@@ -364,25 +453,32 @@ describe("createReservationRecord", () => {
       status: "pending",
     });
 
-    expect(rulesMock.loadReservationEffectiveMinutes).toHaveBeenCalled();
     expect(rulesMock.isReservationEndingWithinOperatingHours).toHaveBeenCalledWith(
       "22:00",
       expect.objectContaining({
         openTime: "11:30",
         closeTime: "23:00",
       }),
-      60
+      60,
     );
   });
 
   it("rejects a reservation that would end after closing time", async () => {
-    rulesMock.loadReservationOperatingHours.mockResolvedValueOnce({
-      openTime: "11:30",
-      closeTime: "23:00",
-      openMinutes: 690,
-      closeMinutes: 1380,
-    });
-    rulesMock.loadReservationEffectiveMinutes.mockResolvedValueOnce(60);
+    operationalMock.loadReservationOperationalSnapshot.mockResolvedValueOnce(makeOperationalSnapshot({
+      window: {
+        houseKey: "jundiai",
+        date: "2026-04-16",
+        weekday: "thursday",
+        openTime: "11:30",
+        closeTime: "23:00",
+        openMinutes: 690,
+        closeMinutes: 1380,
+        label: "Todos os dias · 11h30 as 23h00",
+        notes: null,
+        isClosed: false,
+        source: "weekly",
+      },
+    }) as never);
     rulesMock.isReservationEndingWithinOperatingHours.mockReturnValueOnce(false);
 
     await expect(
@@ -411,7 +507,7 @@ describe("createReservationRecord", () => {
         openTime: "11:30",
         closeTime: "23:00",
       }),
-      60
+      60,
     );
     expect(dbMock.insert).not.toHaveBeenCalled();
   });
