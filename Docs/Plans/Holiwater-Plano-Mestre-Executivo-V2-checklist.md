@@ -858,6 +858,16 @@
 - [x] Nenhuma migration foi criada ou rodada
 - [x] Nenhum deploy ou VPS foi tocado
 
+## Fechamento documental - normalizacao/dedupe de telefone BR
+
+- [x] PR #63 centralizou a canonicalizacao BR de telefone em customers, reservations, waitlist, messaging e Telegram manager
+- [x] PR #64 preservou `input.phone` como identidade autoritativa no site-chat/reservationConversation
+- [x] O LAB foi atualizado para `b55a6b8ec0d6eafa3da73540b2b9d1a60219ea86`
+- [x] O smoke final do site-chat/messaging passou com `+55`, sem `+` e formato local BR convergindo para o mesmo customer/contact
+- [x] Duplicados antigos do LAB foram mantidos intactos por decisao de escopo
+- [x] Cleanup de dados historicos permanece em gate separado
+- [x] Nenhum schema, migration, deploy, VPS, banco real ou secret foi tocado
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
