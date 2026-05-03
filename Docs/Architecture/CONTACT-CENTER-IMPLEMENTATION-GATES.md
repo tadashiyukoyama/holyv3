@@ -41,6 +41,19 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
 - references:
   - [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
 
+## Gate 4B-1 - Observational runtime instrumentation
+
+- objective: map legacy runtime signals into official trace and service-case contracts without wiring runtime behavior
+- scope: pure observational adapters only
+- status: started
+- deliverables:
+  - legacy decision-trace adapter
+  - legacy service-case adapter
+  - pure instrumentation index
+- references:
+  - [server/modules/contactCenter/instrumentation/index.ts](../../server/modules/contactCenter/instrumentation/index.ts)
+  - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
+
 ## Gate 4 - Minimum service case / protocol
 
 - objective: make protocol a first-class entity
