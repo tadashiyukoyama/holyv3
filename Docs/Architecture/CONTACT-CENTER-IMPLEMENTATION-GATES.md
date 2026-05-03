@@ -1,0 +1,67 @@
+# Contact Center Implementation Gates
+
+This document defines the sequence of implementation.
+Codex must read the whole plan, but execute only the gate explicitly authorized by the user.
+
+## Gate 1 - Documentation official
+
+- objective: define the product and architecture
+- scope: docs only
+- tests: none beyond doc validation
+- acceptance: the master plan is clear and traceable
+
+## Gate 2 - Shared contracts
+
+- objective: add shared types and helpers
+- scope: contract files only
+- forbidden: UI and runtime behavior changes
+
+## Gate 3 - Trace of decision
+
+- objective: record intent, state, risk, and ownership
+- scope: orchestrator trace model
+
+## Gate 4 - Minimum service case / protocol
+
+- objective: make protocol a first-class entity
+- scope: case model, list, and lookup
+
+## Gate 5 - Notification and reminder
+
+- objective: confirmations, reminders, retries, and delivery status
+- scope: outbox and policy
+
+## Gate 6 - Extraction / validation / confirmation
+
+- objective: candidate fields, confidence, and immediate rejection
+- scope: parsing and validation helpers
+
+## Gate 7 - Conversation Orchestrator
+
+- objective: route intent and ownership
+- scope: orchestration engine
+
+## Gate 8 - Telegram Manager Experience
+
+- objective: premium managerial surface
+- scope: Telegram approval and takeover UI
+
+## Gate 9 - CRM / Customer 360
+
+- objective: unify customer identity and history
+- scope: customer profile and filters
+
+## Gate 10 - Operator Inbox Premium
+
+- objective: resolution-first inbox
+- scope: operator UI and filters
+
+## Gate 11 - Segmentation and campaigns
+
+- objective: target audiences by behavior and unit
+- scope: campaign selection and delivery
+
+## Gate 12 - Metrics
+
+- objective: measure resolution, handoff, delivery, and campaign effectiveness
+- scope: analytics and reports
