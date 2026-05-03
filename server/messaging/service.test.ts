@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 import { analyzePublicMessage } from "./assistantBrain";
 import { isTruthlike } from "./conversationHelpers";
+import * as houseDirectory from "./houseDirectory";
 import { detectHouseFromMessage } from "./houseDirectory";
 import { detectServiceSectorFromMessage, isExplicitHumanHandoffRequest, isServiceSectorUrgent } from "./serviceTaxonomy";
 
@@ -311,6 +312,84 @@ describe("observational runtime wiring", () => {
     expect(result.conversation.id).toBe("conv-1");
     expect(dbMock.update).not.toHaveBeenCalled();
     expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
+  });
+
+  it("keeps ingestPublicMessage neutral when house detection throws during observation setup", async () => {
+    const houseSpy = vi.spyOn(houseDirectory, "detectHouseFromMessage").mockImplementation(() => {
+      throw new Error("boom");
+    });
+
+    try {
+      instrumentationMock.safeRunContactCenterObservation.mockReturnValue({
+        enabled: false,
+        warnings: ["observation_disabled"],
+        legacyComponents: ["server/messaging/service.ingestPublicMessage"],
+        droppedReason: "observation_disabled",
+      });
+
+      const existingInbound = {
+        id: "msg-2",
+        conversationId: "conv-2",
+        externalMessageId: "msg-2",
+        direction: "inbound",
+        role: "customer",
+        content: "Oi",
+        payload: null,
+        status: "received",
+        createdAt: new Date("2026-05-01T10:00:00.000Z"),
+        updatedAt: new Date("2026-05-01T10:00:00.000Z"),
+      };
+      const conversation = {
+        id: "conv-2",
+        contactId: "contact-2",
+        channelCode: "whatsapp",
+        status: "open",
+        summary: null,
+        metadata: null,
+        reservationId: null,
+        createdAt: new Date("2026-05-01T10:00:00.000Z"),
+        updatedAt: new Date("2026-05-01T10:00:00.000Z"),
+        lastMessageAt: null,
+        lastIncomingAt: null,
+        lastOutgoingAt: null,
+      };
+      const contact = {
+        id: "contact-2",
+        customerId: null,
+        displayName: "Cliente teste",
+        phone: null,
+        email: null,
+        notes: null,
+        profile: null,
+        lastSeenAt: new Date("2026-05-01T10:00:00.000Z"),
+        sourceChannel: "whatsapp",
+        contactType: "customer",
+      };
+
+      mockSelectRowsOnce([existingInbound]);
+      mockSelectRowsOnce([conversation]);
+      mockSelectRowsOnce([contact]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+      mockSelectRowsOnce([]);
+
+      const result = await ingestPublicMessage({
+        channelCode: "whatsapp",
+        externalId: "web-2",
+        messageId: "msg-2",
+        displayName: "Cliente teste",
+        message: "Oi",
+      });
+
+      expect(result.reply).toBeNull();
+      expect(result.outgoing).toBeNull();
+      expect(result.conversation.id).toBe("conv-2");
+      expect(dbMock.update).not.toHaveBeenCalled();
+      expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
+    } finally {
+      houseSpy.mockRestore();
+    }
   });
 });
 

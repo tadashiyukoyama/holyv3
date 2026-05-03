@@ -599,6 +599,49 @@ function getObservationChannelInstanceKey(metadata?: Record<string, unknown> | n
   return null;
 }
 
+function buildSafeObservationLegacySignal(input: {
+  channelCode: PublicMessageInput["channelCode"];
+  message: string;
+  intent: PublicMessageInput["intent"] | null;
+  metadata?: Record<string, unknown> | null;
+}) {
+  try {
+    return {
+      conversationId: null,
+      customerId: null,
+      channel: input.channelCode,
+      channelInstanceKey: getObservationChannelInstanceKey(input.metadata ?? null),
+      houseKey: detectHouseFromMessage(input.message)?.key ?? null,
+      status: null,
+      messageDirection: "inbound" as const,
+      messageText: input.message,
+      detectedIntent: input.intent ?? null,
+      confidence: null,
+      ownerHint: null,
+      flowStateHint: null,
+      metadata: input.metadata ?? null,
+      coverageIds: null,
+    };
+  } catch {
+    return {
+      conversationId: null,
+      customerId: null,
+      channel: input.channelCode,
+      channelInstanceKey: null,
+      houseKey: null,
+      status: null,
+      messageDirection: "inbound" as const,
+      messageText: input.message,
+      detectedIntent: input.intent ?? null,
+      confidence: null,
+      ownerHint: null,
+      flowStateHint: null,
+      metadata: input.metadata ?? null,
+      coverageIds: null,
+    };
+  }
+}
+
 function extractPublicSessionIdFromValue(value: unknown) {
   if (value == null) return null;
   if (typeof value === "string") {
@@ -2396,22 +2439,12 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
     mode: "disabled",
     sourceComponent: "server/messaging/service.ingestPublicMessage",
     now: new Date(),
-    legacySignal: {
-      conversationId: null,
-      customerId: null,
-      channel: normalizedContract.channelCode,
-      channelInstanceKey: getObservationChannelInstanceKey(normalizedContract.metadata ?? null),
-      houseKey: detectHouseFromMessage(normalizedContract.message)?.key ?? null,
-      status: null,
-      messageDirection: "inbound",
-      messageText: normalizedContract.message,
-      detectedIntent: normalizedContract.intent ?? null,
-      confidence: null,
-      ownerHint: null,
-      flowStateHint: null,
+    legacySignal: buildSafeObservationLegacySignal({
+      channelCode: normalizedContract.channelCode,
+      message: normalizedContract.message,
+      intent: normalizedContract.intent ?? null,
       metadata: normalizedContract.metadata ?? null,
-      coverageIds: null,
-    },
+    }),
   });
   const existingInbound = await loadMessageByExternalId(messageExternalId);
   if (existingInbound) {
