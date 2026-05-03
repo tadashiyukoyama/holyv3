@@ -2967,6 +2967,44 @@ Demonstrar que o plano da janela futura guarda a fronteira Klaus/LAB, limita a c
 
 Bloqueia se a documentacao sugerir execucao real, se relaxar a fronteira Klaus/LAB, se `holywater-lab-v2` deixar de ser a grafia canonica, se `ok` passar a autorizar migration ou se o plano implicar correcao automatica de dados.
 
+### Fechamento documental - normalizacao/dedupe de telefone BR
+
+#### Status
+
+completed
+
+#### Objetivo
+
+Registrar o fechamento do bug medio de identidade por telefone BR depois das correcoes em PR #63 e PR #64, junto com o deploy controlado do LAB e o smoke final aprovado em site-chat/messaging.
+
+#### O que muda
+
+Adiciona o fechamento documental da normalizacao BR de telefone: PR #63 centralizou a canonicalizacao em customers, reservations, waitlist, messaging e Telegram manager; PR #64 preservou `input.phone` como identidade autoritativa no site-chat/reservationConversation; o LAB foi atualizado para `b55a6b8ec0d6eafa3da73540b2b9d1a60219ea86`; o smoke final passou com `+5511987654321`, `5511987654321`, `11 98765-4321` e `11987654321` convergindo para o mesmo customer/contact; e os duplicados antigos do LAB foram mantidos intactos por decisao de escopo.
+
+#### Como testar
+
+Consultar a saida do smoke final, a branch de LAB atualizada, o release log e a memoria para confirmar o fechamento sem cleanup automatico.
+
+#### Como validar
+
+Confirmar que customers, public reservations, waitlist e messaging/site-chat convergem formatos BR equivalentes, que o telefone canônico permanece `5511987654321`, que o mesmo customerId/contactId sao reutilizados quando aplicavel, que mensagem com digitos irrelevantes nao sobrescreve `input.phone` e que nenhum dado LAB antigo foi limpo.
+
+#### Docs a atualizar
+
+`Docs/Operations/PHONE-DEDUPE-FIX-CLOSURE.md`, `Docs/Operations/RELEASE-LOG.md`, `Docs/Plans/Holiwater-Plano-Mestre-Executivo-V2-checklist.md`, `Memory/memory.md`, `Memory/memory.json`
+
+#### Memoria a atualizar
+
+Registrar o fechamento da normalizacao/dedupe de telefone BR, o LAB smoke final aprovado e a regra de que cleanup de duplicados antigos exige gate separado.
+
+#### Relatorio de Paridade do Inventario
+
+Demonstrar que customers, public reservations, waitlist e messaging/site-chat convergem para o mesmo customer/contact quando o telefone BR e equivalente, sem alterar schema, migration, deploy, VPS ou o acervo de dados historicos.
+
+#### Ponto de veto do Guardiao
+
+Bloqueia se a documentacao sugerir cleanup automatico, se a canonicalizacao BR nao for aplicada aos fluxos protegidos, se `input.phone` voltar a ser sobrescrito pelo parsing da mensagem, ou se o fechamento implicar schema, migration, deploy, VPS, banco real ou secrets.
+
 ### Fase 15 - Deploy seguro, TLS, backup e rollback
 
 #### Branch

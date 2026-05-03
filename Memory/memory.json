@@ -903,5 +903,11 @@
     "scope": "docs-only read-only audit window plan and evidence template on docs/phase-14-7-readonly-audit-window-plan",
     "notes": "Docs/Operations/DATABASE-READONLY-AUDIT-WINDOW-PLAN.md and Docs/Operations/DATABASE-READONLY-AUDIT-EVIDENCE-TEMPLATE.md prepare the future read-only audit window, require ENVIRONMENT-BOUNDARY.md, block Klaus for V2, and keep ok from authorizing migration automatically.",
     "result": "The future audit window is documented and sanitized while the real execution remains blocked until explicit human authorization."
+  },
+  "phone_dedupe_fix_closure_2026_05_02": {
+    "status": "completed",
+    "scope": "docs-only closure for the Brazilian phone normalization and dedupe fix after PR #63 and PR #64, plus the final LAB smoke",
+    "notes": "PR #63 centralized Brazilian phone canonicalization across customers, reservations, waitlist, messaging and Telegram manager. PR #64 preserved input.phone as authoritative in site-chat/reservationConversation. The LAB was updated to b55a6b8ec0d6eafa3da73540b2b9d1a60219ea86 and the final site-chat smoke reused the same customer/contact for equivalent BR phone formats while legacy LAB duplicates were intentionally left untouched.",
+    "result": "Historic duplicate LAB rows remain intact by design; any cleanup requires a separate approved gate and no schema, migration, deploy, VPS, bank or secret changes were made."
   }
 }

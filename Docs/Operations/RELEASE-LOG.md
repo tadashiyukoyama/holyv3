@@ -17,6 +17,7 @@ Esta pagina resume marcos recentes de deploy/producao.
 - `Docs/Operations/CURRENT-STATE.md` now points LAB V2 readers to the boundary doc before any action
 - LAB runbooks were aligned to the canonical `holywater-lab-v2` spelling and the Klaus/LAB separation was reinforced
 - docs-only Phase 14.7 read-only audit window plan prepared with a sanitized evidence template and explicit Klaus/LAB guardrails; the real read-only audit remains blocked until human authorization
+- phone dedupe fix closure: PR #63 centralized Brazilian phone matching across customers, reservations, waitlist, messaging and Telegram manager; PR #64 preserved authoritative site-chat phone identity; the LAB was updated to `b55a6b8ec0d6eafa3da73540b2b9d1a60219ea86`, and the final site-chat smoke passed with equivalent BR phone formats converging to the same customer/contact while legacy LAB duplicates were intentionally left untouched
 
 ## 2026-04-25
 
