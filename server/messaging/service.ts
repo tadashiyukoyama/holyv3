@@ -51,6 +51,7 @@ import { resolveReservationRoomId } from "../reservations/rooms";
 import { createWaitlistRecord } from "../waitlist/service";
 import { composePublicReply } from "./responseComposer";
 import { buildInstagramChannelConfig, extractInstagramSenderId, normalizeInstagramInstanceConfig, resolveInstagramInstance } from "./instagramInstances";
+import { safeRunContactCenterObservation } from "../modules/contactCenter/instrumentation";
 import { isSecretMarker } from "@shared/settingsSecrets";
 import {
   toPublicInstagramInstanceCollection,
@@ -585,6 +586,60 @@ function getPublicSessionId(metadata?: Record<string, unknown> | null) {
     }
   }
   return null;
+}
+
+function getObservationChannelInstanceKey(metadata?: Record<string, unknown> | null) {
+  if (!metadata) return null;
+  const candidates = [metadata.channelInstanceKey, metadata.instanceKey, metadata.instagramInstanceKey];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return null;
+}
+
+function buildSafeObservationLegacySignal(input: {
+  channelCode: PublicMessageInput["channelCode"];
+  message: string;
+  intent: PublicMessageInput["intent"] | null;
+  metadata?: Record<string, unknown> | null;
+}) {
+  try {
+    return {
+      conversationId: null,
+      customerId: null,
+      channel: input.channelCode,
+      channelInstanceKey: getObservationChannelInstanceKey(input.metadata ?? null),
+      houseKey: detectHouseFromMessage(input.message)?.key ?? null,
+      status: null,
+      messageDirection: "inbound" as const,
+      messageText: input.message,
+      detectedIntent: input.intent ?? null,
+      confidence: null,
+      ownerHint: null,
+      flowStateHint: null,
+      metadata: input.metadata ?? null,
+      coverageIds: null,
+    };
+  } catch {
+    return {
+      conversationId: null,
+      customerId: null,
+      channel: input.channelCode,
+      channelInstanceKey: null,
+      houseKey: null,
+      status: null,
+      messageDirection: "inbound" as const,
+      messageText: input.message,
+      detectedIntent: input.intent ?? null,
+      confidence: null,
+      ownerHint: null,
+      flowStateHint: null,
+      metadata: input.metadata ?? null,
+      coverageIds: null,
+    };
+  }
 }
 
 function extractPublicSessionIdFromValue(value: unknown) {
@@ -2379,6 +2434,18 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
   });
   const externalId = normalizedContract.externalId;
   const messageExternalId = normalizedContract.messageId;
+  void safeRunContactCenterObservation({
+    enabled: false,
+    mode: "disabled",
+    sourceComponent: "server/messaging/service.ingestPublicMessage",
+    now: new Date(),
+    legacySignal: buildSafeObservationLegacySignal({
+      channelCode: normalizedContract.channelCode,
+      message: normalizedContract.message,
+      intent: normalizedContract.intent ?? null,
+      metadata: normalizedContract.metadata ?? null,
+    }),
+  });
   const existingInbound = await loadMessageByExternalId(messageExternalId);
   if (existingInbound) {
     const bundle = await getConversationBundle(existingInbound.conversationId);

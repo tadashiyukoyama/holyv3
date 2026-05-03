@@ -51,6 +51,7 @@ It is the architecture gate for conversation -> intent -> state -> context -> pr
 - Decision trace contract: [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
 - Service case contract: [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
 - Observational instrumentation adapters: [server/modules/contactCenter/instrumentation/index.ts](../../server/modules/contactCenter/instrumentation/index.ts)
+- Observational runtime wiring: [server/modules/contactCenter/instrumentation/observationalRuntime.ts](../../server/modules/contactCenter/instrumentation/observationalRuntime.ts)
 - Legacy migration map: [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 - [CONVERSATION-ORCHESTRATOR.md](CONVERSATION-ORCHESTRATOR.md)
 - [SERVICE-CASE-PROTOCOLS.md](SERVICE-CASE-PROTOCOLS.md)

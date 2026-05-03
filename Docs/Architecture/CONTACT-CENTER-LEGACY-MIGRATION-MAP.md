@@ -92,6 +92,14 @@ Supporting references:
 - The legacy flow remains the only live behavior path until parity proof exists.
 - These adapters are for traceability and migration planning, not for a second center or second orchestrator.
 
+### B2. Safe observational runtime wiring (Gate 4B-2)
+
+- Wire the observational adapters into a single safe ingress point only.
+- The off switch must default to OFF.
+- Do not change customer-facing replies, status transitions, persistence, or delivery behavior.
+- The runtime call is observational only and must not become a second central brain.
+- Gate 4B-3 can only proceed after smoke proves the hook is neutral and controlled.
+
 ### C. Official replacement
 
 - The official module takes over the responsibility.

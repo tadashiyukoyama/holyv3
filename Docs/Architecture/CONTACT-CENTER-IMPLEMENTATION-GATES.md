@@ -54,6 +54,20 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [server/modules/contactCenter/instrumentation/index.ts](../../server/modules/contactCenter/instrumentation/index.ts)
   - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 
+## Gate 4B-2 - Safe observational runtime wiring
+
+- objective: wire observational adapters into a safe runtime ingress point without changing customer-facing behavior
+- scope: minimal runtime hook, default-off observation, no persistence
+- status: started
+- deliverables:
+  - observational runtime contract
+  - safe off-switch defaulting to OFF
+  - regression proof that runtime behavior stays neutral
+- references:
+  - [server/modules/contactCenter/instrumentation/index.ts](../../server/modules/contactCenter/instrumentation/index.ts)
+  - [server/modules/contactCenter/instrumentation/observationalRuntime.ts](../../server/modules/contactCenter/instrumentation/observationalRuntime.ts)
+  - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
+
 ## Gate 4 - Minimum service case / protocol
 
 - objective: make protocol a first-class entity
