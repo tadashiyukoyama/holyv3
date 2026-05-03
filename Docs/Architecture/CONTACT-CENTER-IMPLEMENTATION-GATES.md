@@ -29,6 +29,18 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
   - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 
+## Gate 4A - Service case / protocol minimum contract
+
+- objective: define the shared protocol model without creating runtime behavior
+- scope: shared service case contracts and pure helpers
+- status: started
+- deliverables:
+  - Service Case contracts
+  - service case helpers
+  - trace and legacy-link compatibility
+- references:
+  - [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
+
 ## Gate 4 - Minimum service case / protocol
 
 - objective: make protocol a first-class entity
