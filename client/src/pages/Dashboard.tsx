@@ -321,12 +321,11 @@ export default function Dashboard() {
         waitlistQ.refetch(),
         messagingStatusQ.refetch(),
         alertsQ.refetch(),
-        healthQ.refetch(),
       ]);
     }, 15000);
 
     return () => window.clearInterval(timer);
-  }, [alertsQ.refetch, healthQ.refetch, messagingStatusQ.refetch, reservationsQ.refetch, roomsQ.refetch, tablesQ.refetch, waitlistQ.refetch]);
+  }, [alertsQ.refetch, messagingStatusQ.refetch, reservationsQ.refetch, roomsQ.refetch, tablesQ.refetch, waitlistQ.refetch]);
 
   async function refreshAll() {
     await Promise.allSettled([
