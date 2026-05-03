@@ -85,6 +85,13 @@ Supporting references:
 - Do not duplicate behavior.
 - Temporary mappers are allowed only as bridges.
 
+### B1. Observational adapters (Gate 4B-1)
+
+- Create pure adapters that map legacy signals into `DecisionTrace`, `ServiceCaseDraft`, timeline events, `coverageIds`, and legacy component links.
+- Do not wire these adapters into the runtime yet.
+- The legacy flow remains the only live behavior path until parity proof exists.
+- These adapters are for traceability and migration planning, not for a second center or second orchestrator.
+
 ### C. Official replacement
 
 - The official module takes over the responsibility.
