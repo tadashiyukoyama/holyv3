@@ -6,9 +6,11 @@ import {
   CONTACT_CENTER_CHANNELS,
   MANAGER_ACTIONS,
   NOTIFICATION_DELIVERY_STATUSES,
+  PROTOCOL_CODE_PREFIXES,
   PUBLIC_CUSTOMER_CHANNELS,
   SERVICE_CASE_STATUSES,
   buildCoverageId,
+  buildProtocolCode,
   getAiResponseModeLabel,
   getManagerActionLabel,
   getNotificationStatusLabel,
@@ -17,6 +19,8 @@ import {
   isManagerChannel,
   isPublicCustomerChannel,
   isRetryableNotificationStatus,
+  isProtocolCode,
+  isProtocolCodePrefix,
   isTerminalServiceCaseStatus,
   requiresHumanReadableLabel,
   shouldConfirmFieldCandidate,
@@ -151,6 +155,16 @@ describe("contact center shared contracts", () => {
       "EDGE-AMBIGUOUS_001",
       "METRIC-TIME_TO_RESOLUTION_001",
     ]);
+  });
+
+  it("accepts the required protocol code prefixes", () => {
+    expect(PROTOCOL_CODE_PREFIXES).toEqual(["RES", "REC", "ELO", "SOL", "EVT", "JOB", "TEC", "GER"]);
+    expect(isProtocolCodePrefix("res")).toBe(true);
+    expect(isProtocolCodePrefix("GER")).toBe(true);
+    expect(buildProtocolCode("RES", "123")).toBe("RES-123");
+    expect(buildProtocolCode("GER", "MARIO_SILVA")).toBe("GER-MARIO_SILVA");
+    expect(isProtocolCode("RES-123")).toBe(true);
+    expect(isProtocolCode("GER-MARIO_SILVA")).toBe(true);
   });
 
   it("does not depend on db, env, or external api imports", () => {

@@ -199,6 +199,14 @@ export type ServiceCaseStatus = (typeof SERVICE_CASE_STATUSES)[number];
 export const SERVICE_CASE_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export type ServiceCasePriority = (typeof SERVICE_CASE_PRIORITIES)[number];
 
+export const PROTOCOL_CODE_PREFIXES = ["RES", "REC", "ELO", "SOL", "EVT", "JOB", "TEC", "GER"] as const;
+export type ProtocolCodePrefix = (typeof PROTOCOL_CODE_PREFIXES)[number];
+
+declare const protocolCodeBrand: unique symbol;
+export type ProtocolCode = `${ProtocolCodePrefix}-${string}` & { readonly [protocolCodeBrand]: true };
+
+const PROTOCOL_CODE_RE = /^(RES|REC|ELO|SOL|EVT|JOB|TEC|GER)-[A-Z0-9][A-Z0-9_-]*$/;
+
 export const SERVICE_CASE_STATUS_LABELS: Record<ServiceCaseStatus, string> = {
   new: "Novo",
   in_progress: "Em atendimento",
@@ -212,6 +220,27 @@ export const SERVICE_CASE_STATUS_LABELS: Record<ServiceCaseStatus, string> = {
 
 export function isTerminalServiceCaseStatus(status: ServiceCaseStatus) {
   return status === "resolved" || status === "cancelled";
+}
+
+export function isProtocolCodePrefix(value: string): value is ProtocolCodePrefix {
+  return PROTOCOL_CODE_PREFIXES.includes(value.toUpperCase() as ProtocolCodePrefix);
+}
+
+export function isProtocolCode(value: string): value is ProtocolCode {
+  return PROTOCOL_CODE_RE.test(value.trim());
+}
+
+export function buildProtocolCode(prefix: ProtocolCodePrefix, suffix: string): ProtocolCode {
+  const normalizedSuffix = suffix
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^A-Z0-9_-]/gi, "")
+    .toUpperCase();
+  const candidate = `${prefix}-${normalizedSuffix}`;
+  if (!isProtocolCode(candidate)) {
+    throw new Error(`Invalid protocol code: ${candidate}`);
+  }
+  return candidate as ProtocolCode;
 }
 
 export const NOTIFICATION_KINDS = [
