@@ -2,11 +2,14 @@ import { db, schema } from "../../db";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { createTelegramAlertSafe } from "../../messaging/service";
-import { getTableAvailability, isWithinOperatingHours, loadOperatingHours, ReservationSlotBusyError, upsertReservationCustomer } from "../../reservations/rules";
+import { getTableAvailability, ReservationSlotBusyError, upsertReservationCustomer } from "../../reservations/rules";
 import { ReservationRouteError } from "../../reservations/service";
+import { isReservationEndingWithinOperationalWindow, isWithinOperationalWindow } from "../../../shared/operationalConfig";
 import { ensureAssignableReservationSource, ensureAssignableWaitlistSource, joinNotes } from "./policies";
 import { runAssignTransaction } from "./transaction";
 import type { AssignBodyInput } from "./schemas";
+import { loadReservationOperationalSnapshot } from "../operationalConfig/service";
+import { getDiningRoomById } from "../reservations/repository";
 
 type AssignWaitlistRow = {
   id: string;
@@ -41,6 +44,15 @@ async function getReservationById(id: string) {
 async function getTableById(id: string) {
   const rows = await db.select().from(schema.tables).where(eq(schema.tables.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+async function loadOperationalSnapshotForTable(tableRoomId: string | null | undefined, reservationDate: string) {
+  const room = tableRoomId ? await getDiningRoomById(tableRoomId) : null;
+  const houseKey = room?.houseKey === "jundiai" || room?.houseKey === "scs" ? room.houseKey : null;
+  return loadReservationOperationalSnapshot({
+    houseKey,
+    date: reservationDate,
+  });
 }
 
 async function restoreWaitlistRow(row: AssignWaitlistRow) {
@@ -83,7 +95,11 @@ async function restoreReservationRow(row: AssignReservationRow) {
     .where(eq(schema.reservations.id, row.id));
 }
 
-async function assignWaitlistSource(body: AssignBodyInput, selectedTable: NonNullable<Awaited<ReturnType<typeof getTableById>>>) {
+async function assignWaitlistSource(
+  body: AssignBodyInput,
+  selectedTable: NonNullable<Awaited<ReturnType<typeof getTableById>>>,
+  operational: Awaited<ReturnType<typeof loadReservationOperationalSnapshot>>,
+) {
   const entryRows = await db.select().from(schema.waitlist).where(eq(schema.waitlist.id, body.source_id)).limit(1);
   if (!entryRows.length) return null;
 
@@ -91,6 +107,52 @@ async function assignWaitlistSource(body: AssignBodyInput, selectedTable: NonNul
   ensureAssignableWaitlistSource(entry);
   if (entry.roomId && selectedTable.roomId && entry.roomId !== selectedTable.roomId) {
     throw new ReservationRouteError("different_room", 409);
+  }
+  if (!operational.unit.reservationsEnabled) {
+    throw new ReservationRouteError("house_reservations_blocked", 409, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? entry.roomId ?? null,
+    });
+  }
+  if (operational.window.isClosed) {
+    throw new ReservationRouteError("house_closed_day", 400, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? entry.roomId ?? null,
+      reservationDate: body.reservation_date,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+    });
+  }
+  if (entry.partySize > operational.unit.maxPartySize) {
+    throw new ReservationRouteError("party_size_exceeded", 400, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? entry.roomId ?? null,
+      partySize: entry.partySize,
+      maxPartySize: operational.unit.maxPartySize,
+    });
+  }
+  if (!isWithinOperationalWindow(body.reservation_time, operational.window)) {
+    throw new ReservationRouteError("outside_business_hours", 400, {
+      open: operational.window.openTime,
+      close: operational.window.closeTime,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+      reservationDate: body.reservation_date,
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? entry.roomId ?? null,
+    });
+  }
+  if (!isReservationEndingWithinOperationalWindow(body.reservation_time, operational.window, operational.unit.averageStayMinutes)) {
+    throw new ReservationRouteError("outside_business_hours", 400, {
+      open: operational.window.openTime,
+      close: operational.window.closeTime,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+      reservationDate: body.reservation_date,
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? entry.roomId ?? null,
+      effectiveDurationMinutes: operational.unit.averageStayMinutes,
+    });
   }
 
   const customer = await upsertReservationCustomer(entry.customerName, entry.customerPhone, entry.notes);
@@ -150,7 +212,11 @@ async function assignWaitlistSource(body: AssignBodyInput, selectedTable: NonNul
   return createdReservation;
 }
 
-async function assignReservationSource(body: AssignBodyInput, selectedTable: NonNullable<Awaited<ReturnType<typeof getTableById>>>) {
+async function assignReservationSource(
+  body: AssignBodyInput,
+  selectedTable: NonNullable<Awaited<ReturnType<typeof getTableById>>>,
+  operational: Awaited<ReturnType<typeof loadReservationOperationalSnapshot>>,
+) {
   const rsv = await db.select().from(schema.reservations).where(eq(schema.reservations.id, body.source_id)).limit(1);
   if (!rsv.length) return null;
 
@@ -158,6 +224,52 @@ async function assignReservationSource(body: AssignBodyInput, selectedTable: Non
   ensureAssignableReservationSource({ status: sourceReservation.status, tableId: sourceReservation.tableId ?? null });
   if (sourceReservation.roomId && selectedTable.roomId && sourceReservation.roomId !== selectedTable.roomId) {
     throw new ReservationRouteError("different_room", 409);
+  }
+  if (!operational.unit.reservationsEnabled) {
+    throw new ReservationRouteError("house_reservations_blocked", 409, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? sourceReservation.roomId ?? null,
+    });
+  }
+  if (operational.window.isClosed) {
+    throw new ReservationRouteError("house_closed_day", 400, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? sourceReservation.roomId ?? null,
+      reservationDate: body.reservation_date,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+    });
+  }
+  if (sourceReservation.partySize > operational.unit.maxPartySize) {
+    throw new ReservationRouteError("party_size_exceeded", 400, {
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? sourceReservation.roomId ?? null,
+      partySize: sourceReservation.partySize,
+      maxPartySize: operational.unit.maxPartySize,
+    });
+  }
+  if (!isWithinOperationalWindow(body.reservation_time, operational.window)) {
+    throw new ReservationRouteError("outside_business_hours", 400, {
+      open: operational.window.openTime,
+      close: operational.window.closeTime,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+      reservationDate: body.reservation_date,
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? sourceReservation.roomId ?? null,
+    });
+  }
+  if (!isReservationEndingWithinOperationalWindow(body.reservation_time, operational.window, operational.unit.averageStayMinutes)) {
+    throw new ReservationRouteError("outside_business_hours", 400, {
+      open: operational.window.openTime,
+      close: operational.window.closeTime,
+      label: operational.window.label ?? null,
+      notes: operational.window.notes ?? null,
+      reservationDate: body.reservation_date,
+      houseKey: operational.houseKey,
+      roomId: selectedTable.roomId ?? sourceReservation.roomId ?? null,
+      effectiveDurationMinutes: operational.unit.averageStayMinutes,
+    });
   }
 
   const customer = await upsertReservationCustomer(sourceReservation.customerName, sourceReservation.customerPhone, sourceReservation.notes);
@@ -218,23 +330,23 @@ export async function assignToTable(body: AssignBodyInput) {
   const selectedTable = tableRows[0] ?? null;
   if (!selectedTable) return { status: 404 as const, body: { error: "table_not_found" as const } };
 
-  const hours = await loadOperatingHours(body.reservation_date);
-  if (!hours) return { status: 409 as const, body: { error: "hours_not_configured" as const } };
-  if (!isWithinOperatingHours(body.reservation_time, hours)) {
-    return { status: 400 as const, body: { error: "outside_business_hours" as const, open: hours.openTime, close: hours.closeTime } };
-  }
-
   try {
+    const operational = await loadOperationalSnapshotForTable(selectedTable.roomId ?? null, body.reservation_date);
     const reservation = await runAssignTransaction(body.reservation_date, async () => {
-      const availability = await getTableAvailability(body.reservation_date, body.reservation_time, selectedTable.roomId ?? undefined);
+      const availability = await getTableAvailability(
+        body.reservation_date,
+        body.reservation_time,
+        selectedTable.roomId ?? undefined,
+        operational.unit.averageStayMinutes,
+      );
       const chosenTable = availability.availability.find(item => item.table.id === body.table_id && !item.activeReservation && item.table.status === "available")?.table ?? null;
       if (!chosenTable) throw new ReservationRouteError("table_unavailable", 409);
 
       if (body.source_type === "waitlist") {
-        return assignWaitlistSource(body, chosenTable);
+        return assignWaitlistSource(body, chosenTable, operational);
       }
 
-      return assignReservationSource(body, chosenTable);
+      return assignReservationSource(body, chosenTable, operational);
     });
 
     if (!reservation) {
