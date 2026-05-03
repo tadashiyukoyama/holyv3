@@ -5,9 +5,10 @@ import { db, schema } from "../db";
 import { ingestPublicMessage } from "../messaging/service";
 import { HOUSE_DIRECTORY, buildGoogleMapsUrl, getHouseByKey } from "../messaging/houseDirectory";
 import { createReservationRecord, ReservationRouteError } from "../reservations/service";
-import { loadOperatingHours } from "../reservations/rules";
 import { listReservationRooms } from "../reservations/rooms";
 import { loadSiteContentState } from "../content/siteContent";
+import { loadReservationOperationalWindow } from "../modules/operationalConfig/service";
+import { buildReservationSlots } from "../../shared/operationalConfig";
 
 const DEFAULT_LOGO_URL =
   "https://d2xsxph8kpxj0f.cloudfront.net/310419663032549993/knLndaBhWGPcBaBxFJ5Ev6/Logo-Holy-Water_0c736651.png";
@@ -62,64 +63,10 @@ function buildWhatsAppLink(phoneDigits: string) {
   return `https://api.whatsapp.com/send?phone=${digits.startsWith("55") ? digits : `55${digits}`}`;
 }
 
-function timeToMinutes(value: string) {
-  const [hour, minute] = value.split(":").map(part => Number.parseInt(part, 10));
-  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return NaN;
-  return hour * 60 + minute;
-}
-
-function minutesToTimeLabel(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const minutes = totalMinutes % 60;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-}
-
-function minutesToDisplayLabel(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const minutes = totalMinutes % 60;
-  return `${String(hours).padStart(2, "0")}h${String(minutes).padStart(2, "0")}`;
-}
-
-function buildReservationSlots(openTime: string, closeTime: string) {
-  const openMinutes = timeToMinutes(openTime);
-  const closeMinutes = timeToMinutes(closeTime);
-  if (!Number.isFinite(openMinutes) || !Number.isFinite(closeMinutes)) {
-    return [
-      { value: "11:30", label: "11h30" },
-      { value: "12:00", label: "12h00" },
-      { value: "13:00", label: "13h00" },
-      { value: "14:00", label: "14h00" },
-      { value: "18:00", label: "18h00" },
-      { value: "19:00", label: "19h00" },
-      { value: "20:00", label: "20h00" },
-      { value: "21:00", label: "21h00" },
-    ];
-  }
-
-  if (closeMinutes <= openMinutes) {
-    return [
-      { value: "11:30", label: "11h30" },
-      { value: "12:00", label: "12h00" },
-      { value: "13:00", label: "13h00" },
-      { value: "14:00", label: "14h00" },
-      { value: "18:00", label: "18h00" },
-      { value: "19:00", label: "19h00" },
-      { value: "20:00", label: "20h00" },
-      { value: "21:00", label: "21h00" },
-    ];
-  }
-
-  const slots: Array<{ value: string; label: string }> = [];
-  for (let minutes = openMinutes; minutes < closeMinutes; minutes += 30) {
-    const value = minutesToTimeLabel(minutes);
-    slots.push({ value, label: minutesToDisplayLabel(minutes) });
-  }
-  return slots;
-}
-
-function normalizeHouseKey(value?: string | null) {
+function normalizeHouseKey(value?: string | null): "jundiai" | "scs" | null {
   const candidate = value?.trim() ?? "";
-  return getHouseByKey(candidate)?.key ?? null;
+  const resolved = getHouseByKey(candidate)?.key ?? null;
+  return resolved === "jundiai" || resolved === "scs" ? resolved : null;
 }
 
 function resolveHouseLabelForError(details?: Record<string, unknown>) {
@@ -172,13 +119,15 @@ export function publicRouter() {
       month: "2-digit",
       day: "2-digit",
     }).format(new Date());
+    const snapshotDate = typeof _req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(_req.query.date) ? _req.query.date : today;
     const [settings, events, hours, reservationRooms] = await Promise.all([
       loadSettingsMap(),
       loadPublicEvents(6, houseKey),
-      loadOperatingHours(today),
+      loadReservationOperationalWindow(houseKey, snapshotDate),
       listReservationRooms(),
     ]);
     const siteContent = await loadSiteContentState();
+    const scopedReservationRooms = houseKey ? reservationRooms.filter(room => room.houseKey === houseKey) : reservationRooms;
 
     const restaurantName = settings.restaurant_name?.trim() || settings.brand_name?.trim() || "Holy Water";
     const brandName = settings.brand_name?.trim() || restaurantName;
@@ -219,8 +168,8 @@ export function publicRouter() {
           display: brandName,
           url: facebookUrl,
         },
-        reservationSlots: buildReservationSlots(openTime, closeTime),
-        reservationRooms,
+        reservationSlots: buildReservationSlots(hours),
+        reservationRooms: scopedReservationRooms,
         houses: HOUSE_DIRECTORY.map(house => ({
           key: house.key,
           label: house.label,

@@ -8,17 +8,15 @@ import { getRoomCapacityAvailability } from "./capacity";
 import { scheduleReservationRemindersForReservation } from "./reminders";
 import {
   isReservationEndingWithinOperatingHours,
-  isSCSReservationDateAllowed,
   isWithinOperatingHours,
-  loadReservationEffectiveMinutes,
-  loadReservationOperatingHours,
   ReservationSlotBusyError,
   upsertReservationCustomer,
   withReservationDayLock,
 } from "./rules";
 import { isReservableHouseKey, resolveReservationRoomId } from "../../reservations/rooms";
 import { ReservationSource, type ReservationCreateInput } from "./schemas";
-import { getDiningRoomById, getReservationById, joinNotes, loadBooleanSetting } from "./repository";
+import { getDiningRoomById, getReservationById, joinNotes } from "./repository";
+import { loadReservationOperationalSnapshot } from "../operationalConfig/service";
 
 export { ReservationCheckInBodySchema, ReservationCreateInputSchema, ReservationListQuerySchema, ReservationSource, ReservationStatus, ReservationUpdateSchema } from "./schemas";
 export type { ReservationCreateInput, ReservationListQuery, ReservationUpdateInput } from "./schemas";
@@ -33,12 +31,6 @@ export class ReservationRouteError extends Error {
     super(message ?? code);
     this.name = "ReservationRouteError";
   }
-}
-
-function getHouseReservationBlockSettingKey(houseKey: "jundiai" | "scs" | null) {
-  if (houseKey === "jundiai") return "jundiai_reservations_blocked";
-  if (houseKey === "scs") return "scs_reservations_blocked";
-  return null;
 }
 
 export async function createReservationRecord(
@@ -59,31 +51,41 @@ export async function createReservationRecord(
       const resolvedHouse = getHouseByKey(resolvedRoom?.houseKey ?? input.houseKey ?? null);
       const resolvedReservableHouseKey = resolvedHouse?.key === "jundiai" || resolvedHouse?.key === "scs" ? resolvedHouse.key : input.houseKey ?? null;
       const roomLabel = resolvedRoom?.name ?? resolvedHouse?.label ?? null;
-      const blockSettingKey = getHouseReservationBlockSettingKey(resolvedReservableHouseKey);
-      const houseReservationsBlocked = blockSettingKey ? await loadBooleanSetting(blockSettingKey) : false;
-      if (houseReservationsBlocked) {
+      const operational = await loadReservationOperationalSnapshot({
+        houseKey: resolvedReservableHouseKey,
+        date: input.reservationDate,
+      });
+      const hours = operational.window;
+
+      if (!operational.unit.reservationsEnabled) {
         throw new ReservationRouteError("house_reservations_blocked", 409, {
-          houseKey: resolvedReservableHouseKey,
+          houseKey: operational.houseKey,
           roomId,
           roomLabel,
         });
       }
 
-      if (resolvedHouse?.key === "scs" && !isSCSReservationDateAllowed(input.reservationDate)) {
+      if (hours.isClosed) {
         throw new ReservationRouteError("house_closed_day", 400, {
-          houseKey: resolvedHouse.key,
+          houseKey: operational.houseKey,
           roomId,
           roomLabel,
           reservationDate: input.reservationDate,
-          allowedDays: ["thursday", "friday", "saturday", "sunday"],
-          allowedDaysLabel: "quinta a domingo",
-          sundayOpen: "12:00",
-          sundayClose: "17:00",
+          label: hours.label ?? null,
+          notes: hours.notes ?? null,
         });
       }
 
-      const hours = await loadReservationOperatingHours(input.reservationDate, resolvedReservableHouseKey);
-      if (!hours) throw new ReservationRouteError("hours_not_configured", 409);
+      if (input.partySize > operational.unit.maxPartySize) {
+        throw new ReservationRouteError("party_size_exceeded", 400, {
+          houseKey: operational.houseKey,
+          roomId,
+          roomLabel,
+          partySize: input.partySize,
+          maxPartySize: operational.unit.maxPartySize,
+        });
+      }
+
       if (!isWithinOperatingHours(input.reservationTime, hours)) {
         throw new ReservationRouteError("outside_business_hours", 400, {
           open: hours.openTime,
@@ -97,7 +99,7 @@ export async function createReservationRecord(
         });
       }
 
-      const effectiveDurationMinutes = await loadReservationEffectiveMinutes();
+      const effectiveDurationMinutes = operational.unit.averageStayMinutes;
       if (!isReservationEndingWithinOperatingHours(input.reservationTime, hours, effectiveDurationMinutes)) {
         throw new ReservationRouteError("outside_business_hours", 400, {
           open: hours.openTime,
@@ -113,27 +115,33 @@ export async function createReservationRecord(
       }
 
       const customer = await upsertReservationCustomer(input.customerName, input.customerPhone ?? null, input.notes ?? null);
-      const capacitySnapshot = await getRoomCapacityAvailability(input.reservationDate, input.reservationTime, roomId);
+      const capacitySnapshot = await getRoomCapacityAvailability(
+        input.reservationDate,
+        input.reservationTime,
+        roomId,
+        operational.unit.averageStayMinutes,
+      );
+      const effectiveAvailableSeats = Math.max(0, Math.floor(capacitySnapshot.availableSeats * (operational.unit.capacityCapPercent / 100)));
       const reservationLimit = resolvedHouse?.reservationLimit ?? null;
-      const noCapacity = capacitySnapshot.availableSeats <= 0;
+      const noCapacity = effectiveAvailableSeats <= 0;
       if (noCapacity) {
         throw new ReservationRouteError("room_capacity_insufficient", 409, {
-          houseKey: resolvedHouse?.key ?? resolvedRoom?.houseKey ?? null,
+          houseKey: operational.houseKey,
           roomId,
           roomLabel,
           requestedPartySize: input.partySize,
-          availableSeats: capacitySnapshot.availableSeats,
+          availableSeats: effectiveAvailableSeats,
           availableTables: capacitySnapshot.availableTables.length,
           reservationDate: input.reservationDate,
           reservationTime: input.reservationTime.slice(0, 5),
         });
       }
 
-      const capacityShortage = input.partySize > capacitySnapshot.availableSeats;
+      const capacityShortage = input.partySize > effectiveAvailableSeats;
       const limitExceeded = reservationLimit != null && input.partySize > reservationLimit;
-      const houseName = resolvedRoom?.houseKey === "jundiai"
+      const houseName = operational.houseKey === "jundiai"
         ? "Jundiaí"
-        : resolvedRoom?.houseKey === "scs"
+        : operational.houseKey === "scs"
           ? "São Caetano do Sul"
           : isReservableHouseKey(input.houseKey)
             ? input.houseKey === "jundiai"
@@ -146,7 +154,7 @@ export async function createReservationRecord(
       const notes = joinNotes([
         input.notes,
         input.partySize > 10 ? "Reserva grande - gerente acionado" : null,
-        capacityShortage ? `Capacidade insuficiente - ${capacitySnapshot.availableSeats} lugares livres` : null,
+        capacityShortage ? `Capacidade insuficiente - ${effectiveAvailableSeats} lugares livres` : null,
         limitExceeded && reservationLimit != null ? `Acima do limite da unidade (${reservationLimit} pessoas)` : null,
       ]);
 
@@ -177,12 +185,12 @@ export async function createReservationRecord(
         await notifyReservationCreatedCapacityWarning({
           reservationId: reservation.id,
           source,
-          houseKey: input.houseKey ?? null,
+          houseKey: operational.houseKey,
           roomId,
           partySize: input.partySize,
           reservationDate: input.reservationDate,
           reservationTime: input.reservationTime.slice(0, 5),
-          availableSeats: capacitySnapshot.availableSeats,
+          availableSeats: effectiveAvailableSeats,
           houseName,
         });
       }
@@ -191,7 +199,7 @@ export async function createReservationRecord(
         await notifyReservationCreatedLargeReservation({
           reservationId: reservation.id,
           source,
-          houseKey: input.houseKey ?? null,
+          houseKey: operational.houseKey,
           roomId,
           partySize: input.partySize,
           reservationDate: input.reservationDate,
