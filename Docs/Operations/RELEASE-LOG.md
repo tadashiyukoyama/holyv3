@@ -10,6 +10,10 @@ Esta pagina resume marcos recentes de deploy/producao.
   - `/opt/holyoficialcelso/deployments/release-history.log`
 - Este arquivo e um resumo humano dos marcos mais relevantes.
 
+## 2026-05-03
+
+- RBAC messaging conversations closure: PR #66 blocked viewer access to `GET /api/messaging/conversations` while preserving admin, manager, support and attendant access; the LAB was updated to `2c61c45dc43a0f4a27f2e5d07a4729e4a93059c3`, the app/db stayed healthy, and the final RBAC smoke validated the `200/200/200/200/403/401/401` matrix with no migration, schema, VPS, Klaus or secret changes
+
 ## 2026-05-02
 
 - docs-only environment boundary reconciliation between Klaus/producao/V1 and LAB V2

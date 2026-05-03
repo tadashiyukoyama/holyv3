@@ -868,6 +868,13 @@
 - [x] Cleanup de dados historicos permanece em gate separado
 - [x] Nenhum schema, migration, deploy, VPS, banco real ou secret foi tocado
 
+## Fechamento documental - RBAC messaging conversations
+
+- [x] PR #66 fechou o gap de RBAC em `GET /api/messaging/conversations`
+- [x] `viewer` foi bloqueado em `GET /api/messaging/conversations`; `admin`, `manager`, `support` e `attendant` permaneceram permitidos
+- [x] O LAB foi atualizado para `2c61c45dc43a0f4a27f2e5d07a4729e4a93059c3` e a matriz final validou `200/200/200/200/403/401/401`
+- [x] Nenhuma migration, schema change, deploy, toque em Klaus ou exposicao de secret ocorreu
+
 ### Archived Phase 5.3 - merge / split / vacate (historical copy)
 
 - [x] `server/modules/tables/merge.ts` created
