@@ -49,6 +49,7 @@ It is the architecture gate for conversation -> intent -> state -> context -> pr
 - [CONTACT-CENTER-COVERAGE-MATRIX.md](CONTACT-CENTER-COVERAGE-MATRIX.md)
 - Shared contract: [shared/contactCenter.ts](../../shared/contactCenter.ts)
 - Decision trace contract: [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
+- Legacy migration map: [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 - [CONVERSATION-ORCHESTRATOR.md](CONVERSATION-ORCHESTRATOR.md)
 - [SERVICE-CASE-PROTOCOLS.md](SERVICE-CASE-PROTOCOLS.md)
 - [NOTIFICATION-REMINDER-POLICY.md](NOTIFICATION-REMINDER-POLICY.md)
