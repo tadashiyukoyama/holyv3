@@ -2,6 +2,7 @@ import type { OperationalHouseKey } from "./operationalConfig";
 
 export const CONTACT_CENTER_CHANNELS = ["whatsapp", "instagram", "site_chat", "telegram_manager"] as const;
 export type ContactCenterChannel = (typeof CONTACT_CENTER_CHANNELS)[number];
+export type ChannelCode = ContactCenterChannel;
 
 export const PUBLIC_CUSTOMER_CHANNELS = ["whatsapp", "instagram", "site_chat"] as const;
 export type PublicCustomerChannel = (typeof PUBLIC_CUSTOMER_CHANNELS)[number];

@@ -20,6 +20,8 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
 
 - objective: record intent, state, risk, and ownership
 - scope: orchestrator trace model
+- status: started
+- reference: [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
 
 ## Gate 4 - Minimum service case / protocol
 
