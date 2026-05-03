@@ -19,7 +19,15 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
 ## Gate 3 - Trace of decision
 
 - objective: record intent, state, risk, and ownership
-- scope: orchestrator trace model
+- scope: orchestrator trace model, legacy migration map, and anti-parallelism rules
+- status: started
+- deliverables:
+  - Decision Trace contracts
+  - legacy migration map
+  - anti-parallelism rule
+- references:
+  - [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
+  - [CONTACT-CENTER-LEGACY-MIGRATION-MAP.md](CONTACT-CENTER-LEGACY-MIGRATION-MAP.md)
 
 ## Gate 4 - Minimum service case / protocol
 
