@@ -34,6 +34,8 @@ import { loadSettingsForClient, saveSettings } from "./service";
       { key: "restaurant_name", value: "Holy Water" },
       { key: "openai_api_key", value: "sk-live-secret" },
       { key: "openai_model", value: "gpt-4o-mini" },
+      { key: "whatsapp_access_token", value: "whatsapp-live-secret" },
+      { key: "whatsapp_app_secret", value: "whatsapp-app-secret" },
       { key: "telegram_bot_token", value: "tg-live-secret" },
       { key: "site_chat_widget_key", value: "widget-public" },
     ];
@@ -73,6 +75,36 @@ describe("settings module service", () => {
     expect(settings.openai_model).toBe("gpt-4o-mini");
     expect(settings.telegram_bot_token).toBe(SECRET_SETTINGS_MARKER);
     expect(settings.site_chat_widget_key).toBe("widget-public");
+  });
+
+  it("preserves existing sensitive values when blank values are submitted", async () => {
+    await saveSettings({
+      restaurant_name: "Holy Water - Updated",
+      openai_api_key: "",
+      openai_model: "gpt-4.1",
+      whatsapp_access_token: "",
+      whatsapp_app_secret: "   ",
+      telegram_bot_token: "",
+      site_chat_widget_key: "widget-public",
+    });
+
+    expect(dbMock.insert).toHaveBeenCalledTimes(7);
+    expect(syncMessagingChannelsMock).toHaveBeenCalledTimes(1);
+    expect(syncTelegramWebhookMock).toHaveBeenCalledTimes(1);
+
+    const settings = await loadSettingsForClient();
+
+    expect(settings.restaurant_name).toBe("Holy Water - Updated");
+    expect(settings.openai_api_key).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.openai_model).toBe("gpt-4.1");
+    expect(settings.whatsapp_access_token).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.whatsapp_app_secret).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.telegram_bot_token).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.site_chat_widget_key).toBe("widget-public");
+    expect(state.rows.find(row => row.key === "openai_api_key")?.value).toBe("sk-live-secret");
+    expect(state.rows.find(row => row.key === "whatsapp_access_token")?.value).toBe("whatsapp-live-secret");
+    expect(state.rows.find(row => row.key === "whatsapp_app_secret")?.value).toBe("whatsapp-app-secret");
+    expect(state.rows.find(row => row.key === "telegram_bot_token")?.value).toBe("tg-live-secret");
   });
 
   it("preserves existing secrets when the safe marker is submitted and keeps the save syncs", async () => {
