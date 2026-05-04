@@ -8,6 +8,11 @@ import {
   type ServiceCaseReadOnlyListFilters,
   type ServiceCaseReadOnlyQuerySource,
 } from "./queryAdapter";
+import type {
+  MessagingAlertRow,
+  MessagingConversationRow,
+  MessagingReservationRow,
+} from "./queryAdapter";
 import type { DerivedServiceCaseReadModel, ServiceCasePersistenceMode } from "./types";
 
 export const SERVICE_CASE_ENDPOINT_READ_MODEL_VERSION = "4C-1" as const;
@@ -40,6 +45,38 @@ function normalizeLimit(limit?: number | null) {
   return Math.min(100, Math.max(1, Math.trunc(limit)));
 }
 
+function buildLinkedReservationIds(
+  conversations: MessagingConversationRow[] | null | undefined,
+  alerts: MessagingAlertRow[] | null | undefined,
+) {
+  const linkedReservationIds = new Set<string>();
+
+  for (const conversation of conversations ?? []) {
+    const reservationId = `${conversation.reservationId ?? ""}`.trim();
+    if (reservationId) {
+      linkedReservationIds.add(reservationId);
+    }
+  }
+
+  for (const alert of alerts ?? []) {
+    const reservationId = `${alert.reservationId ?? ""}`.trim();
+    if (reservationId) {
+      linkedReservationIds.add(reservationId);
+    }
+  }
+
+  return linkedReservationIds;
+}
+
+function filterLinkedReservations(
+  reservations: MessagingReservationRow[] | null | undefined,
+  conversations: MessagingConversationRow[] | null | undefined,
+  alerts: MessagingAlertRow[] | null | undefined,
+) {
+  const linkedReservationIds = buildLinkedReservationIds(conversations, alerts);
+  return (reservations ?? []).filter(reservation => linkedReservationIds.has(`${reservation.id ?? ""}`.trim()));
+}
+
 function buildEndpointMeta(): ServiceCaseEndpointMeta {
   return {
     persistence: "derived",
@@ -61,7 +98,7 @@ async function loadReadOnlyQuerySource(): Promise<ServiceCaseReadOnlyQuerySource
     conversations,
     contacts,
     messages,
-    reservations,
+    reservations: filterLinkedReservations(reservations, conversations, alerts),
     alerts,
   };
 }

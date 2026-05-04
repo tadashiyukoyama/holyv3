@@ -305,4 +305,59 @@ describe("service case endpoint service", () => {
     expect(alertCase?.protocol.code.startsWith("GER-")).toBe(true);
     expect(alertCase?.sourceId).toBe("alert-only");
   });
+
+  it("excludes unlinked reservations while keeping reservation linked by alert", async () => {
+    state.contacts = [buildContact()];
+    state.conversations = [
+      buildConversation(1, {
+        id: "conv-linked-by-alert",
+        status: "open",
+        metadata: {
+          intent: "general_request",
+          shortConversationId: "abc900",
+          houseKey: "scs",
+          coverageIds: ["coverage-a"],
+        },
+      }),
+    ];
+    state.reservations = [
+      buildReservation({
+        id: "reservation-unlinked",
+        code: "HW-UNLINKED",
+        status: "confirmed",
+        sourceChannel: "whatsapp",
+        houseKey: "scs",
+      }),
+      buildReservation({
+        id: "reservation-linked-by-alert",
+        code: "HW-LINKED",
+        status: "confirmed",
+        sourceChannel: "whatsapp",
+        houseKey: "scs",
+      }),
+    ];
+    state.alerts = [
+      buildAlert({
+        id: "alert-linked-reservation",
+        conversationId: null,
+        reservationId: "reservation-linked-by-alert",
+        payload: {
+          intent: "manager_request",
+          coverageIds: ["coverage-a"],
+        },
+        status: "open",
+        title: "Manager escalation",
+        message: "Need manager review",
+        sourceChannel: "whatsapp",
+        houseKey: "scs",
+      }),
+    ];
+
+    const result = await listServiceCasesEndpointReadOnly();
+    expect(result.data.some(item => item.sourceId === "reservation-unlinked")).toBe(false);
+
+    const linkedReservationCase = result.data.find(item => item.sourceId === "reservation-linked-by-alert");
+    expect(linkedReservationCase?.sourceKind).toBe("reservation");
+    expect(linkedReservationCase?.protocol.code).toBe("RES-HW-LINKED");
+  });
 });
