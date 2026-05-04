@@ -16,6 +16,7 @@ Esta pagina resume marcos recentes de deploy/producao.
 
 ## 2026-05-04
 
+- LAB domain / HTTPS closure: the LAB V2 nginx/TLS setup was closed for `holywater.aifoodmanager.pro` and `hooksholy.aifoodmanager.pro`; the LAB host `45.39.210.196` now serves HTTPS with a SAN certificate, the main domain redirects HTTP to HTTPS and returns `/api/health` 200, `hooksholy` is restricted to `/api/health` and `/webhooks/` with root `404` by design, and no Klaus/prod, deploy, migration, schema, database write or webhook real exposure occurred
 - LAB deploy basic closure: PR #86 aligned the LAB remote runtime with Docker Compose and kept the workflow manual only; the controlled redeploy completed successfully on run `25306550785` at commit `27e75a96de353f28f2dad6eec02591b3966fcda3`, with sync, runtime refresh and health validation all green and no Klaus/prod, DNS, HTTPS, webhook or secret exposure
 
 ## 2026-05-02
