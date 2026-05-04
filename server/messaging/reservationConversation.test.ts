@@ -679,6 +679,36 @@ describe("reservation conversation alerts", () => {
     expect(result?.conversationStatus).toBe("needs_human");
   });
 
+  it("keeps an indirect but strong human handoff active while confirmation is pending", () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const handoffDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "quero falar com uma pessoa",
+      analysis: buildActiveReservationAnalysis({
+        intent: "human_handoff",
+        action: "handoff",
+        shouldHandoff: true,
+        handoffReason: "user_request",
+        serviceSector: "human",
+      }),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    expect(handoffDecision?.outcome).toBe("handoff_to_human");
+    expect(handoffDecision?.handoffRequested).toBe(true);
+    expect(handoffDecision?.conversationStatus).toBe("needs_human");
+  });
+
   it("keeps confirmation-pending cancel flow on the draft when there is no linked reservation", async () => {
     const confirmationPendingDraft = JSON.parse(
       buildActiveReservationDraft("name", {

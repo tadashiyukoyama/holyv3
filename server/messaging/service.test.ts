@@ -66,6 +66,7 @@ import {
   parseReservationPhone,
   isReservationStepAnswerValid,
   shouldPauseReservationDraftForMessage,
+  shouldEvaluateActiveReservationFlowDecision,
   shouldAutoReleaseHumanHandoff,
   shouldBypassHumanHandoffForMessage,
   isWaitlistAcceptanceReply,
@@ -536,6 +537,41 @@ describe("human handoff bypass", () => {
   it("keeps sensitive sectors on the human handoff path", () => {
     expect(shouldBypassHumanHandoffForMessage("preciso falar com financeiro", null)).toBe(false);
     expect(shouldBypassHumanHandoffForMessage("quero falar com humano", null)).toBe(false);
+  });
+});
+
+describe("active reservation flow gate", () => {
+  it("lets a strong analysis handoff through during confirmation pending even when the phrase is indirect", () => {
+    expect(isExplicitHumanHandoffRequest("quero falar com uma pessoa")).toBe(false);
+    expect(
+      shouldEvaluateActiveReservationFlowDecision({
+        active: true,
+        confirmationPending: true,
+        message: "quero falar com uma pessoa",
+        analysis: {
+          shouldHandoff: true,
+          intent: "human_handoff",
+          action: "handoff",
+          serviceSector: "human",
+        } as never,
+      })
+    ).toBe(true);
+  });
+
+  it("keeps confirmation sim protected when there is no strong handoff signal", () => {
+    expect(
+      shouldEvaluateActiveReservationFlowDecision({
+        active: true,
+        confirmationPending: true,
+        message: "sim",
+        analysis: {
+          shouldHandoff: false,
+          intent: "reservation",
+          action: "confirm",
+          serviceSector: "reservation",
+        } as never,
+      })
+    ).toBe(false);
   });
 });
 
