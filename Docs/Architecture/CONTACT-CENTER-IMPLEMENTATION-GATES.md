@@ -133,6 +133,22 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [server/modules/contactCenter/serviceCases/index.ts](../../server/modules/contactCenter/serviceCases/index.ts)
   - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
 
+## Gate 4C-3A - Read-only endpoint contract spec
+
+- objective: freeze the official read-only endpoint contract before any implementation
+- scope: docs only, spec lock only
+- status: started
+- deliverables:
+  - endpoint contract spec
+  - authorization rules
+  - query param contract
+  - response and error shapes
+  - security and anti-improviso rules
+- references:
+  - [CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md](CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md)
+  - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+  - [server/modules/contactCenter/serviceCases/index.ts](../../server/modules/contactCenter/serviceCases/index.ts)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
