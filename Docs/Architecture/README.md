@@ -48,6 +48,7 @@ It is the architecture gate for conversation -> intent -> state -> context -> pr
 - [CONTACT-CENTER-PREMIUM-MASTERPLAN.md](CONTACT-CENTER-PREMIUM-MASTERPLAN.md)
 - [CONTACT-CENTER-COVERAGE-MATRIX.md](CONTACT-CENTER-COVERAGE-MATRIX.md)
 - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+- [CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md](CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md)
 - Shared contract: [shared/contactCenter.ts](../../shared/contactCenter.ts)
 - Decision trace contract: [shared/contactCenterTrace.ts](../../shared/contactCenterTrace.ts)
 - Service case contract: [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
