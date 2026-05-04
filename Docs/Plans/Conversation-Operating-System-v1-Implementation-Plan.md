@@ -35,6 +35,8 @@ Checkpoint atual:
 - knowledge guard e policy de side topics ja estao ativos no codigo;
 - `npm run check` e `npm run build` passaram;
 - `npm run test` foi tentado, mas o host atual bloqueou o runner com `spawn EPERM`.
+- branch publicada: `codex/conversation-routing-foundation`;
+- PR draft aberto: `#95`.
 
 Proximo gate:
 

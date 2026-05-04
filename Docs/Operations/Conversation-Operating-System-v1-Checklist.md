@@ -17,9 +17,9 @@ Regras:
 ## 2. Metadados da rodada atual
 
 - Ambiente: `D:\Projetos\holyoficialcelso-laboratoriov2` / LAB de desenvolvimento local
-- Branch: `codex/handoff-analysis-gate`
-- Commit: `641722d669777e5dcfa4c303017c6a8cbd87915f`
-- PR: `nenhum ainda`
+- Branch: `codex/conversation-routing-foundation`
+- Commit: `932ca133136701c7dc4d9886a628636a59dd2e07`
+- PR: `#95`
 - Fase atual: `5 - Regressoes e validacao LAB`
 - Responsavel: `Codex`
 - Data: `2026-05-04`
@@ -108,7 +108,7 @@ Regras:
 | 2 | Router central | concluida | `conversationRouter.ts` + testes unitarios | 2026-05-04 | roteador central ativo |
 | 3 | Rotas criticas | concluida | handoff/financial/lost_found/career/location/hours | 2026-05-04 | knowledge guard ativo |
 | 4 | Side topics | concluida | active flow policy e retomada/suspensao | 2026-05-04 | reserva e side topics coexistem |
-| 5 | LAB/regressao | parcial | `check` e `build` verdes; `test` bloqueado por `spawn EPERM` | 2026-05-04 | aguarda validacao LAB |
+| 5 | LAB/regressao | parcial | `check` e `build` verdes; `test` bloqueado por `spawn EPERM`; PR #95 aberto | 2026-05-04 | aguarda validacao LAB |
 
 ## 6. Regra de atualizacao continua
 
@@ -127,3 +127,4 @@ Ao final de cada etapa, preencher:
 | --- | --- | --- | --- |
 | 2026-05-04 | Checklist criado | Suportar fluxo continuo de implementacao | Padroniza o acompanhamento entre fases |
 | 2026-05-04 | Foundation tranche implementada | Router central e audit v2 entraram no pipeline | Fases 0-4 saem do papel; fase 5 fica em validacao |
+| 2026-05-04 | PR #95 aberto | Foundation tranche publicada para review | Permite revisao critica e agendamento de LAB |
