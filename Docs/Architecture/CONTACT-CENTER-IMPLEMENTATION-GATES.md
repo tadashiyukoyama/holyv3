@@ -103,6 +103,21 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
   - [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
 
+## Gate 4C-1 - Pure service case read model
+
+- objective: build the pure derived read model from fixtures only, without endpoint, runtime, or database access
+- scope: backend module only, pure functions and fixtures tests
+- status: started
+- deliverables:
+  - local read model types
+  - protocol code builder
+  - status, type, priority and timeline mappings
+  - list and lookup helpers
+  - module README
+- references:
+  - [server/modules/contactCenter/serviceCases/README.md](../../server/modules/contactCenter/serviceCases/README.md)
+  - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
