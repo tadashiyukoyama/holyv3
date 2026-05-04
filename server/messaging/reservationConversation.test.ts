@@ -6,6 +6,7 @@ const { dbMock } = vi.hoisted(() => {
     select: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
     query: {},
   };
   return { dbMock };
@@ -42,12 +43,13 @@ vi.mock("../reservations/service", () => ({
   createReservationRecord: createReservationRecordMock,
 }));
 
-import { buildLargeReservationTelegramMessage, maybeHandleReservationConversation } from "./reservationConversation";
+import { buildLargeReservationTelegramMessage, decideActiveReservationFlowHandling, maybeHandleReservationConversation } from "./reservationConversation";
 
 beforeEach(() => {
   dbMock.select.mockReset();
   dbMock.insert.mockReset();
   dbMock.update.mockReset();
+  dbMock.delete.mockReset();
   savePreferencesMock.mockReset();
   mergeConversationMetadataMock.mockReset();
   createReservationRecordMock.mockReset();
@@ -65,6 +67,87 @@ beforeEach(() => {
     }),
   });
 });
+
+function buildActiveReservationDraft(step: "house" | "name" | "phone" | "date" | "time" | "partySize", overrides: Record<string, unknown> = {}) {
+  return JSON.stringify({
+    flowId: "draft-policy",
+    active: true,
+    pausedAt: null,
+    step,
+    stepAttempts: { house: 0, name: 0, phone: 0, date: 0, time: 0, partySize: 0 },
+    houseKey: "jundiai",
+    roomId: null,
+    name: "Cesar",
+    phone: "11999999999",
+    email: null,
+    date: "2026-05-02",
+    time: null,
+    partySize: null,
+    waitlistOfferPending: false,
+    waitlistEntryId: null,
+    waitlistRequestedAt: null,
+    waitlistRequestedDate: null,
+    waitlistRequestedTime: null,
+    waitlistAvailableSeats: null,
+    rescheduleOfferPending: false,
+    rescheduleMode: null,
+    rescheduleAskedAt: null,
+    confirmationPending: false,
+    confirmationAskedAt: null,
+    reservationId: null,
+    startedAt: "2026-05-02T10:00:00.000Z",
+    updatedAt: "2026-05-02T10:00:00.000Z",
+    ...overrides,
+  });
+}
+
+function buildActiveReservationAnalysis(overrides: Record<string, unknown> = {}) {
+  return {
+    analysisSource: "deterministic",
+    intent: "reservation",
+    confidence: 0.9,
+    house: { key: "jundiai", confidence: 1, evidence: [] },
+    action: "reservation_continue",
+    shouldClarify: false,
+    clarificationType: "none",
+    clarificationQuestion: null,
+    reservation: {
+      step: "time",
+      houseKey: "jundiai",
+      name: "Cesar",
+      phone: "11999999999",
+      email: null,
+      date: "2026-05-02",
+      time: null,
+      partySize: null,
+      missing: ["time"],
+    },
+    serviceSector: "general",
+    serviceUrgent: false,
+    missingFields: ["time"],
+    responseSummary: "Fluxo de reserva continuado",
+    executionSummary: "Fluxo de reserva continuado",
+    customerCapture: {
+      needsName: false,
+      needsPhone: false,
+      needsCompany: false,
+      shouldConfirmPhone: false,
+    },
+    shouldHandoff: false,
+    confirmationRequired: false,
+    handoffReason: null,
+    draftReply: "Seguimos com a reserva.",
+    notes: null,
+    ...overrides,
+  } as any;
+}
+
+function readSavedReservationDraft() {
+  const lastCall = savePreferencesMock.mock.calls.at(-1);
+  const payload = lastCall?.[1] as Record<string, string> | undefined;
+  const draftJson = payload?.reservation_draft;
+  return typeof draftJson === "string" ? JSON.parse(draftJson) : null;
+}
 
 describe("reservation conversation alerts", () => {
   it("formats large reservation alerts with the manager fields", () => {
@@ -225,7 +308,7 @@ describe("reservation conversation alerts", () => {
         email: null,
         message: "Confirmado",
         intent: "reservation",
-        partySize: null,
+        partySize: 4,
         metadata: null,
         preferences: null,
       },
@@ -323,11 +406,11 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationId).toBe("res-3");
   });
 
-  it("creates the reservation when the client answers ok to the confirmation prompt", async () => {
+  it("creates the reservation when the client answers sim to the confirmation prompt", async () => {
     createReservationRecordMock.mockResolvedValue({
       reservation: {
         id: "res-2",
-        code: "R-OK",
+        code: "R-SIM",
         partySize: 4,
       },
       tableAssigned: null,
@@ -337,11 +420,11 @@ describe("reservation conversation alerts", () => {
     const result = await maybeHandleReservationConversation({
       input: {
         channelCode: "instagram",
-        externalId: "ig-thassia-ok",
+        externalId: "ig-thassia-sim",
         displayName: "Thassia Castro",
         phone: null,
         email: null,
-        message: "Ok",
+        message: "sim",
         intent: "other",
         partySize: null,
         metadata: null,
@@ -432,6 +515,287 @@ describe("reservation conversation alerts", () => {
     expect(createReservationRecordMock).toHaveBeenCalledOnce();
     expect(result?.reservationCreated).toBe(true);
     expect(result?.reservationId).toBe("res-2");
+  });
+
+  it("ignores a premature clarification decision while confirmation is pending and the client answers sim", async () => {
+    createReservationRecordMock.mockResolvedValue({
+      reservation: {
+        id: "res-confirm-sim",
+        code: "R-SIM-2",
+        partySize: 4,
+      },
+      tableAssigned: null,
+      status: "pending",
+    });
+
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const prematureClarificationDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "sim",
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "completed",
+          houseKey: "scs",
+          name: "Thassia Castro",
+          phone: "11971485057",
+          email: null,
+          date: "2026-04-25",
+          time: "20:00:00",
+          partySize: 4,
+          missing: [],
+        },
+        missingFields: [],
+        confirmationRequired: true,
+      }),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-confirm-sim",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "sim",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-confirm-sim",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-confirm-sim",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "completed",
+          houseKey: "scs",
+          name: "Thassia Castro",
+          phone: "11971485057",
+          email: null,
+          date: "2026-04-25",
+          time: "20:00:00",
+          partySize: 4,
+          missing: [],
+        },
+        missingFields: [],
+        confirmationRequired: true,
+      }),
+      preferredLanguage: "pt",
+      activeFlowDecision: prematureClarificationDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reservationCreated).toBe(true);
+    expect(result?.reservationId).toBe("res-confirm-sim");
+    expect(createReservationRecordMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps an explicit human handoff active while confirmation is pending", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const handoffDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "quero falar com humano",
+      analysis: buildActiveReservationAnalysis({
+        shouldHandoff: true,
+        handoffReason: "user_request",
+        serviceSector: "human",
+      }),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-handoff",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "quero falar com humano",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-handoff",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-handoff",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        shouldHandoff: true,
+        handoffReason: "user_request",
+        serviceSector: "human",
+      }),
+      preferredLanguage: "pt",
+      activeFlowDecision: handoffDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("encaminhar");
+    expect(result?.handoffRequested).toBe(true);
+    expect(result?.conversationStatus).toBe("needs_human");
+  });
+
+  it("keeps confirmation-pending cancel flow on the draft when there is no linked reservation", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const cancelDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+    dbMock.delete.mockReturnValueOnce({
+      where: vi.fn(async () => undefined),
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-cancel",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "cancela essa reserva",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-cancel",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-cancel",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis(),
+      preferredLanguage: "pt",
+      activeFlowDecision: cancelDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Cancelei o rascunho");
+    expect(dbMock.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes a linked reservation cancel to human confirmation while confirmation is pending", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        reservationId: "res-linked",
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const cancelDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-cancel-linked",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "cancela essa reserva",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-cancel-linked",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-cancel-linked",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis(),
+      preferredLanguage: "pt",
+      activeFlowDecision: cancelDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("encaminhar");
+    expect(result?.handoffRequested).toBe(true);
+    expect(result?.conversationStatus).toBe("needs_human");
   });
 
   it("blocks SCS reservation attempts immediately when the temporary toggle is active", async () => {
@@ -576,5 +940,568 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationCreated).toBe(false);
     expect(result?.reply).toContain("Holy Water Jundiaí");
     expect(result?.reply).toContain("temporariamente indisponiveis");
+  });
+});
+
+describe("active reservation flow policy", () => {
+  it("classifies a bare hour reply as contextual clarification", () => {
+    const decision = decideActiveReservationFlowHandling({
+      draft: JSON.parse(buildActiveReservationDraft("time")),
+      step: "time",
+      message: "8",
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "time",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: 4,
+          missing: ["time"],
+        },
+        missingFields: ["time"],
+      }),
+      houseKey: "jundiai",
+      events: [],
+      contactName: "Cesar",
+      language: "pt",
+    });
+
+    expect(decision?.outcome).toBe("continue_contextual_clarification");
+    expect(decision?.reply).toContain("8h da manhã ou 20h");
+  });
+
+  it("classifies an explicit handoff request as handoff", () => {
+    const decision = decideActiveReservationFlowHandling({
+      draft: JSON.parse(buildActiveReservationDraft("partySize")),
+      step: "partySize",
+      message: "quero falar com humano",
+      analysis: buildActiveReservationAnalysis({
+        intent: "human_handoff",
+        serviceSector: "human",
+        shouldHandoff: true,
+        action: "handoff",
+      }),
+      houseKey: "jundiai",
+      events: [],
+      contactName: "Cesar",
+      language: "pt",
+    });
+
+    expect(decision?.outcome).toBe("handoff_to_human");
+    expect(decision?.reply).toContain("encaminhar");
+  });
+
+  it("classifies an explicit cancel request as cancel flow", () => {
+    const decision = decideActiveReservationFlowHandling({
+      draft: JSON.parse(buildActiveReservationDraft("partySize")),
+      step: "partySize",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "jundiai",
+      events: [],
+      contactName: "Cesar",
+      language: "pt",
+    });
+
+    expect(decision?.outcome).toBe("confirm_cancel_flow");
+    expect(decision?.reply).toContain("Cancelei o rascunho");
+  });
+
+  it("routes an explicit cancel request with a linked reservation to human confirmation", () => {
+    const decision = decideActiveReservationFlowHandling({
+      draft: JSON.parse(buildActiveReservationDraft("partySize", { reservationId: "res-linked" })),
+      step: "partySize",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "jundiai",
+      events: [],
+      contactName: "Cesar",
+      language: "pt",
+    });
+
+    expect(decision?.outcome).toBe("handoff_to_human");
+    expect(decision?.handoffRequested).toBe(true);
+    expect(decision?.conversationStatus).toBe("needs_human");
+    expect(decision?.reply).toContain("encaminhar");
+  });
+});
+
+describe("active reservation conversation handling", () => {
+  it("keeps a time step inside the flow when the customer sends an ambiguous bare hour", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-time-ambiguous",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "8",
+        intent: "reservation",
+        partySize: 4,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-time",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-time",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("time", { partySize: 4 }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis(),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("8h da manhã ou 20h");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+    expect(savedDraft?.stepAttempts?.time).toBe(1);
+  });
+
+  it("asks the name again when the current name answer is invalid", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-name-invalid",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "sim",
+        intent: "reservation",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-name",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-name",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("name", {
+            name: null,
+            houseKey: null,
+            date: null,
+            time: null,
+            partySize: null,
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "name",
+          houseKey: null,
+          name: null,
+          phone: "11999999999",
+          email: null,
+          date: null,
+          time: null,
+          partySize: null,
+          missing: ["name", "date", "time", "partySize"],
+        },
+        missingFields: ["name", "date", "time", "partySize"],
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Qual nome devo usar na reserva");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+    expect(savedDraft?.stepAttempts?.name).toBe(1);
+  });
+
+  it("asks for the number of people when the party size answer is vague", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-party-vague",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "eu e minha familia",
+        intent: "reservation",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-party",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-party",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("partySize", {
+            date: "2026-05-02",
+            time: "19:30:00",
+            partySize: null,
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "partySize",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: "19:30:00",
+          partySize: null,
+          missing: ["partySize"],
+        },
+        missingFields: ["partySize"],
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Para quantas pessoas será a reserva");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+    expect(savedDraft?.stepAttempts?.partySize).toBe(1);
+  });
+
+  it("continues the flow when the customer provides the house name", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-house-recognized",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "Jundiaí",
+        intent: "reservation",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-house",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-house",
+      conversationHouseKey: null,
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("house", {
+            houseKey: null,
+            time: "19:30:00",
+            partySize: 4,
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "house",
+          houseKey: null,
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: "19:30:00",
+          partySize: 4,
+          missing: ["house"],
+        },
+        missingFields: ["house"],
+        responseSummary: "Escolha da unidade",
+        executionSummary: "Continua o fluxo",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.houseKey).toBe("jundiai");
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+    expect(result?.reply).not.toContain("pausar");
+  });
+
+  it("keeps the reservation active when the customer asks for the menu", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-side-menu",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "quero o cardapio",
+        intent: "menu",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-menu",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-menu",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("partySize", {
+            date: "2026-05-02",
+            time: null,
+            partySize: null,
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        intent: "menu",
+        action: "reply",
+        reservation: {
+          step: "partySize",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: null,
+          missing: ["partySize", "time"],
+        },
+        missingFields: ["partySize", "time"],
+        responseSummary: "Pedido de cardapio",
+        executionSummary: "Pedido lateral",
+        draftReply: "Segue o cardapio.",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Depois seguimos sua reserva de onde parou");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+  });
+
+  it("soft-pauses the reservation when the customer clearly changes the subject", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-topic-shift",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "quero falar de evento agora",
+        intent: "events",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-event",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-event",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("partySize", {
+            date: "2026-05-02",
+            time: null,
+            partySize: null,
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        intent: "events",
+        action: "reply",
+        reservation: {
+          step: "partySize",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: null,
+          missing: ["partySize", "time"],
+        },
+        missingFields: ["partySize", "time"],
+        responseSummary: "Mudanca de assunto",
+        executionSummary: "Pausa suave",
+        draftReply: "Se quiser, posso falar de evento.",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Vou pausar sua reserva por enquanto");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(false);
+    expect(savedDraft?.pausedAt).toEqual(expect.any(String));
+  });
+
+  it("resumes a paused draft when the customer asks to continue", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-paused-resume",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "continuar",
+        intent: "reservation",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-paused",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-paused",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify({
+            flowId: "draft-paused",
+            active: false,
+            pausedAt: "2026-05-02T10:10:00.000Z",
+            step: "time",
+            stepAttempts: { house: 0, name: 0, phone: 0, date: 0, time: 0, partySize: 0 },
+            houseKey: "jundiai",
+            roomId: null,
+            name: "Cesar",
+            phone: "11999999999",
+            email: null,
+            date: "2026-05-02",
+            time: null,
+            partySize: 4,
+            waitlistOfferPending: false,
+            waitlistEntryId: null,
+            waitlistRequestedAt: null,
+            waitlistRequestedDate: null,
+            waitlistRequestedTime: null,
+            waitlistAvailableSeats: null,
+            rescheduleOfferPending: false,
+            rescheduleMode: null,
+            rescheduleAskedAt: null,
+            confirmationPending: false,
+            confirmationAskedAt: null,
+            reservationId: null,
+            startedAt: "2026-05-02T10:00:00.000Z",
+            updatedAt: "2026-05-02T10:10:00.000Z",
+          }),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        intent: "reservation",
+        reservation: {
+          step: "time",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: 4,
+          missing: ["time"],
+        },
+        missingFields: ["time"],
+        responseSummary: "Retomada da reserva",
+        executionSummary: "Retomada de draft pausado",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Qual horario voce prefere");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(true);
+    expect(savedDraft?.pausedAt).toBeNull();
+  });
+
+  it("returns null when there is no active reservation draft", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "whatsapp",
+        externalId: "conv-no-draft",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "oi",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-no-draft",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-no-draft",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [],
+      analysis: buildActiveReservationAnalysis({
+        intent: "other",
+        reservation: {
+          step: null,
+          houseKey: null,
+          name: null,
+          phone: null,
+          email: null,
+          date: null,
+          time: null,
+          partySize: null,
+          missing: [],
+        },
+        missingFields: [],
+        responseSummary: "Atendimento geral",
+        executionSummary: "Sem fluxo de reserva",
+        draftReply: "Posso ajudar com algo?",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result).toBeNull();
   });
 });
