@@ -3,6 +3,7 @@ import type { HouseKey } from "./houseDirectory";
 import type { PublicAssistantAction, PublicAssistantAnalysis, PublicAssistantIntent } from "./assistantBrain";
 import type { PublicServiceSector } from "./serviceTaxonomy";
 import { buildPublicConversationSummary } from "./publicResponseTools";
+import type { ConversationAction, ConversationRoute, ConversationRouteDecision, ConversationRouteGuardStatus, ConversationRouteHandler } from "./conversationRouter";
 
 type PublicChannelCode = "whatsapp" | "instagram" | "site_chat";
 
@@ -30,6 +31,18 @@ export type ConversationDecisionAudit = {
   hasPriorAssistantReply: boolean;
   replyPreview: string | null;
   state: ConversationDialogState | null;
+  routeV2: ConversationRoute | null;
+  routeV2Action: ConversationAction | null;
+  routeV2Confidence: number | null;
+  routeV2Priority: ConversationRouteDecision["priority"] | null;
+  routeV2Handler: ConversationRouteHandler | null;
+  routeV2ActiveFlowPolicy: ConversationRouteDecision["activeFlowPolicy"] | null;
+  routeV2GuardStatus: ConversationRouteGuardStatus | null;
+  routeV2GuardReason: string | null;
+  routeV2Reason: string | null;
+  routeV2MatchedSignals: string[];
+  routeV2BlockedRoutes: string[];
+  routeV2Notes: string[];
 };
 
 export function buildConversationDecisionAudit(input: {
@@ -48,6 +61,7 @@ export function buildConversationDecisionAudit(input: {
   hasPriorAssistantReply: boolean;
   reply: string | null;
   state: ConversationDialogState | null;
+  routeDecision?: ConversationRouteDecision | null;
 }) {
   const responseSummary =
     input.analysis.responseSummary?.trim() ||
@@ -102,6 +116,18 @@ export function buildConversationDecisionAudit(input: {
     hasPriorAssistantReply: input.hasPriorAssistantReply,
     replyPreview: input.reply?.trim().slice(0, 160) ?? null,
     state: input.state,
+    routeV2: input.routeDecision?.route ?? null,
+    routeV2Action: input.routeDecision?.action ?? null,
+    routeV2Confidence: input.routeDecision?.confidence ?? null,
+    routeV2Priority: input.routeDecision?.priority ?? null,
+    routeV2Handler: input.routeDecision?.handler ?? null,
+    routeV2ActiveFlowPolicy: input.routeDecision?.activeFlowPolicy ?? null,
+    routeV2GuardStatus: input.routeDecision?.knowledgeGuard.status ?? null,
+    routeV2GuardReason: input.routeDecision?.knowledgeGuard.reason ?? null,
+    routeV2Reason: input.routeDecision?.reason ?? null,
+    routeV2MatchedSignals: input.routeDecision?.trace.matchedSignals ?? [],
+    routeV2BlockedRoutes: input.routeDecision?.trace.blockedRoutes ?? [],
+    routeV2Notes: input.routeDecision?.trace.notes ?? [],
   } satisfies ConversationDecisionAudit;
 }
 
@@ -117,6 +143,9 @@ export function logConversationDecision(audit: ConversationDecisionAudit) {
       fallbackReason: audit.fallbackReason,
       route: audit.route,
       routeTag: audit.routeTag,
+      routeV2: audit.routeV2,
+      routeV2Action: audit.routeV2Action,
+      routeV2Handler: audit.routeV2Handler,
     }));
   }
 }

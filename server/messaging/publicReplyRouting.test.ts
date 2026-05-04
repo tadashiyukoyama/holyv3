@@ -141,6 +141,77 @@ describe("publicReplyRouting", () => {
     expect(resolution.seedReply).toContain("fabrica");
   });
 
+  it("asks for the house when the router classifies an exact location without a unit", () => {
+    const resolution = resolvePublicConversationReplySeed({
+      analysis: buildAnalysis(),
+      message: "onde fica exatamente o restaurante?",
+      detectedHouseKey: null,
+      resolvedHouseKey: null,
+      conversationHouseKey: null,
+      events: [],
+      contactName: "Cesar",
+      routeDecision: {
+        route: "location_exact",
+        handler: "publicReplyRouting",
+        action: "ask_clarification",
+        confidence: 0.88,
+        reason: "Location requires house clarification",
+        priority: "normal",
+        activeFlowPolicy: "answer_and_resume",
+        requiredSlots: ["house"],
+        knowledgeGuard: {
+          status: "needs_clarification",
+          reason: "House not identified",
+        },
+        trace: {
+          matchedSignals: ["location"],
+          blockedRoutes: [],
+          notes: ["house clarification needed"],
+        },
+      } as any,
+    });
+
+    expect(resolution.routeTag).toBe("clarify");
+    expect(resolution.seedReply).toContain("Qual unidade voce prefere");
+  });
+
+  it("routes holiday hours to manager confirmation instead of guessing", () => {
+    const resolution = resolvePublicConversationReplySeed({
+      analysis: buildAnalysis({
+        intent: "hours",
+        draftReply: "",
+      }),
+      message: "vai abrir no feriado?",
+      detectedHouseKey: "jundiai",
+      resolvedHouseKey: "jundiai",
+      conversationHouseKey: null,
+      events: [],
+      contactName: "Cesar",
+      routeDecision: {
+        route: "hours_special_holiday",
+        handler: "publicReplyRouting",
+        action: "manager_check",
+        confidence: 0.7,
+        reason: "Holiday hours need confirmation",
+        priority: "high",
+        activeFlowPolicy: "soft_pause",
+        requiredSlots: ["house"],
+        knowledgeGuard: {
+          status: "manager_check",
+          reason: "Holiday hours need explicit confirmation",
+        },
+        trace: {
+          matchedSignals: ["holiday_hours"],
+          blockedRoutes: [],
+          notes: ["holiday hours are not trusted without explicit source"],
+        },
+      } as any,
+    });
+
+    expect(resolution.routeTag).toBe("manager-check");
+    expect(resolution.seedReply).toContain("gerente");
+  });
+
   it("routes unsupported operational questions to manager confirmation instead of guessing", () => {
     const resolution = resolvePublicConversationReplySeed({
       analysis: buildAnalysis({

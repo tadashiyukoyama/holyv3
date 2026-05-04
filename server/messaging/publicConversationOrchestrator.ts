@@ -1,5 +1,6 @@
 import type { AssistantEventSummary } from "./assistantKnowledge";
 import type { PublicAssistantAnalysis } from "./assistantBrain";
+import type { ConversationRouteDecision } from "./conversationRouter";
 import { buildPublicConversationPolicy } from "./conversationPolicy";
 import type { HouseKey } from "./houseDirectory";
 import { resolvePublicConversationReplySeed, type PublicReplyResolution } from "./publicReplyRouting";
@@ -21,6 +22,7 @@ export function buildPublicConversationPlan(input: {
   events: AssistantEventSummary[];
   contactName: string;
   language?: "pt" | "en" | null;
+  routeDecision?: ConversationRouteDecision | null;
 }): PublicConversationPlan {
   const policy = buildPublicConversationPolicy({
     analysis: input.analysis,
@@ -39,6 +41,7 @@ export function buildPublicConversationPlan(input: {
     events: input.events,
     contactName: input.contactName,
     language: input.language ?? null,
+    routeDecision: input.routeDecision ?? null,
   });
 
   return {

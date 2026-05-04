@@ -1,13 +1,17 @@
 import type { PublicAssistantAnalysis } from "./assistantBrain";
 import { isBreweryBeerQuestion, isLikelyUnconfirmedOperationalQuestion } from "./assistantBrain";
-import { buildBreweryBeerReply, type AssistantEventSummary } from "./assistantKnowledge";
+import { buildBreweryBeerReply, buildHouseSelectionPrompt, type AssistantEventSummary } from "./assistantKnowledge";
 import { getHouseByKey, type HouseKey } from "./houseDirectory";
 import { buildPremiumHelpFallbackReply, buildPremiumUnknownInfoFallbackReply } from "./fallbackReplies";
+import type { ConversationRouteDecision } from "./conversationRouter";
 import {
   buildPublicConversationSummary,
   buildPublicGeneralHelpReply,
+  buildPublicEventsReply,
   buildPublicInformationReply,
   buildPublicLocationReply,
+  buildPublicMenuReply,
+  buildPublicHoursReply,
   isInformationIntent,
 } from "./publicResponseTools";
 
@@ -37,9 +41,103 @@ export function resolvePublicConversationReplySeed(input: {
   events: AssistantEventSummary[];
   contactName: string;
   language?: "pt" | "en" | null;
+  routeDecision?: ConversationRouteDecision | null;
 }): PublicReplyResolution {
   const infoHouseKey = input.resolvedHouseKey ?? input.conversationHouseKey ?? null;
   const language = input.language ?? "pt";
+  const routeDecision = input.routeDecision ?? null;
+
+  if (routeDecision?.route === "location_exact") {
+    if (routeDecision.knowledgeGuard.status === "needs_clarification" || !infoHouseKey) {
+      return {
+        routeTag: "clarify",
+        seedReply: language === "en"
+          ? "Which house do you mean: Jundiai or Sao Caetano do Sul?"
+          : buildHouseSelectionPrompt(),
+        conversationSummary: language === "en" ? "Location pending house confirmation" : "Localizacao pendente de confirmacao",
+      };
+    }
+
+    return {
+      routeTag: "location",
+      seedReply: buildPublicLocationReply(infoHouseKey, language),
+      conversationSummary: buildPublicConversationSummary({
+        intent: "location",
+        houseKey: infoHouseKey,
+        language,
+      }),
+    };
+  }
+
+  if (routeDecision?.route === "hours_regular") {
+    if (routeDecision.knowledgeGuard.status === "needs_clarification" || !infoHouseKey) {
+      return {
+        routeTag: "clarify",
+        seedReply: language === "en"
+          ? "Which house do you mean: Jundiai or Sao Caetano do Sul?"
+          : buildHouseSelectionPrompt(),
+        conversationSummary: language === "en" ? "Hours pending house confirmation" : "Horario pendente de confirmacao",
+      };
+    }
+
+    return {
+      routeTag: "information",
+      seedReply: buildPublicHoursReply(infoHouseKey, language),
+      conversationSummary: buildPublicConversationSummary({
+        intent: "hours",
+        houseKey: infoHouseKey,
+        language,
+      }),
+    };
+  }
+
+  if (routeDecision?.route === "menu") {
+    return {
+      routeTag: "information",
+      seedReply: buildPublicMenuReply(infoHouseKey, language),
+      conversationSummary: buildPublicConversationSummary({
+        intent: "menu",
+        houseKey: infoHouseKey,
+        language,
+      }),
+    };
+  }
+
+  if (routeDecision?.route === "beer_products") {
+    return {
+      routeTag: "brewery",
+      seedReply: buildBreweryBeerReply(),
+    };
+  }
+
+  if (routeDecision?.route === "event_schedule") {
+    return {
+      routeTag: "information",
+      seedReply: buildPublicEventsReply(input.events, infoHouseKey, language),
+      conversationSummary: buildPublicConversationSummary({
+        intent: "events",
+        houseKey: infoHouseKey,
+        language,
+      }),
+    };
+  }
+
+  if (
+    routeDecision?.route === "hours_special_holiday" ||
+    routeDecision?.route === "large_group_event" ||
+    routeDecision?.route === "financial_issue" ||
+    routeDecision?.route === "lost_found" ||
+    routeDecision?.route === "pet_policy" ||
+    routeDecision?.route === "accessibility" ||
+    routeDecision?.route === "birthday_promo" ||
+    routeDecision?.route === "unknown_operational"
+  ) {
+    return {
+      routeTag: "manager-check",
+      seedReply: buildPremiumUnknownInfoFallbackReply(input.contactName, language),
+      conversationSummary: language === "en" ? "Information pending manager confirmation" : "Informacao pendente de confirmacao",
+    };
+  }
 
   if (isInformationIntent(input.analysis.intent)) {
     const seedReply = buildPublicInformationReply({
