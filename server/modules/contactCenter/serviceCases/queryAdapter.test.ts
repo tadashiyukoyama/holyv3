@@ -178,6 +178,42 @@ describe("contactCenter serviceCases queryAdapter", () => {
     expect(input?.conversationId).toBe("conv_abc123");
   });
 
+  it("keeps the conversation case when an alert duplicates the same protocol code", () => {
+    const source = buildSource({
+      conversations: [
+        conversationRow({
+          id: "conv_abc123",
+          summary: "Conversation complaint",
+          updatedAt: "2026-05-03T10:05:00.000Z",
+          metadata: {
+            intent: "complaint",
+            houseKey: "jundiai",
+            shortConversationId: "abc123",
+            coverageIds: ["REC-001"],
+          },
+        }),
+      ],
+      alerts: [
+        alertRow({
+          conversationId: "conv_abc123",
+          updatedAt: "2026-05-03T12:30:00.000Z",
+          payload: {
+            intent: "complaint",
+            coverageIds: ["REC-001"],
+          },
+        }),
+      ],
+      reservations: [],
+      messages: [],
+    });
+
+    const list = listDerivedServiceCasesReadOnly(source);
+
+    expect(list).toHaveLength(1);
+    expect(list[0].sourceKind).toBe("conversation");
+    expect(list[0].protocol.code.startsWith("REC-")).toBe(true);
+  });
+
   it("excludes an alert without a linked conversation or reservation", () => {
     const input = buildServiceCaseReadModelInputFromAlertRow(
       alertRow({
@@ -189,6 +225,22 @@ describe("contactCenter serviceCases queryAdapter", () => {
     );
 
     expect(input).toBeNull();
+  });
+
+  it("projects a linked alert normally when it is the only available case", () => {
+    const input = buildServiceCaseReadModelInputFromAlertRow(
+      alertRow({
+        conversationId: "conv_alert_only",
+        reservationId: null,
+        sourceChannel: "site_chat",
+      }),
+      { sourceChannel: "site_chat" },
+    );
+
+    expect(input?.sourceKind).toBe("alert");
+    expect(input?.sourceId).toBe("alert_001");
+    expect(input?.sourceChannel).toBe("site_chat");
+    expect(input?.conversationId).toBe("conv_alert_only");
   });
 
   it("projects complaint, reservation and alert cases read-only from fixtures", () => {

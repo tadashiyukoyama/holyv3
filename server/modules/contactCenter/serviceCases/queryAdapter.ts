@@ -538,15 +538,53 @@ function normalizeLimit(value?: number | null) {
   return Math.min(Math.floor(value), 100);
 }
 
-function dedupeByProtocolCode(cases: DerivedServiceCaseReadModel[]) {
-  const seen = new Set<string>();
-  const deduped: DerivedServiceCaseReadModel[] = [];
-  for (const item of cases) {
-    if (seen.has(item.protocol.code)) continue;
-    seen.add(item.protocol.code);
-    deduped.push(item);
+const SOURCE_KIND_PRIORITY: Record<ServiceCaseSourceKind, number> = {
+  conversation: 0,
+  reservation: 1,
+  alert: 2,
+  waitlist: 3,
+};
+
+function compareDerivedServiceCaseCandidates(left: DerivedServiceCaseReadModel, right: DerivedServiceCaseReadModel) {
+  const sourceKindDiff = SOURCE_KIND_PRIORITY[left.sourceKind] - SOURCE_KIND_PRIORITY[right.sourceKind];
+  if (sourceKindDiff !== 0) return sourceKindDiff;
+
+  if (left.updatedAt !== right.updatedAt) {
+    return right.updatedAt.localeCompare(left.updatedAt);
   }
-  return deduped;
+
+  if (left.createdAt !== right.createdAt) {
+    return right.createdAt.localeCompare(left.createdAt);
+  }
+
+  return left.id.localeCompare(right.id);
+}
+
+function sortDerivedServiceCasesReadOnly(cases: DerivedServiceCaseReadModel[]) {
+  return [...cases].sort((left, right) => {
+    if (left.updatedAt !== right.updatedAt) {
+      return right.updatedAt.localeCompare(left.updatedAt);
+    }
+
+    if (left.createdAt !== right.createdAt) {
+      return right.createdAt.localeCompare(left.createdAt);
+    }
+
+    return left.id.localeCompare(right.id);
+  });
+}
+
+function dedupeByProtocolCode(cases: DerivedServiceCaseReadModel[]) {
+  const selectedByProtocolCode = new Map<string, DerivedServiceCaseReadModel>();
+
+  for (const item of cases) {
+    const current = selectedByProtocolCode.get(item.protocol.code);
+    if (!current || compareDerivedServiceCaseCandidates(item, current) < 0) {
+      selectedByProtocolCode.set(item.protocol.code, item);
+    }
+  }
+
+  return Array.from(selectedByProtocolCode.values());
 }
 
 function buildConversationMap(rows: MessagingConversationRow[] | null | undefined) {
@@ -691,7 +729,7 @@ function applyReadOnlyFilters(cases: DerivedServiceCaseReadModel[], filters?: Se
 export function listDerivedServiceCasesReadOnly(source: ServiceCaseReadOnlyQuerySource, filters?: ServiceCaseReadOnlyListFilters) {
   const conversationContext = buildConversationInputs(source);
   const inputs = [...conversationContext.inputs, ...buildReservationInputs(source, conversationContext), ...buildAlertInputs(source, conversationContext)];
-  const cases = dedupeByProtocolCode(buildDerivedServiceCaseList(inputs));
+  const cases = sortDerivedServiceCasesReadOnly(dedupeByProtocolCode(buildDerivedServiceCaseList(inputs)));
   return applyReadOnlyFilters(cases, filters);
 }
 
