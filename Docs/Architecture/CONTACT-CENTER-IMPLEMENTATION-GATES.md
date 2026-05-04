@@ -149,6 +149,23 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
   - [server/modules/contactCenter/serviceCases/index.ts](../../server/modules/contactCenter/serviceCases/index.ts)
 
+## Gate 4C-3B - Read-only service case endpoints
+
+- objective: implement GET-only service case endpoints on top of the spec-locked read model
+- scope: backend route wiring and endpoint adapter only, read-only
+- status: started
+- deliverables:
+  - `GET /api/messaging/service-cases`
+  - `GET /api/messaging/service-cases/by-protocol/:protocolCode`
+  - `GET /api/messaging/service-cases/:id`
+  - endpoint service adapter
+  - route-level validation and RBAC reuse
+- references:
+  - [CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md](CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md)
+  - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+  - [server/modules/contactCenter/serviceCases/endpointService.ts](../../server/modules/contactCenter/serviceCases/endpointService.ts)
+  - [server/routes/messaging.ts](../../server/routes/messaging.ts)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
