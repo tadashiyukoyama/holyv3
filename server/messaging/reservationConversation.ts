@@ -64,14 +64,16 @@ type ActiveReservationFlowOutcome =
   | "answer_side_question_and_resume"
   | "soft_pause_with_resume_offer"
   | "confirm_cancel_flow"
-  | "handoff_to_human"
-  | "generic_fallback_allowed";
+  | "handoff_to_human";
 
 type ActiveReservationFlowDecision = {
   outcome: ActiveReservationFlowOutcome;
   reply: string;
   reason: string;
   shouldPauseDraft: boolean;
+  handoffRequested?: boolean;
+  conversationStatus?: string;
+  conversationSummary?: string;
 };
 
 type ReservationDraftState = {
@@ -199,10 +201,24 @@ export function decideActiveReservationFlowHandling(params: {
       reply: buildReservationHandoffReply(contactName, language),
       reason: "human_handoff",
       shouldPauseDraft: true,
+      handoffRequested: true,
+      conversationStatus: "needs_human",
+      conversationSummary: "Atendimento humano solicitado na reserva",
     };
   }
 
   if (isClearReservationCancelIntent(message)) {
+    if (draft.reservationId) {
+      return {
+        outcome: "handoff_to_human",
+        reply: buildReservationHandoffReply(contactName, language),
+        reason: "cancel_existing_reservation",
+        shouldPauseDraft: true,
+        handoffRequested: true,
+        conversationStatus: "needs_human",
+        conversationSummary: "Cancelamento de reserva encaminhado para confirmacao humana",
+      };
+    }
     return {
       outcome: "confirm_cancel_flow",
       reply: buildReservationCancelReply(contactName, language),
@@ -443,6 +459,7 @@ export async function maybeHandleReservationConversation(params: {
         handled: true,
         reply: activeFlowDecision.reply,
         reservationCreated: false,
+        activeFlowOutcome: activeFlowDecision.outcome,
       } as const;
     }
 
@@ -456,6 +473,7 @@ export async function maybeHandleReservationConversation(params: {
         handled: true,
         reply: activeFlowDecision.reply,
         reservationCreated: false,
+        activeFlowOutcome: activeFlowDecision.outcome,
       } as const;
     }
 
@@ -467,6 +485,14 @@ export async function maybeHandleReservationConversation(params: {
         handled: true,
         reply: activeFlowDecision.reply,
         reservationCreated: false,
+        activeFlowOutcome: activeFlowDecision.outcome,
+        ...(activeFlowDecision.handoffRequested
+          ? {
+              handoffRequested: true,
+              conversationStatus: activeFlowDecision.conversationStatus ?? "needs_human",
+              conversationSummary: activeFlowDecision.conversationSummary ?? "Atendimento humano solicitado na reserva",
+            }
+          : {}),
       } as const;
     }
 
@@ -477,6 +503,7 @@ export async function maybeHandleReservationConversation(params: {
         handled: true,
         reply: activeFlowDecision.reply,
         reservationCreated: false,
+        activeFlowOutcome: activeFlowDecision.outcome,
       } as const;
     }
   }

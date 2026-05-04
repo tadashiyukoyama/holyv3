@@ -1546,7 +1546,7 @@ async function maybeHandleReservationCancellation(params: {
 
   const preferenceMap = buildLatestPreferenceMap(preferenceRows);
   const savedDraft = extractReservationDraft(preferenceMap[RESERVATION_DRAFT_KEY]);
-  const reservationId = conversationReservationId ? savedDraft?.reservationId ?? null : null;
+  const reservationId = savedDraft?.reservationId ?? conversationReservationId ?? null;
 
   if (!reservationId) {
     if (savedDraft?.active) {
@@ -1567,11 +1567,13 @@ async function maybeHandleReservationCancellation(params: {
 
   const reservation = await loadReservationById(reservationId);
   if (!reservation) {
-    await clearPreferences(contact.id, [RESERVATION_DRAFT_KEY]);
     return {
       handled: true,
-      reply: `Oi, ${contact.displayName}. Não encontrei a reserva vinculada a esta conversa. Se quiser, me envie o código da reserva ou a data e horário para eu localizar novamente.`,
+      reply: `Oi, ${contact.displayName}. Não encontrei a reserva vinculada a esta conversa. Vou encaminhar para um atendente confirmar o cancelamento com você.`,
       reservationCancelled: false,
+      handoffRequested: true,
+      conversationStatus: "needs_human",
+      conversationSummary: "Cancelamento de reserva sem registro localizado",
     } as const;
   }
 
@@ -1980,6 +1982,15 @@ async function buildReplyForPublicMessage(
     };
   }
 
+  type ReservationFlowResult = {
+    reply?: string | null;
+    handoffRequested?: boolean;
+    conversationStatus?: string;
+    conversationSummary?: string;
+    activeFlowOutcome?: string | null;
+    alertId?: string | null;
+  };
+
   async function finalizeReply(
     seedReply: string,
     intentOverride?: PublicMessageInput["intent"],
@@ -2130,7 +2141,7 @@ async function buildReplyForPublicMessage(
             language: resolvedPreferredLanguage ?? "pt",
           })
         : null;
-    const reservationFlow = await maybeHandleReservationConversation({
+    const reservationFlow = (await maybeHandleReservationConversation({
       input,
       contact: context.contact,
       conversationId: conversation.id,
@@ -2141,11 +2152,10 @@ async function buildReplyForPublicMessage(
       preferredLanguage: resolvedPreferredLanguage ?? "pt",
       events,
       activeFlowDecision: activeReservationFlowDecision,
-    });
+    })) as ReservationFlowResult | null;
     if (reservationFlow?.reply) {
-      const shouldPrependCompoundLead =
-        !activeReservationFlowDecision ||
-        activeReservationFlowDecision.outcome === "generic_fallback_allowed";
+      const reservationFlowOutcome = reservationFlow.activeFlowOutcome ?? activeReservationFlowDecision?.outcome ?? null;
+      const shouldPrependCompoundLead = !reservationFlowOutcome;
       const compoundLead = shouldPrependCompoundLead
         ? buildCompoundInformationLead({
             message: input.message,
@@ -2158,14 +2168,17 @@ async function buildReplyForPublicMessage(
       const seedReply = compoundLead ? `${compoundLead}\n\nSobre a reserva: ${reservationFlow.reply}` : reservationFlow.reply;
       return {
         reply: await finalizeReply(seedReply, "reservation"),
+        handoffRequested: reservationFlow.handoffRequested ?? false,
+        conversationStatus: reservationFlow.conversationStatus ?? conversation.status,
+        conversationSummary: reservationFlow.conversationSummary ?? conversation.summary ?? undefined,
         quickReplies: buildPublicQuickReplies({
-        channelCode: input.channelCode,
-        intent: "reservation",
-        routeTag: "analysis",
-        responseText: seedReply,
-        language: resolvedPreferredLanguage,
-      }),
-    };
+          channelCode: input.channelCode,
+          intent: "reservation",
+          routeTag: "analysis",
+          responseText: seedReply,
+          language: resolvedPreferredLanguage,
+        }),
+      };
   }
   }
 
@@ -2592,15 +2605,35 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
   const nextSummary =
     replyResult.conversationSummary ??
     (replyResult.reply ? conversation.summary ?? "Atendimento geral" : conversation.summary ?? null);
+  const shouldMarkHandoff = Boolean(replyResult.handoffRequested || replyResult.conversationStatus === "needs_human");
+  const nextMetadata = shouldMarkHandoff
+    ? {
+        ...(conversation.metadata ?? {}),
+        handoffRequestedAt: new Date().toISOString(),
+        handoffReason: "reservation_flow",
+      }
+    : null;
 
   await db
     .update(schema.messagingConversations)
     .set({
       summary: nextSummary,
       ...(replyResult.conversationStatus ? { status: replyResult.conversationStatus } : {}),
+      ...(nextMetadata ? { metadata: nextMetadata } : {}),
       updatedAt: new Date(),
     })
     .where(eq(schema.messagingConversations.id, conversation.id));
+
+  if (shouldMarkHandoff) {
+    await emitHandoffRequestedEvent({
+      conversationId: conversation.id,
+      contactId: contact.id,
+      channelCode: normalizedInput.channelCode,
+      alertId: replyResult.alertId ?? null,
+      reason: "reservation_flow",
+      publicSessionId,
+    });
+  }
 
   await emitConversationSnapshot(conversation.id, "system");
 

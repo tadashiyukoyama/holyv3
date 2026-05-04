@@ -726,6 +726,24 @@ describe("active reservation flow policy", () => {
     expect(decision?.outcome).toBe("confirm_cancel_flow");
     expect(decision?.reply).toContain("Cancelei o rascunho");
   });
+
+  it("routes an explicit cancel request with a linked reservation to human confirmation", () => {
+    const decision = decideActiveReservationFlowHandling({
+      draft: JSON.parse(buildActiveReservationDraft("partySize", { reservationId: "res-linked" })),
+      step: "partySize",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "jundiai",
+      events: [],
+      contactName: "Cesar",
+      language: "pt",
+    });
+
+    expect(decision?.outcome).toBe("handoff_to_human");
+    expect(decision?.handoffRequested).toBe(true);
+    expect(decision?.conversationStatus).toBe("needs_human");
+    expect(decision?.reply).toContain("encaminhar");
+  });
 });
 
 describe("active reservation conversation handling", () => {
