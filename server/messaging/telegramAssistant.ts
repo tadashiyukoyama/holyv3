@@ -41,6 +41,7 @@ import { buildCurrentDateTimeLine, buildSharedPlannerContractGuidance } from "./
 import { buildContentSummary, buildTelegramAssistantSystemPrompt, buildTelegramFallbackReply } from "../modules/channels/telegram-manager/assistant";
 import { buildDailyReport, buildTelegramReportPlan, buildTelegramReservationRangeReport } from "../modules/channels/telegram-manager/reports";
 import { buildTelegramMenuMediaReply, resolveTelegramExecutiveAttachment } from "../modules/channels/telegram-manager/media";
+import { getOpenAIConfig } from "../modules/settings/openaiRuntime";
 import {
   buildReplyKeyboard,
   buildTelegramApprovalReplyMarkup,
@@ -975,7 +976,7 @@ async function buildTelegramReservationRangeReportLegacy(input: {
 }
 
 function hasOpenAiKey() {
-  return Boolean(process.env.OPENAI_API_KEY?.trim());
+  return Boolean(getOpenAIConfig().apiKey);
 }
 
 async function loadTelegramMemory(chatId: string) {
@@ -1554,7 +1555,7 @@ async function transcribeTelegramAudio(input: {
   fileId: string;
   prompt?: string | null;
 }) {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const { apiKey } = getOpenAIConfig();
   if (!apiKey) return null;
 
   const file = await getTelegramFile(input.botToken, input.fileId);
@@ -1702,7 +1703,7 @@ async function planTelegramExecutiveMessage(
     };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY!.trim();
+  const { apiKey, model } = getOpenAIConfig();
   const nullableStringSchema = { type: ["string", "null"] } as const;
   const nullableBooleanSchema = { type: ["boolean", "null"] } as const;
   const telegramActionDataSchema = {
@@ -1877,7 +1878,7 @@ async function planTelegramExecutiveMessage(
       authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model,
       temperature: 0.2,
       response_format: {
         type: "json_schema",

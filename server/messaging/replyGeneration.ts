@@ -1,6 +1,7 @@
 import type { PublicMessageInput } from "./service";
 import { buildRecentConversationSummary, isShortConfirmationReply } from "./chatContract";
 import { buildPublicReplySystemPrompt, type PublicReplyPromptIntent } from "../modules/ai/prompts";
+import { getOpenAIConfig } from "../modules/settings/openaiRuntime";
 import type { ReplyLanguage } from "./conversationHelpers";
 import { shouldUseDeterministicAiConciergeFallback } from "../modules/ai/concierge/fallback";
 
@@ -58,7 +59,7 @@ export async function maybeGenerateAiReply(context: {
   executionSummary?: string | null;
   preferredLanguage?: ReplyLanguage | null;
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const { apiKey, model } = getOpenAIConfig();
   const restaurantLabel = context.settings.restaurant_name?.trim() || "Holy Water";
   const channelPrompt = context.settings[`${context.channelCode}_prompt`]?.trim();
   const couponPolicy = summarizeCouponPolicy(context.coupons);
@@ -66,7 +67,7 @@ export async function maybeGenerateAiReply(context: {
   const language = context.preferredLanguage ?? "pt";
   const recentConversationSummary = buildRecentConversationSummary(context.history, 6);
   const shortConfirmationReply = isShortConfirmationReply(context.message);
-  if (shouldUseDeterministicAiConciergeFallback(apiKey)) return null;
+  if (shouldUseDeterministicAiConciergeFallback(apiKey ?? undefined)) return null;
 
   async function attemptGenerateAiReply(repairMode: boolean) {
     try {
@@ -101,7 +102,7 @@ export async function maybeGenerateAiReply(context: {
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+          model,
           messages: [
             {
               role: "system",

@@ -29,13 +29,14 @@ vi.mock("../../messaging/service", () => ({
 
 import { loadSettingsForClient, saveSettings } from "./service";
 
-beforeEach(() => {
-  state.rows = [
-    { key: "restaurant_name", value: "Holy Water" },
-    { key: "openai_api_key", value: "sk-live-secret" },
-    { key: "telegram_bot_token", value: "tg-live-secret" },
-    { key: "site_chat_widget_key", value: "widget-public" },
-  ];
+  beforeEach(() => {
+    state.rows = [
+      { key: "restaurant_name", value: "Holy Water" },
+      { key: "openai_api_key", value: "sk-live-secret" },
+      { key: "openai_model", value: "gpt-4o-mini" },
+      { key: "telegram_bot_token", value: "tg-live-secret" },
+      { key: "site_chat_widget_key", value: "widget-public" },
+    ];
 
   dbMock.select.mockReset();
   dbMock.insert.mockReset();
@@ -69,6 +70,7 @@ describe("settings module service", () => {
 
     expect(settings.restaurant_name).toBe("Holy Water");
     expect(settings.openai_api_key).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.openai_model).toBe("gpt-4o-mini");
     expect(settings.telegram_bot_token).toBe(SECRET_SETTINGS_MARKER);
     expect(settings.site_chat_widget_key).toBe("widget-public");
   });
@@ -77,11 +79,12 @@ describe("settings module service", () => {
     await saveSettings({
       restaurant_name: "Holy Water - Updated",
       openai_api_key: SECRET_SETTINGS_MARKER,
+      openai_model: "gpt-4.1",
       telegram_bot_token: "tg-new-secret",
       site_chat_widget_key: "widget-public",
     });
 
-    expect(dbMock.insert).toHaveBeenCalledTimes(3);
+    expect(dbMock.insert).toHaveBeenCalledTimes(4);
     expect(syncMessagingChannelsMock).toHaveBeenCalledTimes(1);
     expect(syncTelegramWebhookMock).toHaveBeenCalledTimes(1);
 
@@ -89,8 +92,10 @@ describe("settings module service", () => {
 
     expect(settings.restaurant_name).toBe("Holy Water - Updated");
     expect(settings.openai_api_key).toBe(SECRET_SETTINGS_MARKER);
+    expect(settings.openai_model).toBe("gpt-4.1");
     expect(settings.telegram_bot_token).toBe(SECRET_SETTINGS_MARKER);
     expect(settings.site_chat_widget_key).toBe("widget-public");
     expect(state.rows.find(row => row.key === "openai_api_key")?.value).toBe("sk-live-secret");
+    expect(state.rows.find(row => row.key === "openai_model")?.value).toBe("gpt-4.1");
   });
 });

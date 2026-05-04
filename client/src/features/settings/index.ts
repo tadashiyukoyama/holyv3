@@ -3,6 +3,7 @@ export { default as OperationSettingsCard } from "./OperationSettingsCard";
 export { default as BrandingSettingsCard } from "./BrandingSettingsCard";
 export { default as RestaurantSettingsCard } from "./RestaurantSettingsCard";
 export { default as ChannelDiagnosticsCard } from "./ChannelDiagnosticsCard";
+export { default as OpenAISettingsCard } from "./OpenAISettingsCard";
 export { default as WebhookSettingsCard } from "./WebhookSettingsCard";
 export { default as WhatsAppSettingsCard } from "./WhatsAppSettingsCard";
 export { default as InstagramSettingsCard } from "./InstagramSettingsCard";

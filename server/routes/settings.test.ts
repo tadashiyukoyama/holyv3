@@ -100,6 +100,7 @@ describe("settings router auth", () => {
     mockSettingsRows([
       { key: "restaurant_name", value: "Holi Water" },
       { key: "openai_api_key", value: "sk-live-secret" },
+      { key: "openai_model", value: "gpt-4.1-mini" },
     ]);
     const allowed = await request(createApp("manager"), "GET", "/api/settings");
     expect(allowed.response.status).toBe(200);
@@ -107,6 +108,7 @@ describe("settings router auth", () => {
       settings: {
         restaurant_name: "Holi Water",
         openai_api_key: "__configured__",
+        openai_model: "gpt-4.1-mini",
       },
     });
   });
@@ -126,6 +128,7 @@ describe("settings router auth", () => {
     expect(viewer.response.status).toBe(403);
     expect(viewer.body).toEqual({ error: "forbidden" });
 
+    mockSettingsRows([]);
     const chain = mockSettingsInsert();
     const allowed = await request(createApp("admin"), "POST", "/api/settings", {
       restaurant_name: "Holi Water",
