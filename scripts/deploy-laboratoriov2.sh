@@ -76,7 +76,9 @@ if [[ -n "$ARCHIVE_PATH" ]]; then
   # environment files, node_modules, and temporary/storage directories.
   rsync -a --delete \
     --exclude '.env' \
+    --exclude '.env.lab' \
     --exclude 'site/.env' \
+    --exclude 'site/.env.lab' \
     --exclude 'node_modules/' \
     --exclude 'site/node_modules/' \
     --exclude 'storage/' \

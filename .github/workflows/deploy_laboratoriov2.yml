@@ -11,11 +11,6 @@ name: deploy-laboratoriov2
 on:
   # Allow manual triggers from the GitHub UI
   workflow_dispatch:
-  # Automatically deploy when pushing to the lab branch or main
-  push:
-    branches:
-      - main
-      - staging/lab-deploy-bootstrap
 
 concurrency:
   group: deploy-laboratoriov2
