@@ -6,6 +6,7 @@ const { dbMock } = vi.hoisted(() => {
     select: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
     query: {},
   };
   return { dbMock };
@@ -48,6 +49,7 @@ beforeEach(() => {
   dbMock.select.mockReset();
   dbMock.insert.mockReset();
   dbMock.update.mockReset();
+  dbMock.delete.mockReset();
   savePreferencesMock.mockReset();
   mergeConversationMetadataMock.mockReset();
   createReservationRecordMock.mockReset();
@@ -404,11 +406,11 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationId).toBe("res-3");
   });
 
-  it("creates the reservation when the client answers ok to the confirmation prompt", async () => {
+  it("creates the reservation when the client answers sim to the confirmation prompt", async () => {
     createReservationRecordMock.mockResolvedValue({
       reservation: {
         id: "res-2",
-        code: "R-OK",
+        code: "R-SIM",
         partySize: 4,
       },
       tableAssigned: null,
@@ -418,11 +420,11 @@ describe("reservation conversation alerts", () => {
     const result = await maybeHandleReservationConversation({
       input: {
         channelCode: "instagram",
-        externalId: "ig-thassia-ok",
+        externalId: "ig-thassia-sim",
         displayName: "Thassia Castro",
         phone: null,
         email: null,
-        message: "Ok",
+        message: "sim",
         intent: "other",
         partySize: null,
         metadata: null,
@@ -513,6 +515,287 @@ describe("reservation conversation alerts", () => {
     expect(createReservationRecordMock).toHaveBeenCalledOnce();
     expect(result?.reservationCreated).toBe(true);
     expect(result?.reservationId).toBe("res-2");
+  });
+
+  it("ignores a premature clarification decision while confirmation is pending and the client answers sim", async () => {
+    createReservationRecordMock.mockResolvedValue({
+      reservation: {
+        id: "res-confirm-sim",
+        code: "R-SIM-2",
+        partySize: 4,
+      },
+      tableAssigned: null,
+      status: "pending",
+    });
+
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const prematureClarificationDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "sim",
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "completed",
+          houseKey: "scs",
+          name: "Thassia Castro",
+          phone: "11971485057",
+          email: null,
+          date: "2026-04-25",
+          time: "20:00:00",
+          partySize: 4,
+          missing: [],
+        },
+        missingFields: [],
+        confirmationRequired: true,
+      }),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-confirm-sim",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "sim",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-confirm-sim",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-confirm-sim",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservation: {
+          step: "completed",
+          houseKey: "scs",
+          name: "Thassia Castro",
+          phone: "11971485057",
+          email: null,
+          date: "2026-04-25",
+          time: "20:00:00",
+          partySize: 4,
+          missing: [],
+        },
+        missingFields: [],
+        confirmationRequired: true,
+      }),
+      preferredLanguage: "pt",
+      activeFlowDecision: prematureClarificationDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reservationCreated).toBe(true);
+    expect(result?.reservationId).toBe("res-confirm-sim");
+    expect(createReservationRecordMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps an explicit human handoff active while confirmation is pending", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const handoffDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "quero falar com humano",
+      analysis: buildActiveReservationAnalysis({
+        shouldHandoff: true,
+        handoffReason: "user_request",
+        serviceSector: "human",
+      }),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-handoff",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "quero falar com humano",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-handoff",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-handoff",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        shouldHandoff: true,
+        handoffReason: "user_request",
+        serviceSector: "human",
+      }),
+      preferredLanguage: "pt",
+      activeFlowDecision: handoffDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("encaminhar");
+    expect(result?.handoffRequested).toBe(true);
+    expect(result?.conversationStatus).toBe("needs_human");
+  });
+
+  it("keeps confirmation-pending cancel flow on the draft when there is no linked reservation", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const cancelDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+    dbMock.delete.mockReturnValueOnce({
+      where: vi.fn(async () => undefined),
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-cancel",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "cancela essa reserva",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-cancel",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-cancel",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis(),
+      preferredLanguage: "pt",
+      activeFlowDecision: cancelDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("Cancelei o rascunho");
+    expect(dbMock.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes a linked reservation cancel to human confirmation while confirmation is pending", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        reservationId: "res-linked",
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+    const cancelDecision = decideActiveReservationFlowHandling({
+      draft: confirmationPendingDraft,
+      step: "name",
+      message: "cancela essa reserva",
+      analysis: buildActiveReservationAnalysis(),
+      houseKey: "scs",
+      events: [],
+      contactName: "Thassia Castro",
+      language: "pt",
+    });
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-cancel-linked",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "cancela essa reserva",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-cancel-linked",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-cancel-linked",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis(),
+      preferredLanguage: "pt",
+      activeFlowDecision: cancelDecision,
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("encaminhar");
+    expect(result?.handoffRequested).toBe(true);
+    expect(result?.conversationStatus).toBe("needs_human");
   });
 
   it("blocks SCS reservation attempts immediately when the temporary toggle is active", async () => {

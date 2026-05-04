@@ -415,20 +415,26 @@ export async function maybeHandleReservationConversation(params: {
   applyReservationAnalysisToDraft(draft, analysis, explicitHouseKey, activeReservationTimeAmbiguity ? "" : input.message);
   const activeReservationMissingSteps = getReservationMissingSteps(draft);
 
+  const providedFlowDecision = params.activeFlowDecision ?? null;
   const activeFlowDecision =
-    params.activeFlowDecision ??
-    (savedDraft?.active && !draft.confirmationPending && activeReservationMissingSteps.length > 0
-      ? decideActiveReservationFlowHandling({
-          draft,
-          step: draft.step === "completed" ? "name" : draft.step,
-          message: input.message,
-          analysis,
-          houseKey: conversationHouseKey,
-          events,
-          contactName: contact.displayName,
-          language: preferredLanguage,
-        })
-      : null);
+    providedFlowDecision &&
+    savedDraft?.confirmationPending &&
+    providedFlowDecision.outcome !== "handoff_to_human" &&
+    providedFlowDecision.outcome !== "confirm_cancel_flow"
+      ? null
+      : providedFlowDecision ??
+        (savedDraft?.active && !draft.confirmationPending && activeReservationMissingSteps.length > 0
+          ? decideActiveReservationFlowHandling({
+              draft,
+              step: draft.step === "completed" ? "name" : draft.step,
+              message: input.message,
+              analysis,
+              houseKey: conversationHouseKey,
+              events,
+              contactName: contact.displayName,
+              language: preferredLanguage,
+            })
+          : null);
 
   if (activeFlowDecision) {
     console.info(

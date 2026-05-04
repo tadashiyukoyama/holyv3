@@ -34,6 +34,7 @@ import { buildTelegramManagerAlertText, flushTelegramManagerNotificationOutbox }
 import { getSettingsMap } from "./settings";
 import {
   detectServiceSectorFromMessage,
+  isExplicitHumanHandoffRequest,
   isServiceSectorUrgent,
   serviceSectorLabel,
   serviceSectorRequiresCompany,
@@ -2123,7 +2124,8 @@ async function buildReplyForPublicMessage(
 
   if (!reservationBridgeContext) {
     const activeReservationFlowDecision =
-      activeReservationDraft?.active
+      activeReservationDraft?.active &&
+      (!activeReservationDraft.confirmationPending || isExplicitHumanHandoffRequest(input.message) || isCancellationIntent(input.message))
         ? decideActiveReservationFlowHandling({
             draft: activeReservationDraft,
             step: (activeReservationDraft.step === "completed" ? "name" : activeReservationDraft.step) as
