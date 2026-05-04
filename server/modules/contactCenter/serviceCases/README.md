@@ -11,6 +11,7 @@ Ele existe para travar o read model derivado de Service Case / Protocol antes de
 - mapeia status, tipo, prioridade e timeline
 - monta uma lista em memoria / fixtures
 - permite lookup por `id` e por `protocol.code`
+- expõe um query adapter read-only que prepara inputs derivados de rows
 
 ## O que este modulo nao faz
 
@@ -25,9 +26,19 @@ Ele existe para travar o read model derivado de Service Case / Protocol antes de
 
 ## Regra de fonte de verdade
 
-- `derived` e apenas projeção
+- `derived` e apenas projecao
 - `canonical` fica para um gate posterior
-- `waitlist` existe no contrato de tipo, mas nao entra na primeira projeção
+- `waitlist` existe no contrato de tipo, mas nao entra na primeira projecao
+
+## Query adapter
+
+O query adapter fica backend-only e read-only.
+
+- ele le conversation, contact, message, reservation e alert rows
+- ele prepara inputs para o read model puro
+- ele mantem `protocol.code`, filtros e lookup deterministas
+- ele nao faz wiring de runtime
+- ele nao cria endpoint
 
 ## Proximo passo
 

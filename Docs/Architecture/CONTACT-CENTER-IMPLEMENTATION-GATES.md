@@ -118,6 +118,21 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [server/modules/contactCenter/serviceCases/README.md](../../server/modules/contactCenter/serviceCases/README.md)
   - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
 
+## Gate 4C-2 - Query adapter read-only
+
+- objective: adapt existing conversation, contact, message, reservation and alert rows into pure read-model inputs
+- scope: backend module only, read-only query adapter, fixtures tests
+- status: started
+- deliverables:
+  - read-only query adapter
+  - row-to-input mappers
+  - list and lookup helpers over projected cases
+  - deterministic filtering and pagination limits
+- references:
+  - [server/modules/contactCenter/serviceCases/README.md](../../server/modules/contactCenter/serviceCases/README.md)
+  - [server/modules/contactCenter/serviceCases/index.ts](../../server/modules/contactCenter/serviceCases/index.ts)
+  - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
