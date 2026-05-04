@@ -6,3 +6,4 @@ export * from "./priorityMapping";
 export * from "./timelineMapping";
 export * from "./readModel";
 export * from "./queryAdapter";
+export * from "./endpointService";

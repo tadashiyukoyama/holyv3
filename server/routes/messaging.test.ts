@@ -8,6 +8,8 @@ const {
   createTelegramAlertMock,
   createTelegramDocumentMock,
   createTelegramTaskMock,
+  getServiceCaseByIdEndpointReadOnlyMock,
+  getServiceCaseByProtocolEndpointReadOnlyMock,
   getConversationBundleMock,
   getMessagingStatusMock,
   ingestPublicMessageMock,
@@ -18,6 +20,7 @@ const {
   listMessagingChannelsMock,
   listMessagingContactsMock,
   listMessagingConversationsMock,
+  listServiceCasesEndpointReadOnlyMock,
   recordPublicOutboundMessageMock,
   retryPublicOutboundMessageMock,
   upsertInstagramChannelConfigMock,
@@ -27,6 +30,8 @@ const {
     createTelegramAlertMock: vi.fn(),
     createTelegramDocumentMock: vi.fn(),
     createTelegramTaskMock: vi.fn(),
+    getServiceCaseByIdEndpointReadOnlyMock: vi.fn(),
+    getServiceCaseByProtocolEndpointReadOnlyMock: vi.fn(),
     getConversationBundleMock: vi.fn(),
     getMessagingStatusMock: vi.fn(),
     ingestPublicMessageMock: vi.fn(),
@@ -37,6 +42,7 @@ const {
     listMessagingChannelsMock: vi.fn(),
     listMessagingContactsMock: vi.fn(),
     listMessagingConversationsMock: vi.fn(),
+    listServiceCasesEndpointReadOnlyMock: vi.fn(),
     recordPublicOutboundMessageMock: vi.fn(),
     retryPublicOutboundMessageMock: vi.fn(),
     upsertInstagramChannelConfigMock: vi.fn(),
@@ -67,6 +73,12 @@ vi.mock("../modules/channels/instagram", () => ({
   upsertInstagramChannelConfig: upsertInstagramChannelConfigMock,
 }));
 
+vi.mock("../modules/contactCenter/serviceCases/endpointService", () => ({
+  getServiceCaseByIdEndpointReadOnly: getServiceCaseByIdEndpointReadOnlyMock,
+  getServiceCaseByProtocolEndpointReadOnly: getServiceCaseByProtocolEndpointReadOnlyMock,
+  listServiceCasesEndpointReadOnly: listServiceCasesEndpointReadOnlyMock,
+}));
+
 import { messagingRouter } from "./messaging";
 
 type RouteRole = "admin" | "manager" | "support" | "attendant" | "viewer";
@@ -78,6 +90,9 @@ beforeEach(() => {
   listMessagingChannelsMock.mockReset();
   listMessagingConversationsMock.mockReset();
   getConversationBundleMock.mockReset();
+  listServiceCasesEndpointReadOnlyMock.mockReset();
+  getServiceCaseByIdEndpointReadOnlyMock.mockReset();
+  getServiceCaseByProtocolEndpointReadOnlyMock.mockReset();
   updateConversationStatusMock.mockReset();
   upsertInstagramChannelConfigMock.mockReset();
 });
@@ -258,6 +273,168 @@ describe("messaging router auth", () => {
     }
 
     expect(getConversationBundleMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("protects GET /api/messaging/service-cases", async () => {
+    const unauthenticated = await request(createApp(), "GET", "/api/messaging/service-cases");
+    expect(unauthenticated.response.status).toBe(401);
+    expect(unauthenticated.body).toEqual({ error: "missing_token" });
+
+    const viewer = await request(createApp("viewer"), "GET", "/api/messaging/service-cases");
+    expect(viewer.response.status).toBe(403);
+    expect(viewer.body).toEqual({ error: "forbidden" });
+
+    listServiceCasesEndpointReadOnlyMock.mockResolvedValue({
+      data: [{ id: "case-1", protocol: { code: "REC-20260504-abc123" } }],
+      pagination: { limit: 30, returned: 1, sort: "updatedAt_desc" },
+      meta: { persistence: "derived", canonical: false, readModelVersion: "4C-1" },
+    });
+
+    const allowedRoles: RouteRole[] = ["admin", "manager", "support", "attendant"];
+    for (const role of allowedRoles) {
+      const allowed = await request(
+        createApp(role),
+        "GET",
+        "/api/messaging/service-cases?limit=30&status=resolved&sourceChannel=whatsapp&houseKey=scs&sourceKind=conversation"
+      );
+      expect(allowed.response.status).toBe(200);
+      expect(allowed.body).toEqual({
+        data: [{ id: "case-1", protocol: { code: "REC-20260504-abc123" } }],
+        pagination: { limit: 30, returned: 1, sort: "updatedAt_desc" },
+        meta: { persistence: "derived", canonical: false, readModelVersion: "4C-1" },
+      });
+      expect(listServiceCasesEndpointReadOnlyMock).toHaveBeenCalledWith({
+        limit: 30,
+        status: "resolved",
+        sourceChannel: "whatsapp",
+        houseKey: "scs",
+        sourceKind: "conversation",
+      });
+    }
+  });
+
+  it("protects GET /api/messaging/service-cases/by-protocol/:protocolCode before :id", async () => {
+    getServiceCaseByProtocolEndpointReadOnlyMock.mockResolvedValueOnce({
+      id: "case-1",
+      canonical: false,
+      persistence: "derived",
+      sourceKind: "conversation",
+      sourceId: "conv-1",
+      protocol: { code: "REC-20260504-abc123", prefix: "REC", humanLabel: "Reclamacao" },
+      type: "complaint",
+      status: "in_progress",
+      priority: "high",
+      owner: "human",
+      sourceChannel: "whatsapp",
+      coverageIds: [],
+      timeline: [],
+      title: "Reclamacao",
+      createdAt: "2026-05-04T00:00:00.000Z",
+      updatedAt: "2026-05-04T00:00:00.000Z",
+      metadata: { derivedFrom: "conversation", sourceId: "conv-1", readModelVersion: "4C-1" },
+    });
+
+    const byProtocol = await request(
+      createApp("support"),
+      "GET",
+      "/api/messaging/service-cases/by-protocol/REC-20260504-abc123"
+    );
+    expect(byProtocol.response.status).toBe(200);
+    expect(byProtocol.body.data.protocol.code).toBe("REC-20260504-abc123");
+    expect(getServiceCaseByProtocolEndpointReadOnlyMock).toHaveBeenCalledWith("REC-20260504-abc123");
+    expect(getServiceCaseByIdEndpointReadOnlyMock).not.toHaveBeenCalled();
+
+    getServiceCaseByIdEndpointReadOnlyMock.mockResolvedValueOnce({
+      id: "case-2",
+      canonical: false,
+      persistence: "derived",
+      sourceKind: "conversation",
+      sourceId: "conv-2",
+      protocol: { code: "SOL-20260504-xyz999", prefix: "SOL", humanLabel: "Solicitacao" },
+      type: "general_request",
+      status: "in_progress",
+      priority: "normal",
+      owner: "human",
+      sourceChannel: "whatsapp",
+      coverageIds: [],
+      timeline: [],
+      title: "Solicitacao",
+      createdAt: "2026-05-04T00:00:00.000Z",
+      updatedAt: "2026-05-04T00:00:00.000Z",
+      metadata: { derivedFrom: "conversation", sourceId: "conv-2", readModelVersion: "4C-1" },
+    });
+
+    const byId = await request(createApp("support"), "GET", "/api/messaging/service-cases/case-2");
+    expect(byId.response.status).toBe(200);
+    expect(byId.body.data.id).toBe("case-2");
+    expect(getServiceCaseByIdEndpointReadOnlyMock).toHaveBeenCalledWith("case-2");
+  });
+
+  it("returns 404 for missing service cases and 422 for invalid protocol codes", async () => {
+    getServiceCaseByProtocolEndpointReadOnlyMock.mockResolvedValueOnce(null);
+    const missingByProtocol = await request(
+      createApp("support"),
+      "GET",
+      "/api/messaging/service-cases/by-protocol/REC-20260504-missing"
+    );
+    expect(missingByProtocol.response.status).toBe(404);
+    expect(missingByProtocol.body).toEqual({
+      error: {
+        code: "SERVICE_CASE_NOT_FOUND",
+        message: "Service case not found",
+      },
+    });
+
+    getServiceCaseByIdEndpointReadOnlyMock.mockResolvedValueOnce(null);
+    const missingById = await request(createApp("support"), "GET", "/api/messaging/service-cases/case-missing");
+    expect(missingById.response.status).toBe(404);
+    expect(missingById.body).toEqual({
+      error: {
+        code: "SERVICE_CASE_NOT_FOUND",
+        message: "Service case not found",
+      },
+    });
+
+    const invalidProtocol = await request(
+      createApp("support"),
+      "GET",
+      "/api/messaging/service-cases/by-protocol/invalid-protocol"
+    );
+    expect(invalidProtocol.response.status).toBe(422);
+    expect(invalidProtocol.body).toEqual({
+      error: {
+        code: "INVALID_SERVICE_CASE_FILTER",
+        message: "Invalid service case filter",
+      },
+    });
+    expect(getServiceCaseByProtocolEndpointReadOnlyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns invalid service case filter errors for unknown query params", async () => {
+    const blockedParams = ["q", "search", "phone", "email", "name"];
+    for (const key of blockedParams) {
+      const response = await request(createApp("manager"), "GET", `/api/messaging/service-cases?${key}=foo`);
+      expect(response.response.status).toBe(422);
+      expect(response.body).toEqual({
+        error: {
+          code: "INVALID_SERVICE_CASE_FILTER",
+          message: "Invalid service case filter",
+        },
+      });
+    }
+    expect(listServiceCasesEndpointReadOnlyMock).not.toHaveBeenCalled();
+  });
+
+  it("returns read model errors without stack traces", async () => {
+    listServiceCasesEndpointReadOnlyMock.mockRejectedValueOnce(new Error("boom"));
+    const response = await request(createApp("manager"), "GET", "/api/messaging/service-cases");
+    expect(response.response.status).toBe(500);
+    expect(response.body).toEqual({
+      error: {
+        code: "SERVICE_CASE_READ_MODEL_ERROR",
+        message: "Unable to load service cases",
+      },
+    });
   });
 
   it("protects POST /api/messaging/conversations/:id/status", async () => {

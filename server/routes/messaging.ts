@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router, type Response } from "express";
 import { z } from "zod";
 import { requirePermission, requireRole } from "../auth/permissions";
 import {
@@ -20,8 +20,35 @@ import {
   updateConversationStatus,
 } from "../messaging/service";
 import { upsertInstagramChannelConfig } from "../modules/channels/instagram";
+import {
+  getServiceCaseByIdEndpointReadOnly,
+  getServiceCaseByProtocolEndpointReadOnly,
+  listServiceCasesEndpointReadOnly,
+} from "../modules/contactCenter/serviceCases/endpointService";
+import {
+  SERVICE_CASE_PROTOCOL_PREFIXES,
+  SERVICE_CASE_SOURCE_CHANNELS,
+  SERVICE_CASE_STATUSES,
+} from "../modules/contactCenter/serviceCases/types";
 
 const PublicChannelSchema = z.enum(["whatsapp", "instagram", "site_chat"]);
+const ServiceCaseSourceKindSchema = z.enum(["conversation", "reservation", "alert"]);
+const ServiceCaseListQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(30),
+    status: z.enum(SERVICE_CASE_STATUSES).optional(),
+    sourceChannel: z.enum(SERVICE_CASE_SOURCE_CHANNELS).optional(),
+    houseKey: z.enum(["jundiai", "scs"]).optional(),
+    sourceKind: ServiceCaseSourceKindSchema.optional(),
+  })
+  .strict();
+const ServiceCaseLookupQuerySchema = z.object({}).strict();
+const ServiceCaseIdParamSchema = z.string().trim().min(1);
+const ServiceCaseProtocolCodeParamSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(value => SERVICE_CASE_PROTOCOL_PREFIXES.some(prefix => value.startsWith(`${prefix}-`)));
 const InboundSchema = z.object({
   channelCode: PublicChannelSchema,
   externalId: z.string().min(1),
@@ -122,6 +149,33 @@ function summarizeInstagramConfigForLog(config: Record<string, unknown>) {
   };
 }
 
+function invalidServiceCaseFilter(res: Response) {
+  return res.status(422).json({
+    error: {
+      code: "INVALID_SERVICE_CASE_FILTER",
+      message: "Invalid service case filter",
+    },
+  });
+}
+
+function serviceCaseNotFound(res: Response) {
+  return res.status(404).json({
+    error: {
+      code: "SERVICE_CASE_NOT_FOUND",
+      message: "Service case not found",
+    },
+  });
+}
+
+function serviceCaseReadModelError(res: Response) {
+  return res.status(500).json({
+    error: {
+      code: "SERVICE_CASE_READ_MODEL_ERROR",
+      message: "Unable to load service cases",
+    },
+  });
+}
+
 export function messagingRouter() {
   const r = Router();
   const requireConversationAccess = requireRole(["admin", "manager", "support", "attendant"]);
@@ -190,6 +244,64 @@ export function messagingRouter() {
     const bundle = await getConversationBundle(req.params.id);
     if (!bundle) return res.status(404).json({ error: "not_found" });
     return res.json(bundle);
+  });
+
+  r.get("/service-cases", requireConversationAccess, async (req, res) => {
+    const parsed = ServiceCaseListQuerySchema.safeParse(req.query);
+    if (!parsed.success) return invalidServiceCaseFilter(res);
+
+    try {
+      const result = await listServiceCasesEndpointReadOnly(parsed.data);
+      return res.json(result);
+    } catch (_error) {
+      return serviceCaseReadModelError(res);
+    }
+  });
+
+  r.get("/service-cases/by-protocol/:protocolCode", requireConversationAccess, async (req, res) => {
+    const query = ServiceCaseLookupQuerySchema.safeParse(req.query);
+    if (!query.success) return invalidServiceCaseFilter(res);
+
+    const protocolResult = ServiceCaseProtocolCodeParamSchema.safeParse(req.params.protocolCode);
+    if (!protocolResult.success) return invalidServiceCaseFilter(res);
+
+    try {
+      const data = await getServiceCaseByProtocolEndpointReadOnly(protocolResult.data);
+      if (!data) return serviceCaseNotFound(res);
+      return res.json({
+        data,
+        meta: {
+          persistence: "derived",
+          canonical: false,
+          readModelVersion: "4C-1",
+        },
+      });
+    } catch (_error) {
+      return serviceCaseReadModelError(res);
+    }
+  });
+
+  r.get("/service-cases/:id", requireConversationAccess, async (req, res) => {
+    const query = ServiceCaseLookupQuerySchema.safeParse(req.query);
+    if (!query.success) return invalidServiceCaseFilter(res);
+
+    const idResult = ServiceCaseIdParamSchema.safeParse(req.params.id);
+    if (!idResult.success) return invalidServiceCaseFilter(res);
+
+    try {
+      const data = await getServiceCaseByIdEndpointReadOnly(idResult.data);
+      if (!data) return serviceCaseNotFound(res);
+      return res.json({
+        data,
+        meta: {
+          persistence: "derived",
+          canonical: false,
+          readModelVersion: "4C-1",
+        },
+      });
+    } catch (_error) {
+      return serviceCaseReadModelError(res);
+    }
   });
 
   r.get("/alerts", async (req, res) => {

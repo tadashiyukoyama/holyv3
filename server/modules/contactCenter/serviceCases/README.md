@@ -40,6 +40,17 @@ O query adapter fica backend-only e read-only.
 - ele nao faz wiring de runtime
 - ele nao cria endpoint
 
+## Endpoint service read-only
+
+O modulo agora tambem inclui o adapter de endpoint read-only.
+
+- ele usa somente SELECT/read
+- ele chama o query adapter puro
+- ele nao duplica mapping
+- ele nao escreve no banco
+- ele nao expõe UI
+- ele nao aciona runtime
+
 ## Proximo passo
 
-O gate seguinte deve criar apenas o query adapter read-only, sem ligar endpoint ainda.
+O gate seguinte deve validar o smoke/regression dos endpoints GET read-only, sem criar POST/PUT/PATCH/DELETE.
