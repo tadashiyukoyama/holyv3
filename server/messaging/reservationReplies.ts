@@ -97,6 +97,87 @@ export function buildReservationPromptReply(
   }
 }
 
+export function buildReservationClarificationReply(
+  draft: ReservationReplyDraft,
+  step: "house" | "name" | "phone" | "date" | "time" | "partySize",
+  language: ReplyLanguage = "pt",
+  options?: { ambiguousTime?: boolean }
+) {
+  const houseLabel = draft.houseKey ? getHouseByKey(draft.houseKey)?.label ?? null : null;
+  const houseSuffix = houseLabel ? ` ${language === "en" ? "at" : "na"} ${houseLabel}` : "";
+
+  switch (step) {
+    case "house":
+      return language === "en"
+        ? `Which house do you prefer${houseSuffix}? Holy Water Jundiaí or Holy Water São Caetano do Sul?`
+        : `Você prefere qual unidade${houseSuffix}? Holy Water Jundiaí ou Holy Water São Caetano do Sul?`;
+    case "name":
+      return language === "en"
+        ? `What name should I use for the reservation${houseSuffix}?`
+        : `Qual nome devo usar na reserva${houseSuffix}?`;
+    case "phone":
+      return language === "en"
+        ? `What phone number can I use to confirm the reservation${houseSuffix}?`
+        : `Qual telefone posso usar para confirmar a reserva${houseSuffix}?`;
+    case "partySize":
+      return language === "en"
+        ? `For how many people is the reservation${houseSuffix}?`
+        : `Para quantas pessoas será a reserva${houseSuffix}?`;
+    case "date":
+      return language === "en"
+        ? `What day would you like for the reservation${houseSuffix}?`
+        : `Qual dia você quer para a reserva${houseSuffix}?`;
+    case "time":
+      if (options?.ambiguousTime) {
+        return language === "en"
+          ? `Did you mean 8 AM or 8 PM${houseSuffix}?`
+          : `Você quis dizer 8h da manhã ou 20h${houseSuffix}?`;
+      }
+      return language === "en"
+        ? `What time do you prefer${houseSuffix}?`
+        : `Qual horário você prefere${houseSuffix}?`;
+    default:
+      return language === "en"
+        ? "Please send me the next reservation detail."
+        : "Me envie o próximo dado da reserva.";
+  }
+}
+
+export function buildReservationSideQuestionResumeReply(reply: string, language: ReplyLanguage = "pt") {
+  const trimmed = reply.trim();
+  if (!trimmed) return language === "en" ? "Sure. Then we can continue your reservation from where we left off." : "Claro. Depois seguimos sua reserva de onde parou.";
+  const separator = /[.!?]$/.test(trimmed) ? " " : ". ";
+  const resumeCue =
+    language === "en"
+      ? "Then we can continue your reservation from where we left off."
+      : "Depois seguimos sua reserva de onde parou.";
+  return `${trimmed}${separator}${resumeCue}`.replace(/\s+/g, " ").trim();
+}
+
+export function buildReservationSoftPauseReply(contactName: string, language: ReplyLanguage = "pt") {
+  const name = contactName.trim();
+  const prefix = name ? `${name}, ` : "";
+  return language === "en"
+    ? `${prefix}no problem. I’ll pause your reservation for now. When you want to continue, just message me again.`
+    : `${prefix}sem problema. Vou pausar sua reserva por enquanto. Quando quiser retomar, é só me chamar.`;
+}
+
+export function buildReservationCancelReply(contactName: string, language: ReplyLanguage = "pt") {
+  const name = contactName.trim();
+  const prefix = name ? `${name}, ` : "";
+  return language === "en"
+    ? `${prefix}understood. I cancelled the reservation draft. If you want to book again later, just let me know.`
+    : `${prefix}entendi. Cancelei o rascunho da reserva. Se quiser reservar de novo depois, é só me chamar.`;
+}
+
+export function buildReservationHandoffReply(contactName: string, language: ReplyLanguage = "pt") {
+  const name = contactName.trim();
+  const prefix = name ? `${name}, ` : "";
+  return language === "en"
+    ? `${prefix}sure. I’ll pass you to a person now and keep your reservation context saved.`
+    : `${prefix}claro. Vou te encaminhar para uma pessoa agora e manter o contexto da reserva salvo.`;
+}
+
 export function buildReservationRecoveryReply(
   draft: ReservationReplyDraft,
   errorCode: string,

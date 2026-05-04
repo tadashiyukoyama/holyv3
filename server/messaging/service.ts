@@ -26,7 +26,7 @@ import { ensureServiceCaseRecord } from "./serviceCases";
 import { buildWaitlistNotes } from "./reservationReplies";
 import { buildPremiumUnknownInfoFallbackReply } from "./fallbackReplies";
 import { maybeHandleCareerConversation } from "./careerConversation";
-import { maybeHandleReservationConversation } from "./reservationConversation";
+import { decideActiveReservationFlowHandling, maybeHandleReservationConversation } from "./reservationConversation";
 import { maybeHandleServiceSectorConversation } from "./serviceSectorConversation";
 import { buildPublicGeneralHelpReply } from "./publicResponseTools";
 import { shouldRotateConversationSession } from "./conversationLifecycle";
@@ -1651,10 +1651,7 @@ async function buildReplyForPublicMessage(
     await clearPreferences(context.contact.id, [RESERVATION_DRAFT_KEY]);
   }
   const savedServiceDraft = extractServiceCaptureDraft(preferenceMap[SERVICE_CAPTURE_DRAFT_KEY]);
-  const activeReservationDraft =
-    savedDraft?.active && shouldPauseReservationDraftForMessage(input.message, input.intent ?? null)
-      ? buildPausedReservationDraft(savedDraft, nowIso)
-      : savedDraft;
+  const activeReservationDraft = savedDraft;
   let conversationHouseKey = normalizeHouseKeyFromMetadata(conversation.metadata ?? null) ?? conversationState?.houseKey ?? null;
   let conversationServiceSector = normalizeServiceSectorFromMetadata(conversation.metadata ?? null) ?? conversationState?.serviceSector ?? null;
   const messageServiceSector = detectServiceSectorFromMessage(input.message, input.intent ?? null);
@@ -2114,6 +2111,25 @@ async function buildReplyForPublicMessage(
   }
 
   if (!reservationBridgeContext) {
+    const activeReservationFlowDecision =
+      activeReservationDraft?.active
+        ? decideActiveReservationFlowHandling({
+            draft: activeReservationDraft,
+            step: (activeReservationDraft.step === "completed" ? "name" : activeReservationDraft.step) as
+              | "house"
+              | "name"
+              | "phone"
+              | "date"
+              | "time"
+              | "partySize",
+            message: input.message,
+            analysis,
+            houseKey: resolvedHouseKey,
+            events,
+            contactName: effectiveContactName,
+            language: resolvedPreferredLanguage ?? "pt",
+          })
+        : null;
     const reservationFlow = await maybeHandleReservationConversation({
       input,
       contact: context.contact,
@@ -2122,19 +2138,24 @@ async function buildReplyForPublicMessage(
       settings,
       preferenceRows: context.preferences,
       analysis,
-      preferredLanguage: resolvedPreferredLanguage,
+      preferredLanguage: resolvedPreferredLanguage ?? "pt",
+      events,
+      activeFlowDecision: activeReservationFlowDecision,
     });
     if (reservationFlow?.reply) {
-      const compoundLead = buildCompoundInformationLead({
-        message: input.message,
-        primaryIntent: analysis.intent,
-        houseKey: resolvedHouseKey,
-        events,
-        language: resolvedPreferredLanguage,
-      });
-      const seedReply = compoundLead
-        ? `${compoundLead}\n\nSobre a reserva: ${reservationFlow.reply}`
-        : reservationFlow.reply;
+      const shouldPrependCompoundLead =
+        !activeReservationFlowDecision ||
+        activeReservationFlowDecision.outcome === "generic_fallback_allowed";
+      const compoundLead = shouldPrependCompoundLead
+        ? buildCompoundInformationLead({
+            message: input.message,
+            primaryIntent: analysis.intent,
+            houseKey: resolvedHouseKey,
+            events,
+            language: resolvedPreferredLanguage,
+          })
+        : null;
+      const seedReply = compoundLead ? `${compoundLead}\n\nSobre a reserva: ${reservationFlow.reply}` : reservationFlow.reply;
       return {
         reply: await finalizeReply(seedReply, "reservation"),
         quickReplies: buildPublicQuickReplies({

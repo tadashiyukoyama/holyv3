@@ -7,6 +7,7 @@ import {
   appendHistoryEntry,
   buildCustomerHistoryEntry,
   buildLatestPreferenceMap,
+  clearPreferences,
   isTruthlike,
   normalizeFlowText,
   normalizePhone,
@@ -18,11 +19,18 @@ import { createWaitlistRecord } from "../waitlist/service";
 import {
   buildReservationConfirmationReply,
   buildReservationExecutionConfirmationQuestion,
+  buildReservationClarificationReply,
+  buildReservationCancelReply,
+  buildReservationSideQuestionResumeReply,
+  buildReservationSoftPauseReply,
+  buildReservationHandoffReply,
   buildReservationPromptReply,
   buildReservationRecoveryReply,
   buildWaitlistConfirmationReply,
 } from "./reservationReplies";
 import { createTelegramAlertSafe } from "./managerAlerts";
+import { buildPublicGeneralHelpReply, buildPublicInformationReply, isInformationIntent } from "./publicResponseTools";
+import type { AssistantEventSummary } from "./assistantKnowledge";
 import {
   applyReservationAnalysisToDraft,
   buildActiveReservationDraft,
@@ -47,9 +55,24 @@ import {
   parseReservationTime,
   serializeReservationDraft,
 } from "./service";
+import { isExplicitHumanHandoffRequest } from "./serviceTaxonomy";
 
 type PreferenceRow = { prefKey: string; prefValue: string | null };
 type ReservationDraftStep = "house" | "name" | "phone" | "date" | "time" | "partySize" | "completed";
+type ActiveReservationFlowOutcome =
+  | "continue_contextual_clarification"
+  | "answer_side_question_and_resume"
+  | "soft_pause_with_resume_offer"
+  | "confirm_cancel_flow"
+  | "handoff_to_human"
+  | "generic_fallback_allowed";
+
+type ActiveReservationFlowDecision = {
+  outcome: ActiveReservationFlowOutcome;
+  reply: string;
+  reason: string;
+  shouldPauseDraft: boolean;
+};
 
 type ReservationDraftState = {
   flowId: string;
@@ -107,6 +130,129 @@ function buildPausedReservationChoiceReply(contactName: string, language: ReplyL
   return language === "en"
     ? `${contactName}, you already have an open reservation request. Do you want to continue with it or cancel it?`
     : `${contactName}, tenho uma solicitacao de reserva em aberto. Deseja seguir com ela ou cancelar?`;
+}
+
+function isBareReservationTimeReply(message: string) {
+  return /^\d{1,2}$/.test(normalizeFlowText(message).trim());
+}
+
+function isClearReservationCancelIntent(message: string) {
+  const normalized = normalizeFlowText(message);
+  return /\b(cancela(r)?|cancelar|nao quero mais reservar|não quero mais reservar|não quero reservar|nao quero reservar|desistir da reserva|desistir)\b/.test(normalized);
+}
+
+function isActiveReservationTopicShiftMessage(message: string, analysis?: PublicAssistantAnalysis | null) {
+  const normalized = normalizeFlowText(message);
+
+  if (/\b(trocar de assunto|mudar de assunto|outro assunto|agora quero falar|agora preciso falar|quero falar de|quero tratar de|vamos falar de|sair da reserva|depois falo da reserva)\b/.test(normalized)) {
+    return true;
+  }
+
+  return false;
+}
+
+function isActiveReservationSideQuestionMessage(message: string, analysis?: PublicAssistantAnalysis | null) {
+  const normalized = normalizeFlowText(message);
+  if (isActiveReservationTopicShiftMessage(message, analysis)) return false;
+
+  if (isInformationIntent(analysis?.intent)) return true;
+
+  return /\b(cardapio|cardápio|menu|horario|horários|horario|onde fica|onde está|onde esta|endereco|endereço|localiza|evento|eventos|faq|como funciona)\b/.test(
+    normalized
+  );
+}
+
+function buildActiveReservationSideQuestionReply(params: {
+  analysis?: PublicAssistantAnalysis | null;
+  houseKey: HouseKey | null;
+  events: AssistantEventSummary[];
+  language: ReplyLanguage;
+}) {
+  const informationIntent = isInformationIntent(params.analysis?.intent) ? params.analysis.intent : null;
+  const baseReply = informationIntent
+    ? buildPublicInformationReply({
+        intent: informationIntent,
+        houseKey: params.houseKey,
+        events: params.events,
+        language: params.language,
+      }) ?? buildPublicGeneralHelpReply(params.language)
+    : buildPublicGeneralHelpReply(params.language);
+  return buildReservationSideQuestionResumeReply(baseReply, params.language);
+}
+
+export function decideActiveReservationFlowHandling(params: {
+  draft: ReservationDraftState;
+  step: Exclude<ReservationDraftStep, "completed">;
+  message: string;
+  analysis?: PublicAssistantAnalysis | null;
+  houseKey: HouseKey | null;
+  events: AssistantEventSummary[];
+  contactName: string;
+  language: ReplyLanguage;
+}): ActiveReservationFlowDecision | null {
+  const { draft, step, message, analysis, houseKey, events, contactName, language } = params;
+  if (!draft.active) return null;
+
+  if (isExplicitHumanHandoffRequest(message) || analysis?.intent === "human_handoff" || analysis?.shouldHandoff) {
+    return {
+      outcome: "handoff_to_human",
+      reply: buildReservationHandoffReply(contactName, language),
+      reason: "human_handoff",
+      shouldPauseDraft: true,
+    };
+  }
+
+  if (isClearReservationCancelIntent(message)) {
+    return {
+      outcome: "confirm_cancel_flow",
+      reply: buildReservationCancelReply(contactName, language),
+      reason: "cancel_intent",
+      shouldPauseDraft: true,
+    };
+  }
+
+  if (isActiveReservationTopicShiftMessage(message, analysis)) {
+    return {
+      outcome: "soft_pause_with_resume_offer",
+      reply: buildReservationSoftPauseReply(contactName, language),
+      reason: "topic_shift",
+      shouldPauseDraft: true,
+    };
+  }
+
+  if (isActiveReservationSideQuestionMessage(message, analysis)) {
+    return {
+      outcome: "answer_side_question_and_resume",
+      reply: buildActiveReservationSideQuestionReply({
+        analysis,
+        houseKey,
+        events,
+        language,
+      }),
+      reason: "side_question",
+      shouldPauseDraft: false,
+    };
+  }
+
+  if (step === "time" && isBareReservationTimeReply(message)) {
+    return {
+      outcome: "continue_contextual_clarification",
+      reply: buildReservationClarificationReply(draft, step, language, { ambiguousTime: true }),
+      reason: "ambiguous_time",
+      shouldPauseDraft: false,
+    };
+  }
+
+  if (!isReservationStepAnswerValid(step, message)) {
+    return {
+      outcome: "continue_contextual_clarification",
+      reply: buildReservationClarificationReply(draft, step, language),
+      reason: "invalid_step_answer",
+      shouldPauseDraft: false,
+    };
+  }
+
+  return null;
 }
 
 function isReservationFlowDeclineMessage(message: string) {
@@ -192,9 +338,12 @@ export async function maybeHandleReservationConversation(params: {
   preferenceRows: PreferenceRow[];
   analysis?: PublicAssistantAnalysis | null;
   preferredLanguage?: ReplyLanguage | null;
+  events?: AssistantEventSummary[];
+  activeFlowDecision?: ActiveReservationFlowDecision | null;
 }) {
   const { input, contact, conversationId, conversationHouseKey, settings, preferenceRows, analysis } = params;
   const preferredLanguage = params.preferredLanguage ?? "pt";
+  const events = params.events ?? [];
   const normalizedRows = preferenceRows.map(row => ({ prefKey: row.prefKey, prefValue: row.prefValue ?? "" }));
   const preferenceMap = buildLatestPreferenceMap(normalizedRows);
   const savedDraft = extractReservationDraft(preferenceMap[RESERVATION_DRAFT_KEY]);
@@ -212,12 +361,6 @@ export async function maybeHandleReservationConversation(params: {
   if (!reservationSignal) return null;
 
   const nowIso = new Date().toISOString();
-  if (savedDraft?.active && !reservationRelatedMessage && !reservationContinuationSignal) {
-    const pausedDraft = buildPausedReservationDraft(savedDraft, nowIso);
-    await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(pausedDraft) }, input.channelCode);
-    return null;
-  }
-
   if (savedDraft && !savedDraft.active) {
     const pausedNextStep = getReservationMissingSteps(savedDraft)[0] ?? null;
     if (!pausedNextStep) return null;
@@ -252,13 +395,97 @@ export async function maybeHandleReservationConversation(params: {
     // Message text may contain unrelated digit sequences (for example, smoke prefixes).
     draft.phone = explicitPhone;
   }
-  applyReservationAnalysisToDraft(draft, analysis, explicitHouseKey, input.message);
+  const activeReservationTimeAmbiguity = Boolean(savedDraft?.active) && savedDraft?.step === "time" && isBareReservationTimeReply(input.message);
+  applyReservationAnalysisToDraft(draft, analysis, explicitHouseKey, activeReservationTimeAmbiguity ? "" : input.message);
+  const activeReservationMissingSteps = getReservationMissingSteps(draft);
+
+  const activeFlowDecision =
+    params.activeFlowDecision ??
+    (savedDraft?.active && !draft.confirmationPending && activeReservationMissingSteps.length > 0
+      ? decideActiveReservationFlowHandling({
+          draft,
+          step: draft.step === "completed" ? "name" : draft.step,
+          message: input.message,
+          analysis,
+          houseKey: conversationHouseKey,
+          events,
+          contactName: contact.displayName,
+          language: preferredLanguage,
+        })
+      : null);
+
+  if (activeFlowDecision) {
+    console.info(
+      "reservation_flow_decision",
+      JSON.stringify({
+        conversationId,
+        contactId: contact.id,
+        outcome: activeFlowDecision.outcome,
+        step: draft.step === "completed" ? "name" : draft.step,
+        active: Boolean(savedDraft?.active),
+        paused: Boolean(savedDraft?.pausedAt),
+        reason: activeFlowDecision.reason,
+      })
+    );
+
+    if (activeFlowDecision.outcome === "continue_contextual_clarification") {
+      const activeStep = draft.step === "completed" ? "name" : draft.step;
+      draft.stepAttempts = {
+        ...(draft.stepAttempts ? draft.stepAttempts : {}),
+        [activeStep]: (draft.stepAttempts?.[activeStep] ?? 0) + 1,
+      };
+      draft.active = true;
+      draft.pausedAt = null;
+      draft.updatedAt = nowIso;
+      await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(draft) }, input.channelCode);
+      await syncContactDetails();
+      return {
+        handled: true,
+        reply: activeFlowDecision.reply,
+        reservationCreated: false,
+      } as const;
+    }
+
+    if (activeFlowDecision.outcome === "answer_side_question_and_resume") {
+      draft.active = true;
+      draft.pausedAt = null;
+      draft.updatedAt = nowIso;
+      await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(draft) }, input.channelCode);
+      await syncContactDetails();
+      return {
+        handled: true,
+        reply: activeFlowDecision.reply,
+        reservationCreated: false,
+      } as const;
+    }
+
+    if (activeFlowDecision.outcome === "soft_pause_with_resume_offer" || activeFlowDecision.outcome === "handoff_to_human") {
+      const pausedDraft = buildPausedReservationDraft(draft, nowIso);
+      await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(pausedDraft) }, input.channelCode);
+      await syncContactDetails();
+      return {
+        handled: true,
+        reply: activeFlowDecision.reply,
+        reservationCreated: false,
+      } as const;
+    }
+
+    if (activeFlowDecision.outcome === "confirm_cancel_flow") {
+      await clearPreferences(contact.id, [RESERVATION_DRAFT_KEY]);
+      await syncContactDetails();
+      return {
+        handled: true,
+        reply: activeFlowDecision.reply,
+        reservationCreated: false,
+      } as const;
+    }
+  }
 
   const parsedName = !draft.name ? parseReservationName(input.message) : null;
   const parsedPhone = !draft.phone ? normalizePhone(input.phone) ?? parseReservationPhone(input.message) : null;
   const parsedDate = !draft.date ? parseReservationDate(input.message) : null;
-  const parsedTime = !draft.time ? parseReservationTime(input.message, true) : null;
-  const parsedPartySize = !draft.partySize ? parseReservationPartySize(input.message, true) : null;
+  const parsedTime = !draft.time && !activeReservationTimeAmbiguity ? parseReservationTime(input.message, true) : null;
+  const parsedPartySize = !draft.partySize && !activeReservationTimeAmbiguity ? parseReservationPartySize(input.message, true) : null;
 
   if (!draft.name && parsedName) {
     const candidateName = isLikelyReservationNameMessage(input.message) ? input.message.trim() : parsedName;
@@ -569,27 +796,8 @@ export async function maybeHandleReservationConversation(params: {
 
   const missingSteps = getReservationMissingSteps(draft);
   const nextStep: Exclude<ReservationDraftStep, "completed"> | null = missingSteps[0] ?? null;
-  if (savedDraft?.active && nextStep && savedDraft.step === nextStep) {
-    if (!isReservationStepAnswerValid(nextStep, input.message)) {
-      const reservationFieldEvidence =
-        Boolean(parsedPhone) ||
-        Boolean(parsedDate) ||
-        Boolean(parsedTime) ||
-        Boolean(parsedPartySize) ||
-        Boolean(analysis?.reservation.name) ||
-        Boolean(analysis?.reservation.phone) ||
-        Boolean(analysis?.reservation.date) ||
-        Boolean(analysis?.reservation.time) ||
-        Boolean(typeof analysis?.reservation.partySize === "number") ||
-        Boolean(analysis?.reservation.houseKey);
-      if (!reservationFieldEvidence) {
-        await syncContactDetails();
-        const pausedDraft = buildPausedReservationDraft(savedDraft, nowIso);
-        await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(pausedDraft) }, input.channelCode);
-        return null;
-      }
-    }
-  } else if (nextStep) {
+
+  if (nextStep) {
     draft.stepAttempts = {
       ...(draft.stepAttempts ? draft.stepAttempts : {}),
       [nextStep]: 0,
