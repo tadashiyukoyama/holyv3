@@ -86,13 +86,24 @@ type RouteRole = "admin" | "manager" | "support" | "attendant" | "viewer";
 const TEST_JWT_SECRET = "test-messaging-router-secret";
 
 beforeEach(() => {
+  createTelegramAlertMock.mockReset();
+  createTelegramDocumentMock.mockReset();
+  createTelegramTaskMock.mockReset();
   getMessagingStatusMock.mockReset();
+  ingestPublicMessageMock.mockReset();
   listMessagingChannelsMock.mockReset();
   listMessagingConversationsMock.mockReset();
+  listMessagingAlertsMock.mockReset();
+  listMessagingContactsMock.mockReset();
+  listManagerContactsMock.mockReset();
+  listManagerDocumentsMock.mockReset();
+  listManagerTasksMock.mockReset();
   getConversationBundleMock.mockReset();
   listServiceCasesEndpointReadOnlyMock.mockReset();
   getServiceCaseByIdEndpointReadOnlyMock.mockReset();
   getServiceCaseByProtocolEndpointReadOnlyMock.mockReset();
+  recordPublicOutboundMessageMock.mockReset();
+  retryPublicOutboundMessageMock.mockReset();
   updateConversationStatusMock.mockReset();
   upsertInstagramChannelConfigMock.mockReset();
 });
@@ -435,6 +446,68 @@ describe("messaging router auth", () => {
         message: "Unable to load service cases",
       },
     });
+  });
+
+  it("keeps service-case GET endpoints read-only and isolated from messaging runtime", async () => {
+    listServiceCasesEndpointReadOnlyMock.mockResolvedValueOnce({
+      data: [
+        {
+          id: "case-1",
+          canonical: false,
+          persistence: "derived",
+          sourceKind: "conversation",
+          sourceId: "conv-1",
+          protocol: { code: "REC-20260504-abc123", prefix: "REC", humanLabel: "Reclamacao" },
+          type: "complaint",
+          status: "in_progress",
+          priority: "high",
+          owner: "human",
+          sourceChannel: "whatsapp",
+          coverageIds: [],
+          timeline: [],
+          title: "Reclamacao",
+          createdAt: "2026-05-04T00:00:00.000Z",
+          updatedAt: "2026-05-04T00:00:00.000Z",
+          metadata: { derivedFrom: "conversation", sourceId: "conv-1", readModelVersion: "4C-1" },
+        },
+      ],
+      pagination: { limit: 30, returned: 1, sort: "updatedAt_desc" },
+      meta: { persistence: "derived", canonical: false, readModelVersion: "4C-1" },
+    });
+    getServiceCaseByProtocolEndpointReadOnlyMock.mockResolvedValueOnce(null);
+    getServiceCaseByIdEndpointReadOnlyMock.mockResolvedValueOnce(null);
+
+    const list = await request(createApp("manager"), "GET", "/api/messaging/service-cases");
+    expect(list.response.status).toBe(200);
+    expect(list.body.pagination).toEqual({ limit: 30, returned: 1, sort: "updatedAt_desc" });
+
+    const byProtocol = await request(
+      createApp("manager"),
+      "GET",
+      "/api/messaging/service-cases/by-protocol/REC-20260504-abc123",
+    );
+    expect(byProtocol.response.status).toBe(404);
+
+    const byId = await request(createApp("manager"), "GET", "/api/messaging/service-cases/case-1");
+    expect(byId.response.status).toBe(404);
+
+    expect(createTelegramAlertMock).not.toHaveBeenCalled();
+    expect(createTelegramDocumentMock).not.toHaveBeenCalled();
+    expect(createTelegramTaskMock).not.toHaveBeenCalled();
+    expect(ingestPublicMessageMock).not.toHaveBeenCalled();
+    expect(listManagerContactsMock).not.toHaveBeenCalled();
+    expect(listManagerDocumentsMock).not.toHaveBeenCalled();
+    expect(listManagerTasksMock).not.toHaveBeenCalled();
+    expect(listMessagingAlertsMock).not.toHaveBeenCalled();
+    expect(listMessagingChannelsMock).not.toHaveBeenCalled();
+    expect(listMessagingContactsMock).not.toHaveBeenCalled();
+    expect(listMessagingConversationsMock).not.toHaveBeenCalled();
+    expect(recordPublicOutboundMessageMock).not.toHaveBeenCalled();
+    expect(retryPublicOutboundMessageMock).not.toHaveBeenCalled();
+    expect(updateConversationStatusMock).not.toHaveBeenCalled();
+    expect(listServiceCasesEndpointReadOnlyMock).toHaveBeenCalledTimes(1);
+    expect(getServiceCaseByProtocolEndpointReadOnlyMock).toHaveBeenCalledTimes(1);
+    expect(getServiceCaseByIdEndpointReadOnlyMock).toHaveBeenCalledTimes(1);
   });
 
   it("protects POST /api/messaging/conversations/:id/status", async () => {

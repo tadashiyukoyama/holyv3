@@ -166,6 +166,21 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
   - [server/modules/contactCenter/serviceCases/endpointService.ts](../../server/modules/contactCenter/serviceCases/endpointService.ts)
   - [server/routes/messaging.ts](../../server/routes/messaging.ts)
 
+## Gate 4C-4 - Read-only endpoint smoke / regression
+
+- objective: prove the read-only service case endpoints are neutral and do not change product behavior
+- scope: validation-only tests and regression evidence, no runtime or route changes
+- status: started
+- deliverables:
+  - auth and role smoke coverage
+  - list and lookup smoke coverage
+  - no-write / no-dispatch / no-telemetry regression proof
+  - reservation-scope regression proof
+- references:
+  - [server/routes/messaging.test.ts](../../server/routes/messaging.test.ts)
+  - [server/modules/contactCenter/serviceCases/endpointService.test.ts](../../server/modules/contactCenter/serviceCases/endpointService.test.ts)
+  - [CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md](CONTACT-CENTER-SERVICE-CASE-ENDPOINTS-SPEC.md)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
