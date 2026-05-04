@@ -1120,6 +1120,23 @@ export function shouldPauseReservationDraftForMessage(message: string, intent?: 
   return true;
 }
 
+export function shouldEvaluateActiveReservationFlowDecision(params: {
+  active: boolean;
+  confirmationPending: boolean;
+  message: string;
+  analysis?: Pick<PublicAssistantAnalysis, "shouldHandoff" | "intent" | "action" | "serviceSector"> | null;
+}) {
+  if (!params.active) return false;
+  if (!params.confirmationPending) return true;
+  if (isExplicitHumanHandoffRequest(params.message) || isCancellationIntent(params.message)) return true;
+  return Boolean(
+    params.analysis?.shouldHandoff ||
+      params.analysis?.intent === "human_handoff" ||
+      params.analysis?.action === "handoff" ||
+      params.analysis?.serviceSector === "human"
+  );
+}
+
 function getRequiredOutboundConfigKeys(channelCode: PublicChannelCode, config?: Record<string, unknown> | null) {
   switch (channelCode) {
     case "whatsapp":
@@ -2123,26 +2140,30 @@ async function buildReplyForPublicMessage(
   }
 
   if (!reservationBridgeContext) {
-    const activeReservationFlowDecision =
-      activeReservationDraft?.active &&
-      (!activeReservationDraft.confirmationPending || isExplicitHumanHandoffRequest(input.message) || isCancellationIntent(input.message))
-        ? decideActiveReservationFlowHandling({
-            draft: activeReservationDraft,
-            step: (activeReservationDraft.step === "completed" ? "name" : activeReservationDraft.step) as
-              | "house"
-              | "name"
-              | "phone"
-              | "date"
-              | "time"
-              | "partySize",
-            message: input.message,
-            analysis,
-            houseKey: resolvedHouseKey,
-            events,
-            contactName: effectiveContactName,
-            language: resolvedPreferredLanguage ?? "pt",
-          })
-        : null;
+    const shouldHandleActiveReservationFlow = shouldEvaluateActiveReservationFlowDecision({
+      active: Boolean(activeReservationDraft?.active),
+      confirmationPending: Boolean(activeReservationDraft?.confirmationPending),
+      message: input.message,
+      analysis,
+    });
+    const activeReservationFlowDecision = shouldHandleActiveReservationFlow && activeReservationDraft?.active
+      ? decideActiveReservationFlowHandling({
+          draft: activeReservationDraft,
+          step: (activeReservationDraft.step === "completed" ? "name" : activeReservationDraft.step) as
+            | "house"
+            | "name"
+            | "phone"
+            | "date"
+            | "time"
+            | "partySize",
+          message: input.message,
+          analysis,
+          houseKey: resolvedHouseKey,
+          events,
+          contactName: effectiveContactName,
+          language: resolvedPreferredLanguage ?? "pt",
+        })
+      : null;
     const reservationFlow = (await maybeHandleReservationConversation({
       input,
       contact: context.contact,
