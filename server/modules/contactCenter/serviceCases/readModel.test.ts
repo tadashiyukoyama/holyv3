@@ -39,6 +39,31 @@ function conversationFixture(overrides: Partial<Parameters<typeof buildDerivedSe
   };
 }
 
+function conversationWithReservationFixture(overrides: Partial<Parameters<typeof buildDerivedServiceCaseReadModel>[0]> = {}) {
+  return {
+    sourceKind: "conversation" as const,
+    sourceId: "conv_res_123",
+    sourceChannel: "whatsapp" as const,
+    conversationId: "conv_res_123",
+    reservationId: "res_123",
+    houseKey: "jundiai" as const,
+    status: "open",
+    intent: "reservation",
+    title: "Conversa com reserva",
+    createdAt: "2026-05-03T15:00:00.000Z",
+    updatedAt: "2026-05-03T15:05:00.000Z",
+    coverageIds: ["RES-TEST-2"],
+    reservation: {
+      id: "res_123",
+      code: "RES123",
+      status: "confirmed",
+      createdAt: "2026-05-03T14:30:00.000Z",
+      updatedAt: "2026-05-03T15:04:00.000Z",
+    },
+    ...overrides,
+  };
+}
+
 function reservationFixture(overrides: Partial<Parameters<typeof buildDerivedServiceCaseReadModel>[0]> = {}) {
   return {
     sourceKind: "reservation" as const,
@@ -124,6 +149,33 @@ describe("contactCenter serviceCases readModel", () => {
     expect(readModel?.type).toBe("reservation");
     expect(readModel?.status).toBe("resolved");
     expect(readModel?.priority).toBe("normal");
+  });
+
+  it("creates a reservation case from a conversation with a linked confirmed reservation", () => {
+    const readModel = buildDerivedServiceCaseReadModel(conversationWithReservationFixture());
+
+    expect(readModel?.protocol.code).toBe("RES-RES123");
+    expect(readModel?.type).toBe("reservation");
+    expect(readModel?.status).toBe("resolved");
+    expect(readModel?.priority).toBe("normal");
+    expect(readModel?.canonical).toBe(false);
+    expect(readModel?.persistence).toBe("derived");
+  });
+
+  it("treats a linked pending reservation as waiting_customer even when the conversation is open", () => {
+    const readModel = buildDerivedServiceCaseReadModel(
+      conversationWithReservationFixture({
+        reservation: {
+          id: "res_123",
+          code: "RES123",
+          status: "pending",
+          createdAt: "2026-05-03T14:30:00.000Z",
+          updatedAt: "2026-05-03T15:04:00.000Z",
+        },
+      }),
+    );
+
+    expect(readModel?.status).toBe("waiting_customer");
   });
 
   it("creates an alert derived from conversation without using the alert id in the protocol", () => {

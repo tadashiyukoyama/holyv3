@@ -87,6 +87,7 @@ export function buildDerivedServiceCaseReadModel(input: DerivedServiceCaseReadMo
     sourceKind: input.sourceKind,
     conversationStatus: input.sourceKind === "conversation" ? input.status : null,
     reservationStatus: input.sourceKind === "reservation" ? input.status : input.reservation?.status ?? null,
+    reservationLinked: Boolean(input.reservationId || input.reservation?.id || input.reservation?.code),
     alertStatus: input.sourceKind === "alert" ? input.status : input.alert?.status ?? null,
   });
 

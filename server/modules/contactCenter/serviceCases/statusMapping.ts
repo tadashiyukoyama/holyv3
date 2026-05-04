@@ -7,6 +7,7 @@ export interface MapDerivedServiceCaseStatusInput {
   sourceKind: ServiceCaseSourceKind;
   conversationStatus?: string | null;
   reservationStatus?: string | null;
+  reservationLinked?: boolean;
   alertStatus?: string | null;
 }
 
@@ -23,8 +24,9 @@ export function mapDerivedServiceCaseStatus(input: MapDerivedServiceCaseStatusIn
   const conversationStatus = normalizeStatus(input.conversationStatus);
   const reservationStatus = normalizeStatus(input.reservationStatus);
   const alertStatus = normalizeStatus(input.alertStatus);
+  const reservationLinked = Boolean(input.reservationLinked || input.sourceKind === "reservation");
 
-  if (input.sourceKind === "reservation" && reservationStatus) {
+  if (reservationLinked && reservationStatus) {
     if (reservationStatus === "pending") return { status: "waiting_customer" };
     if (reservationStatus === "confirmed") return { status: "resolved" };
     if (reservationStatus === "cancelled") return { status: "cancelled" };
