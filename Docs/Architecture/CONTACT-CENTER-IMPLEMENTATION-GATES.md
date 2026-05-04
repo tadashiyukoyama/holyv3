@@ -88,6 +88,21 @@ Codex must read the whole plan, but execute only the gate explicitly authorized 
 - objective: make protocol a first-class entity
 - scope: case model, list, and lookup
 
+## Gate 4C-0 - Service case / protocol spec lock
+
+- objective: freeze the official protocol and service-case contract before any read model or runtime implementation
+- scope: docs only, spec lock only
+- status: started
+- deliverables:
+  - service case / protocol spec lock
+  - derived vs canonical contract boundary
+  - protocol code rules
+  - anti-improviso rules
+  - read-model planning constraints
+- references:
+  - [CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md](CONTACT-CENTER-SERVICE-CASE-PROTOCOL-SPEC.md)
+  - [shared/contactCenterServiceCase.ts](../../shared/contactCenterServiceCase.ts)
+
 ## Gate 5 - Notification and reminder
 
 - objective: confirmations, reminders, retries, and delivery status
