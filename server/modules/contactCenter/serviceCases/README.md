@@ -53,4 +53,4 @@ O modulo agora tambem inclui o adapter de endpoint read-only.
 
 ## Proximo passo
 
-O gate seguinte deve validar o smoke/regression dos endpoints GET read-only, sem criar POST/PUT/PATCH/DELETE.
+O Gate 4C-4 deve validar o smoke/regression dos endpoints GET read-only, sem criar POST/PUT/PATCH/DELETE, sem runtime write e sem alterar comportamento funcional.
