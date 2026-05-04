@@ -24,12 +24,29 @@ set -euo pipefail
 
 # Set default paths for the laboratory environment. These can be
 # overridden via environment variables when invoking the script.
-DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/holyoficialcelso-laboratoriov2}"
-APP_DIR="${APP_DIR:-$DEPLOY_ROOT/app}"
+DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/holiwater-lab}"
+APP_DIR="${APP_DIR:-$DEPLOY_ROOT}"
 SITE_DIR="${SITE_DIR:-$APP_DIR/site}"
 RELEASES_DIR="${RELEASES_DIR:-$DEPLOY_ROOT/releases}"
 DEPLOYMENTS_DIR="${DEPLOYMENTS_DIR:-$DEPLOY_ROOT/deployments}"
 RELEASE_RETENTION="${RELEASE_RETENTION:-10}"
+
+# Load LAB runtime configuration before any database or runtime command.
+# Prefer host-managed env files so rsync --delete does not wipe them.
+for ENV_FILE in "$DEPLOY_ROOT/.env.lab" "$APP_DIR/.env.lab"; do
+  if [[ -f "$ENV_FILE" ]]; then
+    # shellcheck disable=SC1090
+    set -a
+    source "$ENV_FILE"
+    set +a
+    break
+  fi
+done
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "DATABASE_URL is required. Create $DEPLOY_ROOT/.env.lab or $APP_DIR/.env.lab before deploying the LAB." >&2
+  exit 1
+fi
 
 # Arguments: optional path to a release archive, optional release ID,
 # optional commit SHA. When an archive is provided, the script will
@@ -59,7 +76,9 @@ if [[ -n "$ARCHIVE_PATH" ]]; then
   # environment files, node_modules, and temporary/storage directories.
   rsync -a --delete \
     --exclude '.env' \
+    --exclude '.env.lab' \
     --exclude 'site/.env' \
+    --exclude 'site/.env.lab' \
     --exclude 'node_modules/' \
     --exclude 'site/node_modules/' \
     --exclude 'storage/' \
