@@ -24,8 +24,8 @@ set -euo pipefail
 
 # Set default paths for the laboratory environment. These can be
 # overridden via environment variables when invoking the script.
-DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/holyoficialcelso-laboratoriov2}"
-APP_DIR="${APP_DIR:-$DEPLOY_ROOT/app}"
+DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/holiwater-lab}"
+APP_DIR="${APP_DIR:-$DEPLOY_ROOT}"
 SITE_DIR="${SITE_DIR:-$APP_DIR/site}"
 RELEASES_DIR="${RELEASES_DIR:-$DEPLOY_ROOT/releases}"
 DEPLOYMENTS_DIR="${DEPLOYMENTS_DIR:-$DEPLOY_ROOT/deployments}"

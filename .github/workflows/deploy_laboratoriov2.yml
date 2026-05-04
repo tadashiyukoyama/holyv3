@@ -32,8 +32,8 @@ jobs:
       VPS_HOST: ${{ secrets.LAB_V2_VPS_HOST }}
       # SSH user on the staging VPS (typically "deploy")
       VPS_USER: ${{ secrets.LAB_V2_VPS_USER }}
-      # Directory on the VPS where the app will be deployed
-      DEPLOY_ROOT: /opt/holyoficialcelso-laboratoriov2/app
+      # Canonical LAB root on the VPS
+      DEPLOY_ROOT: /opt/holiwater-lab
 
     steps:
       - name: Checkout repository
