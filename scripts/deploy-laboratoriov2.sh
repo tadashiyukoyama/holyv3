@@ -31,6 +31,23 @@ RELEASES_DIR="${RELEASES_DIR:-$DEPLOY_ROOT/releases}"
 DEPLOYMENTS_DIR="${DEPLOYMENTS_DIR:-$DEPLOY_ROOT/deployments}"
 RELEASE_RETENTION="${RELEASE_RETENTION:-10}"
 
+# Load LAB runtime configuration before any database or runtime command.
+# Prefer host-managed env files so rsync --delete does not wipe them.
+for ENV_FILE in "$DEPLOY_ROOT/.env.lab" "$APP_DIR/.env.lab"; do
+  if [[ -f "$ENV_FILE" ]]; then
+    # shellcheck disable=SC1090
+    set -a
+    source "$ENV_FILE"
+    set +a
+    break
+  fi
+done
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "DATABASE_URL is required. Create $DEPLOY_ROOT/.env.lab or $APP_DIR/.env.lab before deploying the LAB." >&2
+  exit 1
+fi
+
 # Arguments: optional path to a release archive, optional release ID,
 # optional commit SHA. When an archive is provided, the script will
 # extract it and sync its contents into the application directory.

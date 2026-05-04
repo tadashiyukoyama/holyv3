@@ -77,7 +77,9 @@ jobs:
             --exclude '.git/' \
             --exclude '.github/' \
             --exclude '.env' \
+            --exclude '.env.lab' \
             --exclude 'site/.env' \
+            --exclude 'site/.env.lab' \
             --exclude 'node_modules/' \
             --exclude 'site/node_modules/' \
             --exclude '.tmp/' \
