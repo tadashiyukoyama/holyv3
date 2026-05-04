@@ -62,6 +62,10 @@ Portas e volumes da baseline atual:
 
 O MySQL nao deve ser publicado no host; ele fica acessivel apenas pela rede interna do Docker.
 
+O bootstrap do LAB acontece dentro do container `app` e pode executar as migrations quando
+`RUN_MIGRATIONS=true`. O wrapper remoto nao deve chamar `npm run db:migrate` diretamente no host
+quando o `DATABASE_URL` aponta para o servico interno `db` do Compose.
+
 Logs operacionais:
 
 - `docker compose -f docker-compose.lab.yml --env-file .env.lab ps`
@@ -93,7 +97,7 @@ Regras de identificacao:
 - nao reutilizar `holyoficialcelso-site.service`
 - nao confundir Klaus com LAB V2
 
-O root dedicado do LAB remoto deve ser um path proprio do LAB, por exemplo `/opt/holyoficialcelso-laboratoriov2`, e jamais o root de producao.
+O root dedicado do LAB remoto deve ser um path proprio do LAB, por exemplo `/opt/holiwater-lab`, e jamais o root de producao.
 
 ## Politica de secrets
 
