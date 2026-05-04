@@ -261,6 +261,16 @@ Fallback:
 
 O fallback gera warning interno no read model futuro, nunca mensagem ao cliente.
 
+### Regra adicional para `sourceKind = "alert"`
+
+Quando a origem for `alert`, o read model futuro deve seguir esta ordem:
+
+1. Se existir `reservationId` vinculado, usar `RES-{reservation.code}`.
+2. Se existir `conversationId` vinculado, usar `{PREFIX}-{YYYYMMDD}-{shortConversationId}`.
+3. Se nao existir nem `conversationId` nem `reservationId`, o read model futuro deve retornar `SPEC_GAP` ou excluir o alert da projecao inicial.
+
+Neste estagio, nao usar `alertId` como `protocol.code` publico.
+
 ## 11. Type mapping
 
 Ordem de prioridade para o tipo:
@@ -439,7 +449,7 @@ O Prompt Catalog e um gate separado.
   sourceKind: "alert",
   sourceId: "alert_001",
   protocol: {
-    code: "SOL-20260503-alert001",
+    code: "SOL-20260503-abc123",
     prefix: "SOL",
     humanLabel: "Solicitacao",
   },
