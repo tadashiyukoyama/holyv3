@@ -86,5 +86,5 @@ jobs:
 
       - name: Validate VPS health
         run: |
-          # Expect the app to respond on port 3100 with /api/health
-          ssh "${VPS_USER}@${VPS_HOST}" 'curl -fsS http://127.0.0.1:3100/api/health > /dev/null'
+          # Expect the app to respond on port 3000 with /api/health
+          ssh "${VPS_USER}@${VPS_HOST}" 'curl -fsS http://127.0.0.1:3000/api/health > /dev/null'
