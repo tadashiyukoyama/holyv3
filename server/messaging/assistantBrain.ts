@@ -175,6 +175,66 @@ const PublicAssistantAnalysisSchema = z.object({
   notes: z.string().nullable(),
 });
 
+type OpenAiAnalysisOutcomeStage =
+  | "success"
+  | "missing_api_key"
+  | "http_error"
+  | "timeout"
+  | "invalid_json"
+  | "schema_validation_failed"
+  | "empty_response"
+  | "exception";
+
+function summarizeOpenAiSchemaIssues(issues: z.ZodIssue[]) {
+  return issues.slice(0, 5).map(issue => ({
+    path: issue.path.length ? issue.path.join(".") : "(root)",
+    code: issue.code,
+  }));
+}
+
+function logOpenAiAnalysisAttempt(input: {
+  attempt: number;
+  repairMode: boolean;
+  model: string;
+  channelCode: PublicAssistantAnalysisInput["channelCode"];
+}) {
+  console.info(
+    "public_assistant_analysis_openai_attempt",
+    JSON.stringify({
+      attempt: input.attempt,
+      repairMode: input.repairMode,
+      model: input.model,
+      channelCode: input.channelCode,
+    })
+  );
+}
+
+function logOpenAiAnalysisOutcome(level: "info" | "warn", payload: {
+  attempt: number;
+  repairMode: boolean;
+  model: string;
+  channelCode: PublicAssistantAnalysisInput["channelCode"];
+  stage: OpenAiAnalysisOutcomeStage;
+  httpStatus?: number | null;
+  latencyMs: number;
+  schemaIssues?: Array<{ path: string; code: string }>;
+  errorName?: string | null;
+}) {
+  const line = JSON.stringify(payload);
+  if (level === "info") {
+    console.info("public_assistant_analysis_openai_result", line);
+    return;
+  }
+  console.warn("public_assistant_analysis_openai_result", line);
+}
+
+function classifyOpenAiAnalysisException(error: unknown): Extract<OpenAiAnalysisOutcomeStage, "timeout" | "exception"> {
+  if (error instanceof Error && (error.name === "AbortError" || /timeout/i.test(error.message))) {
+    return "timeout";
+  }
+  return "exception";
+}
+
 function normalizeText(value: string) {
   return value
     .normalize("NFD")
@@ -772,6 +832,16 @@ function buildDeterministicAnalysis(input: PublicAssistantAnalysisInput): Public
 export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) {
   const { apiKey, model } = getOpenAIConfig();
   if (!apiKey) {
+    console.warn(
+      "public_assistant_analysis_openai_skipped",
+      JSON.stringify({
+        stage: "missing_api_key",
+        attempt: 0,
+        repairMode: false,
+        model,
+        channelCode: input.channelCode,
+      })
+    );
     return buildDeterministicAnalysis(input);
   }
 
@@ -883,6 +953,16 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
     .join("\n\n");
 
   async function attemptOpenAiAnalysis(repairMode: boolean): Promise<PublicAssistantAnalysis | null> {
+    const attempt = repairMode ? 2 : 1;
+    const startedAt = Date.now();
+
+    logOpenAiAnalysisAttempt({
+      attempt,
+      repairMode,
+      model,
+      channelCode: input.channelCode,
+    });
+
     try {
       const repairGuidance = repairMode
         ? "A tentativa anterior falhou. Agora responda apenas com JSON valido e preencha todos os campos obrigatorios do schema, sem omitir nenhum campo."
@@ -893,7 +973,7 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
-      body: JSON.stringify({
+        body: JSON.stringify({
           model,
           messages: [
             {
@@ -935,16 +1015,81 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
       });
 
       if (!resp.ok) {
+        logOpenAiAnalysisOutcome("warn", {
+          attempt,
+          repairMode,
+          model,
+          channelCode: input.channelCode,
+          stage: "http_error",
+          httpStatus: resp.status,
+          latencyMs: Date.now() - startedAt,
+          errorName: null,
+        });
         return null;
       }
 
-      const data: any = await resp.json();
-      const raw = data?.choices?.[0]?.message?.content?.trim();
-      if (!raw) return null;
+      let data: any;
+      try {
+        data = await resp.json();
+      } catch {
+        logOpenAiAnalysisOutcome("warn", {
+          attempt,
+          repairMode,
+          model,
+          channelCode: input.channelCode,
+          stage: "invalid_json",
+          httpStatus: resp.status,
+          latencyMs: Date.now() - startedAt,
+          errorName: "invalid_json",
+        });
+        return null;
+      }
 
-      const parsed = JSON.parse(raw);
+      const raw = data?.choices?.[0]?.message?.content?.trim();
+      if (!raw) {
+        logOpenAiAnalysisOutcome("warn", {
+          attempt,
+          repairMode,
+          model,
+          channelCode: input.channelCode,
+          stage: "empty_response",
+          httpStatus: resp.status,
+          latencyMs: Date.now() - startedAt,
+          errorName: null,
+        });
+        return null;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        logOpenAiAnalysisOutcome("warn", {
+          attempt,
+          repairMode,
+          model,
+          channelCode: input.channelCode,
+          stage: "invalid_json",
+          httpStatus: resp.status,
+          latencyMs: Date.now() - startedAt,
+          errorName: "invalid_json",
+        });
+        return null;
+      }
+
       const validated = PublicAssistantAnalysisSchema.safeParse(parsed);
       if (!validated.success) {
+        logOpenAiAnalysisOutcome("warn", {
+          attempt,
+          repairMode,
+          model,
+          channelCode: input.channelCode,
+          stage: "schema_validation_failed",
+          httpStatus: resp.status,
+          latencyMs: Date.now() - startedAt,
+          schemaIssues: summarizeOpenAiSchemaIssues(validated.error.issues),
+          errorName: null,
+        });
         return null;
       }
 
@@ -954,6 +1099,17 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
       const resolvedServiceSector = input.serviceSectorHint && input.serviceSectorHint !== "general"
         ? input.serviceSectorHint
         : analysis.serviceSector;
+
+      logOpenAiAnalysisOutcome("info", {
+        attempt,
+        repairMode,
+        model,
+        channelCode: input.channelCode,
+        stage: "success",
+        httpStatus: resp.status,
+        latencyMs: Date.now() - startedAt,
+        errorName: null,
+      });
 
       return {
         ...fallback,
@@ -970,7 +1126,17 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
         handoffReason: analysis.handoffReason?.trim() || fallback.handoffReason,
         notes: analysis.notes?.trim() || fallback.notes,
       };
-    } catch {
+    } catch (error) {
+      logOpenAiAnalysisOutcome("warn", {
+        attempt,
+        repairMode,
+        model,
+        channelCode: input.channelCode,
+        stage: classifyOpenAiAnalysisException(error),
+        httpStatus: null,
+        latencyMs: Date.now() - startedAt,
+        errorName: error instanceof Error ? error.name : null,
+      });
       return null;
     }
   }
