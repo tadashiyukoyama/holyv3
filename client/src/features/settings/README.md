@@ -15,6 +15,7 @@ Frontend settings boundary for the configuration screen.
 - `RestaurantSettingsCard` - perfil, localizacao, eventos e observacoes do restaurante.
 - `ChannelDiagnosticsCard` - diagnostico operacional e lista de canais.
 - `WebhookSettingsCard` - segredo compartilhado de ingestao.
+- `OpenAISettingsCard` - chave e modelo usados pelos fluxos de IA.
 - `WhatsAppSettingsCard` - credenciais, webhook e prompt do WhatsApp.
 - `InstagramSettingsCard` - editor multi-instancia, salvamento e legado compatibilizado.
 - `TelegramSettingsCard` - credenciais, webhook e prompt do Telegram.

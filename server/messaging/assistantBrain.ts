@@ -2,6 +2,7 @@
 import { buildCentralHouseIntro, buildHouseListReply, detectHouseFromMessage, getHouseByKey, type HouseKey } from "./houseDirectory";
 import { buildBreweryBeerReply, buildHouseSelectionPrompt, buildPublicAssistantKnowledgeBlock, type AssistantEventSummary } from "./assistantKnowledge";
 import { buildPublicInformationReply } from "./publicResponseTools";
+import { getOpenAIConfig } from "../modules/settings/openaiRuntime";
 import type { ReplyLanguage } from "./conversationHelpers";
 import {
   buildPremiumClarificationFallbackReply,
@@ -769,7 +770,7 @@ function buildDeterministicAnalysis(input: PublicAssistantAnalysisInput): Public
 }
 
 export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const { apiKey, model } = getOpenAIConfig();
   if (!apiKey) {
     return buildDeterministicAnalysis(input);
   }
@@ -892,8 +893,8 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      body: JSON.stringify({
+          model,
           messages: [
             {
               role: "system",

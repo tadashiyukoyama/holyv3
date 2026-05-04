@@ -7,6 +7,7 @@ Backend boundary for application settings, persistence, redaction and save-side 
 - Load settings for the client with safe redaction
 - Persist settings updates without leaking raw secrets back to the UI
 - Keep the existing save side effects that sync messaging channels and the Telegram webhook
+- Warm and refresh the runtime OpenAI cache from the settings table so AI flows read the same source of truth as the admin UI
 - Provide a thin compatibility surface for the legacy settings route and messaging readers
 
 ## Settings groups

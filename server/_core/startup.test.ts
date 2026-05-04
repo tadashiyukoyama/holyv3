@@ -5,11 +5,13 @@ const {
   ensureAdminUserMock,
   ensureMessagingChannelsMock,
   ensureReservationRoomsMock,
+  refreshOpenAIConfigCacheFromSettingsMock,
 } = vi.hoisted(() => ({
   runMigrationsIfEnabledMock: vi.fn(),
   ensureAdminUserMock: vi.fn(),
   ensureMessagingChannelsMock: vi.fn(),
   ensureReservationRoomsMock: vi.fn(),
+  refreshOpenAIConfigCacheFromSettingsMock: vi.fn(),
 }));
 
 vi.mock("../db/migrate", () => ({
@@ -28,6 +30,11 @@ vi.mock("../reservations/rooms", () => ({
   ensureReservationRooms: ensureReservationRoomsMock,
 }));
 
+vi.mock("../modules/settings/openaiRuntime", () => ({
+  refreshOpenAIConfigCacheFromSettings: refreshOpenAIConfigCacheFromSettingsMock,
+  clearOpenAIConfigCache: vi.fn(),
+}));
+
 import { runStartupSequence } from "./startup";
 import { getStartupState, resetStartupState } from "./startupState";
 
@@ -38,10 +45,12 @@ describe("runStartupSequence", () => {
     ensureAdminUserMock.mockReset();
     ensureMessagingChannelsMock.mockReset();
     ensureReservationRoomsMock.mockReset();
+    refreshOpenAIConfigCacheFromSettingsMock.mockReset();
     runMigrationsIfEnabledMock.mockResolvedValue({ enabled: false });
     ensureAdminUserMock.mockResolvedValue(undefined);
     ensureMessagingChannelsMock.mockResolvedValue(undefined);
     ensureReservationRoomsMock.mockResolvedValue(undefined);
+    refreshOpenAIConfigCacheFromSettingsMock.mockResolvedValue({ apiKey: null, model: "gpt-4o-mini" });
   });
 
   it("marks startup ready and records migrations disabled when bootstrap succeeds", async () => {

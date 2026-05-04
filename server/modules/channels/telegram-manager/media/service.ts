@@ -1,5 +1,6 @@
 import { buildMenuMediaAbsoluteUrl, saveMenuMediaFile } from "../../../../content/menuMedia";
 import { getTelegramFile, type TelegramRuntimeConfig } from "../../../../messaging/telegram";
+import { getOpenAIConfig } from "../../../../modules/settings/openaiRuntime";
 import type { TelegramTrace } from "../../../../messaging/telegramTrace";
 import { escapeHtml } from "../formatting";
 
@@ -24,7 +25,7 @@ async function transcribeTelegramAudio(input: {
   fileId: string;
   prompt?: string | null;
 }) {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const { apiKey } = getOpenAIConfig();
   if (!apiKey) return null;
 
   const file = await getTelegramFile(input.botToken, input.fileId);

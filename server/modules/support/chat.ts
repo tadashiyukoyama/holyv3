@@ -1,5 +1,6 @@
 import { db, schema } from "../../db";
 import { redactSensitiveText } from "@shared/aiGovernance";
+import { getOpenAIConfig } from "../settings/openaiRuntime";
 import { recordSupportAudit } from "./audit";
 import type { SupportChatInput, SupportChatResult } from "./types";
 
@@ -36,7 +37,7 @@ export async function handleSupportChat({ sessionId, message }: SupportChatInput
     meta: { source: "support_chat", sanitized: true },
   });
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const { apiKey, model } = getOpenAIConfig();
   const prompt = [
     { role: "system", content: SUPPORT_CHAT_SYSTEM_PROMPT },
     { role: "user", content: sanitizedMessage },
@@ -54,7 +55,7 @@ export async function handleSupportChat({ sessionId, message }: SupportChatInput
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        model,
         messages: prompt,
         temperature: 0.2,
       }),

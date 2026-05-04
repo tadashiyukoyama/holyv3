@@ -56,6 +56,8 @@ export const DEFAULT_SETTINGS: SettingsDraft = {
   telegram_bot_token: "",
   telegram_chat_id: "",
   telegram_webhook_url: getDefaultPublicWebhookUrl("telegram"),
+  openai_api_key: "",
+  openai_model: "gpt-4o-mini",
   site_chat_enabled: "true",
   site_chat_widget_key: "",
   site_chat_webhook_url: "",

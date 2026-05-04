@@ -14,6 +14,7 @@ import ChannelDiagnosticsCard from "./ChannelDiagnosticsCard";
 import BrandingSettingsCard from "./BrandingSettingsCard";
 import InstagramSettingsCard from "./InstagramSettingsCard";
 import OperationSettingsCard from "./OperationSettingsCard";
+import OpenAISettingsCard from "./OpenAISettingsCard";
 import RestaurantSettingsCard from "./RestaurantSettingsCard";
 import SiteChatSettingsCard from "./SiteChatSettingsCard";
 import TelegramSettingsCard from "./TelegramSettingsCard";
@@ -239,6 +240,7 @@ export default function SettingsPage() {
                 }}
               />
 
+              <OpenAISettingsCard draft={draft} update={update} />
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Badge variant="outline" className="rounded-full border-slate-200 bg-slate-50 px-3 py-1 text-slate-700">
                   Estrutura normalizada: {instagramInstances.length} instancia(s)
