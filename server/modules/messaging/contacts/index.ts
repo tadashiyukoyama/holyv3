@@ -1,4 +1,4 @@
-export { ensureCustomerAndContact, listMessagingContacts, loadContactContext } from "./service";
+export { buildContactCaptureInput, ensureCustomerAndContact, listMessagingContacts, loadContactContext } from "./service";
 export type {
   ContactContext,
   ContactIdentityLookup,

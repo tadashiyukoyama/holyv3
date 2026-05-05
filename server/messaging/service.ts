@@ -84,6 +84,7 @@ import {
 } from "../modules/messaging/core";
 import {
   ensureCustomerAndContact,
+  buildContactCaptureInput,
   listMessagingContacts,
   loadContactContext,
 } from "../modules/messaging/contacts";
@@ -2872,7 +2873,7 @@ export async function ingestPublicMessage(input: PublicMessageInput) {
     metadata: normalizedContract.metadata,
     preferences: normalizedContract.preferences,
   };
-  const contact = await ensureCustomerAndContact(normalizedInput);
+  const contact = await ensureCustomerAndContact(buildContactCaptureInput(normalizedInput));
   const conversation = await findOrCreateConversation(contact.id, normalizedInput.channelCode);
   const publicSessionId = getPublicSessionId(normalizedInput.metadata ?? null);
   const conversationMetadataPatch = buildPublicConversationMetadataPatch({
@@ -3102,17 +3103,19 @@ export async function sendPublicOutboundMessage(input: {
     };
   }
 
-  const contact = await ensureCustomerAndContact({
-    channelCode,
-    externalId: resolvedExternalId,
-    displayName: input.displayName,
-    phone: input.phone ?? null,
-    email: input.email ?? null,
-    message: content,
-    intent: input.intent ?? "other",
-    metadata: input.metadata ?? null,
-    preferences: input.preferences ?? null,
-  });
+  const contact = await ensureCustomerAndContact(
+    buildContactCaptureInput({
+      channelCode,
+      externalId: resolvedExternalId,
+      displayName: input.displayName,
+      phone: input.phone ?? null,
+      email: input.email ?? null,
+      message: content,
+      intent: input.intent ?? "other",
+      metadata: input.metadata ?? null,
+      preferences: input.preferences ?? null,
+    })
+  );
   const conversation = await findOrCreateConversation(contact.id, channelCode);
   const publicSessionId = getPublicSessionId(input.metadata ?? null);
   const conversationMetadataPatch = buildPublicConversationMetadataPatch({

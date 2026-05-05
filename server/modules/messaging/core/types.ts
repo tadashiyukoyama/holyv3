@@ -15,6 +15,16 @@ export type ReservationDraftPendingChange = {
   reason: "user_requested_change";
 };
 
+export type ContactCaptureInput = {
+  channelCode: PublicChannelCode;
+  externalId: string;
+  displayName: string;
+  phone?: string | null;
+  email?: string | null;
+  metadata?: Record<string, unknown> | null;
+  preferences?: ContactPreferences | null;
+};
+
 export type ReservationDraftState = {
   flowId: string;
   active: boolean;
