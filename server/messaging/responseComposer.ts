@@ -31,6 +31,13 @@ export type PublicReplyComposerContext = {
   missingFields?: string[] | null;
   responseSummary?: string | null;
   executionSummary?: string | null;
+  actionResult?: {
+    success: boolean;
+    action?: string | null;
+    conversationStatus?: "open" | "needs_human" | "resolved" | string | null;
+    handoffRequested?: boolean | null;
+    safeFallbackAction?: string | null;
+  } | null;
   hasPriorAssistantReply: boolean;
   routeTag?: PublicReplyRouteTag | null;
   responseLanguage?: ReplyLanguage | null;
@@ -150,10 +157,21 @@ function shouldPreserveReservationSeed(context: PublicReplyComposerContext, poli
   );
 }
 
+function shouldBypassAiCompositionForActionResult(context: PublicReplyComposerContext) {
+  const actionResult = context.actionResult;
+  if (!actionResult) return false;
+  if (!actionResult.success) return true;
+  if (actionResult.safeFallbackAction === "deterministic_reply") return true;
+  if (actionResult.handoffRequested || actionResult.conversationStatus === "needs_human") return true;
+  return false;
+}
+
 export async function composePublicReply(context: PublicReplyComposerContext): Promise<PublicReplyComposerResult> {
   const safeSeedReply = normalizePublicMenuLinks(context.seedReply.trim()).replace(/\s+/g, " ").trim();
   const managerCheckReplyNeeded =
-    context.routeTag === "manager-check" || isLikelyUnconfirmedOperationalQuestion(context.message, context.houseKnowledge);
+    context.routeTag === "manager-check" ||
+    isLikelyUnconfirmedOperationalQuestion(context.message, context.houseKnowledge) ||
+    shouldBypassAiCompositionForActionResult(context);
   if (managerCheckReplyNeeded) {
     if (!safeSeedReply) {
       return { reply: null, greeted: false, replySource: "seed" };

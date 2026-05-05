@@ -566,6 +566,28 @@ export function decideConversationRoute(frame: ConversationTurnFrame): Conversat
     };
   }
 
+  if (detectHolidaySignals(frame.message)) {
+    buildSignalsList(signals, "hours", "holiday");
+    if (hasActiveReservation) blockedRoutes.push("career", "service", "public_reply");
+    return {
+      ...buildRouteDecision({
+        route: "hours_special_holiday",
+        action: "manager_check",
+        priority: "high",
+        confidence: 0.7,
+        reason: "Holiday hours request",
+        matchedSignals: signals,
+        requiredSlots: ["house"],
+        frame,
+      }),
+      trace: {
+        matchedSignals: signals,
+        blockedRoutes,
+        notes: ["holiday hours are not trusted without explicit source"],
+      },
+    };
+  }
+
   if (frame.analysis.intent === "hours" || detectHoursSignals(frame.message)) {
     buildSignalsList(signals, "hours");
     const route = detectHolidaySignals(frame.message) ? "hours_special_holiday" : "hours_regular";

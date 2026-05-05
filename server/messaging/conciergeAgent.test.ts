@@ -1,0 +1,151 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const { analyzeMock, deterministicMock } = vi.hoisted(() => ({
+  analyzeMock: vi.fn(),
+  deterministicMock: vi.fn(),
+}));
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= "postgres://test:test@127.0.0.1:5432/test";
+});
+
+vi.mock("./assistantBrain", () => ({
+  analyzePublicMessage: analyzeMock,
+  buildDeterministicPublicAssistantAnalysis: deterministicMock,
+}));
+
+import { buildConciergeProgressAck, buildConciergeTurnId, runConciergePlanner } from "./conciergeAgent";
+import type { PublicAssistantAnalysis } from "./assistantBrain";
+
+const baseAnalysis = (analysisSource: "openai" | "deterministic"): PublicAssistantAnalysis => ({
+  analysisSource,
+  intent: "faq",
+  confidence: 0.74,
+  house: {
+    key: null,
+    confidence: 0.42,
+    evidence: [],
+  },
+  action: "reply",
+  shouldClarify: false,
+  clarificationType: "none",
+  clarificationQuestion: null,
+  reservation: {
+    step: null,
+    houseKey: null,
+    name: null,
+    phone: null,
+    email: null,
+    date: null,
+    time: null,
+    partySize: null,
+    missing: [],
+  },
+  serviceSector: "general",
+  serviceUrgent: false,
+  missingFields: [],
+  responseSummary: analysisSource === "deterministic" ? "Fallback deterministico" : "Resposta AI",
+  executionSummary: "Analise concluida",
+  customerCapture: {
+    needsName: false,
+    needsPhone: false,
+    needsCompany: false,
+    shouldConfirmPhone: false,
+  },
+  shouldHandoff: false,
+  confirmationRequired: false,
+  handoffReason: null,
+  draftReply: "Posso ajudar com isso.",
+  notes: null,
+});
+
+afterEach(() => {
+  analyzeMock.mockReset();
+  deterministicMock.mockReset();
+});
+
+describe("conciergeAgent", () => {
+  it("builds stable turn ids and safe progress acks", () => {
+    expect(
+      buildConciergeTurnId({
+        conversationId: "conv-1",
+        externalId: "ext-1",
+        messageId: "msg-1",
+      })
+    ).toBe("turn:conv-1:msg-1");
+
+    const ack = buildConciergeProgressAck({
+      turnId: "turn:conv-1:msg-1",
+      channelCode: "site_chat",
+      message: "quero falar com uma pessoa",
+    });
+
+    expect(ack.turnId).toBe("turn:conv-1:msg-1");
+    expect(ack.channelCode).toBe("site_chat");
+    expect(ack.kind).toBe("waiting_tool");
+    expect(ack.text).toBe("Recebemos sua solicitacao, estou checando agora.");
+
+    const whatsappAck = buildConciergeProgressAck({
+      turnId: "turn:conv-1:msg-1",
+      channelCode: "whatsapp",
+      message: "quero falar com uma pessoa",
+    });
+
+    expect(whatsappAck.kind).toBe("waiting_tool");
+    expect(whatsappAck.text).toBe("Recebi sua solicitacao, estou verificando com a equipe agora.");
+    expect(whatsappAck.text).not.toContain("encaminhei");
+  });
+
+  it("falls back to the deterministic planner after timeout and emits a progress ack", async () => {
+    vi.useFakeTimers();
+    try {
+      analyzeMock.mockImplementation(
+        () =>
+          new Promise<PublicAssistantAnalysis>(() => {
+            // intentional stall to force timeout
+          })
+      );
+      deterministicMock.mockReturnValue(baseAnalysis("deterministic"));
+
+      const onProgressAck = vi.fn(async () => undefined);
+      const plannerPromise = runConciergePlanner(
+        {
+          channelCode: "site_chat",
+          contactName: "Cesar",
+          message: "quero falar com uma pessoa",
+          history: [],
+          events: [],
+          preferences: [],
+        },
+        {
+          turnId: "turn:conv-1:msg-1",
+          config: {
+            progressAckEnabled: true,
+            progressAckThresholdMs: 5,
+            plannerTimeoutMs: 20,
+          },
+          onProgressAck,
+        }
+      );
+
+      await vi.advanceTimersByTimeAsync(5);
+      await Promise.resolve();
+      expect(onProgressAck).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(20);
+      const result = await plannerPromise;
+
+      expect(result.turnId).toBe("turn:conv-1:msg-1");
+      expect(result.plannerSource).toBe("deterministic");
+      expect(result.timedOut).toBe(true);
+      expect(result.staleDiscarded).toBe(true);
+      expect(result.progressAckEmitted).toBe(true);
+      expect(result.progressAck?.kind).toBe("waiting_tool");
+      expect(result.progressAck?.text).toBe("Recebemos sua solicitacao, estou checando agora.");
+      expect(analyzeMock).toHaveBeenCalledOnce();
+      expect(deterministicMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

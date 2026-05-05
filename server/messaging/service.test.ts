@@ -1107,11 +1107,13 @@ describe("assistant analysis", () => {
 
       expect(location.intent).toBe("location");
       expect(location.shouldClarify).toBe(false);
-      expect(location.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(location.draftReply).toContain("Qual unidade voce prefere");
+      expect(location.draftReply).toContain("endereco exato");
 
       expect(hours.intent).toBe("hours");
       expect(hours.shouldClarify).toBe(false);
-      expect(hours.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(hours.draftReply).toContain("Qual unidade voce prefere");
+      expect(hours.draftReply).toContain("horario exato");
     } finally {
       process.env.OPENAI_API_KEY = previousKey;
     }
@@ -1149,7 +1151,8 @@ describe("assistant analysis", () => {
       expect(analysis.intent).toBe("hours");
       expect(analysis.action).toBe("reply");
       expect(analysis.shouldClarify).toBe(false);
-      expect(analysis.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(analysis.draftReply).toContain("Qual unidade voce prefere");
+      expect(analysis.draftReply).toContain("horario exato");
       expect(analysis.draftReply).not.toContain("Para quantas pessoas");
     } finally {
       process.env.OPENAI_API_KEY = previousKey;

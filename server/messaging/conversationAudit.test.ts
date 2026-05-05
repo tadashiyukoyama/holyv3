@@ -29,6 +29,15 @@ describe("conversation audit", () => {
       hasPriorAssistantReply: false,
       reply: "Perfeito, vamos seguir.",
       state: null,
+      conciergeTurnId: "turn-1",
+      conciergePipelineEnabled: true,
+      conciergePlannerSource: "openai",
+      conciergePlannerTimedOut: false,
+      conciergePlannerStaleDiscarded: false,
+      conciergeProgressAckEmitted: true,
+      conciergeProgressAckKind: "planning",
+      conciergeProgressAckText: "Recebemos sua solicitacao, estou checando agora.",
+      conciergeShadowAudited: true,
       routeDecision: {
         route: "reservation",
         handler: "reservationConversation",
@@ -62,6 +71,13 @@ describe("conversation audit", () => {
     expect(audit.routeV2).toBe("reservation");
     expect(audit.routeV2Handler).toBe("reservationConversation");
     expect(audit.routeV2GuardStatus).toBe("trusted");
+    expect(audit.conciergeTurnId).toBe("turn-1");
+    expect(audit.conciergePipelineEnabled).toBe(true);
+    expect(audit.conciergePlannerSource).toBe("openai");
+    expect(audit.conciergeProgressAckEmitted).toBe(true);
+    expect(audit.conciergeProgressAckKind).toBe("planning");
+    expect(audit.conciergeProgressAckText).toBe("Recebemos sua solicitacao, estou checando agora.");
+    expect(audit.conciergeShadowAudited).toBe(true);
   });
 
   it("marks deterministic or seed decisions as technical fallback", () => {

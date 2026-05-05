@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= "postgres://test:test@127.0.0.1:5432/test";
+});
 import { decideConversationRoute, buildConversationTurnFrame } from "./conversationRouter";
 
 function buildAnalysis(overrides: Record<string, unknown> = {}) {

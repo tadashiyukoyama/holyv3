@@ -160,6 +160,27 @@ describe("composePublicReply", () => {
     expect(result.replySource).toBe("seed");
   });
 
+  it("keeps the safe seed reply when the action result already requested handoff", async () => {
+    const result = await composePublicReply({
+      ...buildComposerInput({
+        channelCode: "whatsapp",
+        message: "quero falar com uma pessoa",
+        seedReply: "Perfeito. Vou encaminhar seu atendimento para a equipe agora.",
+        actionResult: {
+          success: true,
+          action: "handoff",
+          conversationStatus: "needs_human",
+          handoffRequested: true,
+          safeFallbackAction: null,
+        } as any,
+      }),
+    });
+
+    expect(maybeGenerateAiReplyMock).not.toHaveBeenCalled();
+    expect(result.reply).toBe("Perfeito. Vou encaminhar seu atendimento para a equipe agora.");
+    expect(result.replySource).toBe("seed");
+  });
+
   it("falls back to the safe reply when the message asks about unsupported operational details", async () => {
     const result = await composePublicReply({
       ...buildComposerInput({
