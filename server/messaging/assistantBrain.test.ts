@@ -55,6 +55,19 @@ function buildValidOpenAiAnalysis() {
       needsCompany: false,
       shouldConfirmPhone: false,
     },
+    reservationChange: {
+      action: "none",
+      targetFields: [],
+      values: {
+        date: null,
+        time: null,
+        partySize: null,
+        name: null,
+        phone: null,
+      },
+      pendingChange: null,
+      reason: "no_reservation_change",
+    },
     reservation: {
       step: null,
       houseKey: null,
@@ -93,6 +106,121 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("deterministic reservation change planning", () => {
+  it("marks a pending time change when the customer asks to change the reservation without giving the new value", async () => {
+    getOpenAIConfigMock.mockReturnValue({ apiKey: undefined, model: "gpt-4o-mini" });
+
+    const result = await analyzePublicMessage(
+      buildInput({
+        message: "quero mudar o horario",
+        reservationDraft: {
+          active: true,
+          confirmationPending: true,
+          step: "completed",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: "20:00:00",
+          partySize: 4,
+          pendingChange: null,
+        },
+      })
+    );
+
+    expect(result.analysisSource).toBe("deterministic");
+    expect(result.intent).toBe("reservation");
+    expect(result.shouldClarify).toBe(true);
+    expect(result.clarificationType).toBe("time");
+    expect(result.clarificationQuestion).toContain("horario");
+    expect(result.reservationChange).toMatchObject({
+      action: "update_reservation_draft",
+      targetFields: ["time"],
+      values: {
+        time: null,
+      },
+      pendingChange: {
+        field: "time",
+        reason: "user_requested_change",
+      },
+    });
+  });
+
+  it("resolves a pending time change when the customer sends the new time", async () => {
+    getOpenAIConfigMock.mockReturnValue({ apiKey: undefined, model: "gpt-4o-mini" });
+
+    const result = await analyzePublicMessage(
+      buildInput({
+        message: "21h",
+        reservationDraft: {
+          active: true,
+          confirmationPending: true,
+          pendingChange: {
+            field: "time",
+            requestedAt: "2026-05-02T10:00:00.000Z",
+            reason: "user_requested_change",
+          },
+          step: "completed",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: "20:00:00",
+          partySize: 4,
+        },
+      })
+    );
+
+    expect(result.analysisSource).toBe("deterministic");
+    expect(result.intent).toBe("reservation");
+    expect(result.shouldClarify).toBe(false);
+    expect(result.reservationChange).toMatchObject({
+      action: "update_reservation_draft",
+      targetFields: ["time"],
+      values: {
+        time: "21:00:00",
+      },
+      pendingChange: null,
+    });
+  });
+
+  it("detects a party size change in the same message even when children are mentioned", async () => {
+    getOpenAIConfigMock.mockReturnValue({ apiKey: undefined, model: "gpt-4o-mini" });
+
+    const result = await analyzePublicMessage(
+      buildInput({
+        message: "quero mudar para 4 pessoas sendo 2 crianças",
+        reservationDraft: {
+          active: true,
+          confirmationPending: true,
+          step: "completed",
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: "20:00:00",
+          partySize: 6,
+        },
+      })
+    );
+
+    expect(result.analysisSource).toBe("deterministic");
+    expect(result.intent).toBe("reservation");
+    expect(result.shouldClarify).toBe(false);
+    expect(result.reservationChange).toMatchObject({
+      action: "update_reservation_draft",
+      targetFields: ["partySize"],
+      values: {
+        partySize: 4,
+      },
+      pendingChange: null,
+    });
+  });
 });
 
 describe("analyzePublicMessage observability", () => {

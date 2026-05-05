@@ -37,6 +37,19 @@ function buildAnalysis(overrides: Record<string, unknown> = {}) {
       needsCompany: false,
       shouldConfirmPhone: false,
     },
+    reservationChange: {
+      action: "none",
+      targetFields: [],
+      values: {
+        date: null,
+        time: null,
+        partySize: null,
+        name: null,
+        phone: null,
+      },
+      pendingChange: null,
+      reason: "no_reservation_change",
+    },
     shouldHandoff: false,
     confirmationRequired: false,
     handoffReason: null,
@@ -157,6 +170,63 @@ describe("conversation router", () => {
     );
 
     expect(decision.route).toBe("reservation");
+    expect(decision.activeFlowPolicy).toBe("stay_in_flow");
+  });
+
+  it("routes explicit reservation change requests to the reservation handler", () => {
+    const decision = decideConversationRoute(
+      buildFrame("quero mudar o horario", {
+        reservationDraft: {
+          active: true,
+          pausedAt: null,
+          confirmationPending: true,
+          pendingChange: null,
+          step: "completed",
+          houseKey: "jundiai",
+          reservationId: null,
+        },
+        analysis: {
+          intent: "reservation",
+          action: "reservation_continue",
+          reservationChange: {
+            action: "update_reservation_draft",
+            targetFields: ["time"],
+            values: {
+              date: null,
+              time: null,
+              partySize: null,
+              name: null,
+              phone: null,
+            },
+            pendingChange: {
+              field: "time",
+              requestedAt: "2026-05-02T10:00:00.000Z",
+              reason: "user_requested_change",
+            },
+            reason: "explicit_change_missing_value",
+          },
+          reservation: {
+            step: "completed",
+            houseKey: "jundiai",
+            name: "Cesar",
+            phone: "11999999999",
+            email: null,
+            date: "2026-05-02",
+            time: "20:00:00",
+            partySize: 4,
+            missing: [],
+          },
+          serviceSector: "reservation",
+          shouldClarify: true,
+          clarificationType: "time",
+          clarificationQuestion: "Qual horario voce prefere?",
+          shouldHandoff: false,
+        } as Record<string, unknown>,
+      })
+    );
+
+    expect(decision.route).toBe("reservation");
+    expect(decision.handler).toBe("reservationConversation");
     expect(decision.activeFlowPolicy).toBe("stay_in_flow");
   });
 

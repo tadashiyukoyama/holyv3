@@ -9,6 +9,12 @@ export type ContactPreferences = Record<string, string | number | boolean | null
 export type ReservationDraftStep = "house" | "name" | "phone" | "date" | "time" | "partySize" | "completed";
 export type ServiceCaptureStep = "name" | "phone" | "company" | "completed";
 
+export type ReservationDraftPendingChange = {
+  field: "date" | "time" | "partySize" | "name" | "phone";
+  requestedAt: string;
+  reason: "user_requested_change";
+};
+
 export type ReservationDraftState = {
   flowId: string;
   active: boolean;
@@ -23,6 +29,7 @@ export type ReservationDraftState = {
   date?: string | null;
   time?: string | null;
   partySize?: number | null;
+  pendingChange?: ReservationDraftPendingChange | null;
   waitlistOfferPending?: boolean;
   waitlistEntryId?: string | null;
   waitlistRequestedAt?: string | null;

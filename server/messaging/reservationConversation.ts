@@ -91,6 +91,11 @@ type ReservationDraftState = {
   date?: string | null;
   time?: string | null;
   partySize?: number | null;
+  pendingChange?: {
+    field: "date" | "time" | "partySize" | "name" | "phone";
+    requestedAt: string;
+    reason: "user_requested_change";
+  } | null;
   waitlistOfferPending?: boolean;
   waitlistEntryId?: string | null;
   waitlistRequestedAt?: string | null;
@@ -424,6 +429,50 @@ export async function maybeHandleReservationConversation(params: {
   const activeReservationTimeAmbiguity = Boolean(savedDraft?.active) && savedDraft?.step === "time" && isBareReservationTimeReply(input.message);
   applyReservationAnalysisToDraft(draft, analysis, explicitHouseKey, activeReservationTimeAmbiguity ? "" : input.message);
   const activeReservationMissingSteps = getReservationMissingSteps(draft);
+
+  const reservationChange = analysis?.reservationChange ?? null;
+  if (reservationChange?.action === "update_reservation_draft") {
+    const changeTargetFields = reservationChange.targetFields.length ? reservationChange.targetFields : reservationChange.pendingChange ? [reservationChange.pendingChange.field] : [];
+    const hasResolvedValue =
+      reservationChange.values.date !== null ||
+      reservationChange.values.time !== null ||
+      reservationChange.values.partySize !== null ||
+      reservationChange.values.name !== null ||
+      reservationChange.values.phone !== null;
+
+    if (!hasResolvedValue && reservationChange.pendingChange) {
+      draft.pendingChange = reservationChange.pendingChange;
+      draft.active = true;
+      draft.pausedAt = null;
+      draft.updatedAt = nowIso;
+      await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(draft) }, input.channelCode);
+      await syncContactDetails();
+      return {
+        handled: true,
+        reply: buildReservationClarificationReply(draft, reservationChange.pendingChange.field, preferredLanguage),
+        reservationCreated: false,
+      } as const;
+    }
+
+    if (reservationChange.values.date !== null) draft.date = reservationChange.values.date;
+    if (reservationChange.values.time !== null) draft.time = reservationChange.values.time;
+    if (reservationChange.values.partySize !== null) draft.partySize = reservationChange.values.partySize;
+    if (reservationChange.values.name !== null) draft.name = reservationChange.values.name;
+    if (reservationChange.values.phone !== null) draft.phone = reservationChange.values.phone;
+    draft.pendingChange = null;
+    draft.active = true;
+    draft.pausedAt = null;
+    draft.confirmationPending = true;
+    draft.confirmationAskedAt = nowIso;
+    draft.updatedAt = nowIso;
+    await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(draft) }, input.channelCode);
+    await syncContactDetails();
+    return {
+      handled: true,
+      reply: buildReservationExecutionConfirmationQuestion(draft, preferredLanguage),
+      reservationCreated: false,
+    } as const;
+  }
 
   const providedFlowDecision = params.activeFlowDecision ?? null;
   const activeFlowDecision =

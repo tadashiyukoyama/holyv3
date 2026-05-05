@@ -262,15 +262,28 @@ describe("reservation conversation alerts", () => {
         missingFields: [],
         responseSummary: "Resposta premium com proximo passo",
         executionSummary: "Fluxo de reserva continuado",
-        customerCapture: {
-          needsName: false,
-          needsPhone: false,
-          needsCompany: false,
-          shouldConfirmPhone: false,
-        },
-        shouldHandoff: false,
-        confirmationRequired: true,
-        handoffReason: null,
+    customerCapture: {
+      needsName: false,
+      needsPhone: false,
+      needsCompany: false,
+      shouldConfirmPhone: false,
+    },
+    reservationChange: {
+      action: "none",
+      targetFields: [],
+      values: {
+        date: null,
+        time: null,
+        partySize: null,
+        name: null,
+        phone: null,
+      },
+      pendingChange: null,
+      reason: "no_reservation_change",
+    },
+    shouldHandoff: false,
+    confirmationRequired: true,
+    handoffReason: null,
         draftReply: "Thaise, sua reserva esta quase pronta.",
         notes: null,
       },
@@ -756,6 +769,215 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationCreated).toBe(true);
     expect(result?.reservationId).toBe("res-confirm-sim");
     expect(createReservationRecordMock).toHaveBeenCalledOnce();
+  });
+
+  it("stores a pending change and asks for the missing new time when the client asks to change the reservation without a value", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-change-time",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "quero mudar o horario",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-change-time",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-change-time",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservationChange: {
+          action: "update_reservation_draft",
+          targetFields: ["time"],
+          values: {
+            date: null,
+            time: null,
+            partySize: null,
+            name: null,
+            phone: null,
+          },
+          pendingChange: {
+            field: "time",
+            requestedAt: "2026-04-25T21:01:29.000Z",
+            reason: "user_requested_change",
+          },
+          reason: "explicit_change_missing_value",
+        },
+        shouldClarify: true,
+        clarificationType: "time",
+        clarificationQuestion: "Qual horario voce prefere?",
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toMatch(/Qual hor[aá]rio voc[êe] prefere/);
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.pendingChange).toMatchObject({
+      field: "time",
+      reason: "user_requested_change",
+    });
+    expect(savedDraft?.confirmationPending).toBe(true);
+  });
+
+  it("updates only the requested field and reopens confirmation when the client sends the new value", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+        pendingChange: {
+          field: "time",
+          requestedAt: "2026-04-25T21:01:29.000Z",
+          reason: "user_requested_change",
+        },
+      })
+    );
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-change-time-value",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "21h",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-change-time-value",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-change-time-value",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservationChange: {
+          action: "update_reservation_draft",
+          targetFields: ["time"],
+          values: {
+            date: null,
+            time: "21:00:00",
+            partySize: null,
+            name: null,
+            phone: null,
+          },
+          pendingChange: null,
+          reason: "pending_change_resolved",
+        },
+        shouldClarify: false,
+        clarificationType: "none",
+        clarificationQuestion: null,
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("posso confirmar a reserva");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.time).toBe("21:00:00");
+    expect(savedDraft?.pendingChange).toBeNull();
+    expect(savedDraft?.confirmationPending).toBe(true);
+  });
+
+  it("updates only the requested party size when the client sends the new count with children mentioned", async () => {
+    const confirmationPendingDraft = JSON.parse(
+      buildActiveReservationDraft("name", {
+        step: "completed",
+        confirmationPending: true,
+        confirmationAskedAt: "2026-04-25T21:01:29.000Z",
+      })
+    );
+
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "instagram",
+        externalId: "ig-thassia-change-party",
+        displayName: "Thassia Castro",
+        phone: null,
+        email: null,
+        message: "quero mudar para 4 pessoas sendo 2 crianças",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-change-party",
+        displayName: "Thassia Castro",
+        phone: "11971485057",
+        customerId: null,
+      },
+      conversationId: "conv-change-party",
+      conversationHouseKey: "scs",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: JSON.stringify(confirmationPendingDraft),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        reservationChange: {
+          action: "update_reservation_draft",
+          targetFields: ["partySize"],
+          values: {
+            date: null,
+            time: null,
+            partySize: 4,
+            name: null,
+            phone: null,
+          },
+          pendingChange: null,
+          reason: "explicit_change_with_value",
+        },
+        shouldClarify: false,
+        clarificationType: "none",
+        clarificationQuestion: null,
+      }),
+      preferredLanguage: "pt",
+    });
+
+    expect(result?.handled).toBe(true);
+    expect(result?.reply).toContain("posso confirmar a reserva");
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.partySize).toBe(4);
+    expect(savedDraft?.pendingChange).toBeNull();
+    expect(savedDraft?.confirmationPending).toBe(true);
   });
 
   it("keeps an explicit human handoff active while confirmation is pending", async () => {
