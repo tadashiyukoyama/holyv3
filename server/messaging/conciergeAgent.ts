@@ -331,7 +331,8 @@ export function buildConciergeActionResult(input: {
   safeFallbackAction?: ConciergeActionResult["safeFallbackAction"];
   verifiedFacts?: ConciergeActionResult["verifiedFacts"];
 }): ConciergeActionResult {
-  const handoffRequested = Boolean(input.handoffRequested || input.conversationStatus === "needs_human" || input.action === "handoff");
+  const success = input.errorCode ? false : input.success ?? true;
+  const handoffRequested = success && Boolean(input.handoffRequested);
   const reservationCreated = Boolean(input.reservationCreated);
   const serviceCaseCreated = Boolean(input.serviceCaseCreated);
   const inferredAction: ConciergeActionResult["action"] =
@@ -350,7 +351,7 @@ export function buildConciergeActionResult(input: {
     turnId: input.turnId,
     ok: !input.errorCode,
     action: inferredAction,
-    success: !input.errorCode,
+    success,
     partial: input.partial,
     conversationStatus: input.conversationStatus,
     handoffRequested,

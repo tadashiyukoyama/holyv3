@@ -181,6 +181,28 @@ describe("composePublicReply", () => {
     expect(result.replySource).toBe("seed");
   });
 
+  it("keeps a safe seed reply when a handoff action fails", async () => {
+    const result = await composePublicReply({
+      ...buildComposerInput({
+        channelCode: "whatsapp",
+        message: "quero falar com uma pessoa",
+        seedReply: "Recebi sua solicitacao, estou checando com a equipe agora.",
+        actionResult: {
+          success: false,
+          action: "handoff",
+          conversationStatus: "open",
+          handoffRequested: false,
+          safeFallbackAction: "handoff",
+          errorCode: "handoff_executor_failed",
+        } as any,
+      }),
+    });
+
+    expect(maybeGenerateAiReplyMock).not.toHaveBeenCalled();
+    expect(result.reply).toBe("Recebi sua solicitacao, estou checando com a equipe agora.");
+    expect(result.replySource).toBe("seed");
+  });
+
   it("falls back to the safe reply when the message asks about unsupported operational details", async () => {
     const result = await composePublicReply({
       ...buildComposerInput({

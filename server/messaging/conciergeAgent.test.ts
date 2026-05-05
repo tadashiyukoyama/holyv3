@@ -14,7 +14,7 @@ vi.mock("./assistantBrain", () => ({
   buildDeterministicPublicAssistantAnalysis: deterministicMock,
 }));
 
-import { buildConciergeProgressAck, buildConciergeTurnId, runConciergePlanner } from "./conciergeAgent";
+import { buildConciergeActionResult, buildConciergeProgressAck, buildConciergeTurnId, runConciergePlanner } from "./conciergeAgent";
 import type { PublicAssistantAnalysis } from "./assistantBrain";
 
 const baseAnalysis = (analysisSource: "openai" | "deterministic"): PublicAssistantAnalysis => ({
@@ -94,6 +94,40 @@ describe("conciergeAgent", () => {
     expect(whatsappAck.kind).toBe("waiting_tool");
     expect(whatsappAck.text).toBe("Recebi sua solicitacao, estou verificando com a equipe agora.");
     expect(whatsappAck.text).not.toContain("encaminhei");
+    expect(whatsappAck.text).not.toMatch(/confirm|protocolo/i);
+  });
+
+  it("requires an explicit operational confirmation before marking handoff requested", () => {
+    const failedHandoff = buildConciergeActionResult({
+      turnId: "turn:conv-1:msg-1",
+      route: "human_handoff",
+      handler: "serviceSectorConversation",
+      action: "handoff",
+      success: false,
+      conversationStatus: "open",
+      handoffRequested: false,
+      errorCode: "handoff_executor_failed",
+      verifiedFacts: [],
+    });
+
+    expect(failedHandoff.success).toBe(false);
+    expect(failedHandoff.handoffRequested).toBe(false);
+    expect(failedHandoff.conversationStatus).toBe("open");
+
+    const confirmedHandoff = buildConciergeActionResult({
+      turnId: "turn:conv-1:msg-1",
+      route: "human_handoff",
+      handler: "serviceSectorConversation",
+      action: "handoff",
+      success: true,
+      conversationStatus: "needs_human",
+      handoffRequested: true,
+      verifiedFacts: [],
+    });
+
+    expect(confirmedHandoff.success).toBe(true);
+    expect(confirmedHandoff.handoffRequested).toBe(true);
+    expect(confirmedHandoff.conversationStatus).toBe("needs_human");
   });
 
   it("falls back to the deterministic planner after timeout and emits a progress ack", async () => {

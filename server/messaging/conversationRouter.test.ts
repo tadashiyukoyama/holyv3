@@ -160,6 +160,99 @@ describe("conversation router", () => {
     expect(decision.activeFlowPolicy).toBe("stay_in_flow");
   });
 
+  it("routes side topics away from an active reservation instead of treating them like booking data", () => {
+    const baseDraft = {
+      active: true,
+      pausedAt: null,
+      confirmationPending: false,
+      step: "time",
+      houseKey: "jundiai",
+      reservationId: null,
+    } as const;
+
+    const lostFound = decideConversationRoute(
+      buildFrame("perdi minha bolsa", {
+        reservationDraft: baseDraft,
+        analysis: {
+          intent: "other",
+          action: "reply",
+          reservation: {
+            step: null,
+            houseKey: "jundiai",
+            name: "Cesar",
+            phone: "11999999999",
+            email: null,
+            date: null,
+            time: null,
+            partySize: null,
+            missing: [],
+          },
+          serviceSector: "general",
+          shouldClarify: false,
+          shouldHandoff: false,
+        } as Record<string, unknown>,
+      })
+    );
+
+    expect(lostFound.route).toBe("lost_found");
+    expect(lostFound.activeFlowPolicy).toBe("pause_for_service");
+
+    const financial = decideConversationRoute(
+      buildFrame("fui cobrado duas vezes", {
+        reservationDraft: baseDraft,
+        analysis: {
+          intent: "other",
+          action: "reply",
+          reservation: {
+            step: null,
+            houseKey: "jundiai",
+            name: "Cesar",
+            phone: "11999999999",
+            email: null,
+            date: null,
+            time: null,
+            partySize: null,
+            missing: [],
+          },
+          serviceSector: "general",
+          shouldClarify: false,
+          shouldHandoff: false,
+        } as Record<string, unknown>,
+      })
+    );
+
+    expect(financial.route).toBe("financial_issue");
+    expect(financial.activeFlowPolicy).toBe("pause_for_service");
+
+    const career = decideConversationRoute(
+      buildFrame("tem vaga de cozinheiro?", {
+        reservationDraft: baseDraft,
+        analysis: {
+          intent: "other",
+          action: "reply",
+          reservation: {
+            step: null,
+            houseKey: "jundiai",
+            name: "Cesar",
+            phone: "11999999999",
+            email: null,
+            date: null,
+            time: null,
+            partySize: null,
+            missing: [],
+          },
+          serviceSector: "general",
+          shouldClarify: false,
+          shouldHandoff: false,
+        } as Record<string, unknown>,
+      })
+    );
+
+    expect(career.route).toBe("career");
+    expect(career.handler).toBe("careerConversation");
+    expect(career.activeFlowPolicy).toBe("pause_for_service");
+  });
+
   it("keeps event agenda questions out of reservation handling even with an active draft", () => {
     const decision = decideConversationRoute(
       buildFrame("Qual e a agenda de hoje?", {

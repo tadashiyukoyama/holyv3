@@ -1129,6 +1129,14 @@ export function shouldPauseReservationDraftForMessage(message: string, intent?: 
   ) {
     return true;
   }
+  if (
+    /\b(perdi|minha bolsa|bolsa|carteira|cartao|cartão|documento|chave|celular|objeto perdido|achados|fui cobrado|cobrado duas vezes|cobranca|cobrança|estorno|vaga|vagas|emprego|trabalhar|curriculo|currículo|carreira)\b/.test(
+      normalized
+    ) ||
+    isExplicitHumanHandoffRequest(message)
+  ) {
+    return true;
+  }
   if (isCancellationIntent(message)) return false;
   if (isReservationResumeIntent(message)) return false;
   if (isTruthlike(message)) return false;
@@ -2073,16 +2081,17 @@ async function buildReplyForPublicMessage(
   };
   recordConciergeActionResult({
     action: mapRouteDecisionActionToConciergeAction(routeDecision.action),
-    success: true,
+    success: routeDecision.action === "handoff" ? false : true,
     conversationStatus:
-      routeDecision.action === "handoff" || routeDecision.action === "manager_check"
+      routeDecision.action === "manager_check"
         ? "needs_human"
         : conversation.status === "resolved"
           ? "resolved"
           : "open",
-    handoffRequested: routeDecision.action === "handoff" || routeDecision.action === "manager_check",
+    handoffRequested: false,
     activeFlow: activeReservationDraft?.active ? "reservation" : null,
-    activeFlowPaused: Boolean(activeReservationDraft?.active && (routeDecision.action === "handoff" || routeDecision.action === "manager_check")),
+    activeFlowPaused: Boolean(activeReservationDraft?.active && routeDecision.action === "handoff"),
+    safeFallbackAction: routeDecision.action === "handoff" ? "handoff" : undefined,
     verifiedFacts: [],
   });
   if (conciergeRuntimeConfig.shadowAuditEnabled) {

@@ -582,6 +582,12 @@ describe("reservation draft pausing", () => {
     expect(shouldPauseReservationDraftForMessage("onde fica a unidade?", null)).toBe(true);
   });
 
+  it("pauses an open reservation draft for side topics that should leave the booking flow", () => {
+    expect(shouldPauseReservationDraftForMessage("perdi minha bolsa", null)).toBe(true);
+    expect(shouldPauseReservationDraftForMessage("fui cobrado duas vezes", null)).toBe(true);
+    expect(shouldPauseReservationDraftForMessage("tem vaga de cozinheiro?", null)).toBe(true);
+  });
+
   it("keeps the reservation draft active for real reservation continuity signals", () => {
     expect(shouldPauseReservationDraftForMessage("sim", null)).toBe(false);
     expect(shouldPauseReservationDraftForMessage("confirmo", null)).toBe(false);
