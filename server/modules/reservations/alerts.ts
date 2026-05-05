@@ -14,8 +14,16 @@ interface ReservationCreatedAlertBase extends ReservationAlertBase {
   houseName?: string | null;
 }
 
-interface ReservationCreatedCapacityWarningInput extends ReservationCreatedAlertBase {
+interface ReservationBlockedCapacityWarningInput {
+  source: string;
+  houseKey: string | null;
+  roomId: string | null;
+  partySize: number;
+  reservationDate: string;
+  reservationTime: string;
   availableSeats: number;
+  missingSeats: number;
+  houseName?: string | null;
 }
 
 interface ReservationCreatedLargeReservationInput extends ReservationCreatedAlertBase {
@@ -39,17 +47,18 @@ async function emitReservationAlert(payload: Parameters<typeof createTelegramAle
   return createTelegramAlertSafe(payload);
 }
 
-export async function notifyReservationCreatedCapacityWarning(input: ReservationCreatedCapacityWarningInput) {
+export async function notifyReservationBlockedCapacityWarning(input: ReservationBlockedCapacityWarningInput) {
   const houseSuffix = buildHouseSuffix(input.houseName);
+  const missingSeats = Math.max(0, Math.floor(input.missingSeats));
   await emitReservationAlert({
     alertType: "capacity_warning",
     severity: "warn",
     title: input.source === "web"
-      ? `Reserva com capacidade apertada no site${houseSuffix}`
-      : `Reserva com capacidade apertada${houseSuffix}`,
-    message: `Reserva de ${input.partySize} pessoas para ${input.reservationDate} ${input.reservationTime} via ${input.source} excede a capacidade atual de ${input.availableSeats} lugares livres.`,
+      ? `Reserva bloqueada por capacidade no site${houseSuffix}`
+      : `Reserva bloqueada por capacidade${houseSuffix}`,
+    message: `Solicitacao de reserva de ${input.partySize} pessoas para ${input.reservationDate} ${input.reservationTime} via ${input.source} foi bloqueada porque so havia ${input.availableSeats} lugares livres. Faltam ${missingSeats} lugares para a reserva inteira.`,
     deliveryChannel: "telegram",
-    reservationId: input.reservationId,
+    reservationId: null,
     contactId: null,
     payload: {
       source: input.source,
@@ -59,6 +68,8 @@ export async function notifyReservationCreatedCapacityWarning(input: Reservation
       reservationDate: input.reservationDate,
       reservationTime: input.reservationTime,
       availableSeats: input.availableSeats,
+      missingSeats,
+      blocked: true,
     },
   });
 }

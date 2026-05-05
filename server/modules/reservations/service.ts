@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db, schema } from "../../db";
 import { getHouseByKey } from "../../messaging/houseDirectory";
-import { notifyReservationCreatedCapacityWarning, notifyReservationCreatedLargeReservation } from "./alerts";
+import { notifyReservationBlockedCapacityWarning, notifyReservationCreatedLargeReservation } from "./alerts";
 import { getRoomCapacityAvailability } from "./capacity";
 import { scheduleReservationRemindersForReservation } from "./reminders";
 import {
@@ -114,31 +114,8 @@ export async function createReservationRecord(
         });
       }
 
-      const customer = await upsertReservationCustomer(input.customerName, input.customerPhone ?? null, input.notes ?? null);
-      const capacitySnapshot = await getRoomCapacityAvailability(
-        input.reservationDate,
-        input.reservationTime,
-        roomId,
-        operational.unit.averageStayMinutes,
-      );
-      const effectiveAvailableSeats = Math.max(0, Math.floor(capacitySnapshot.availableSeats * (operational.unit.capacityCapPercent / 100)));
+      const source = input.source ?? options?.sourceFallback ?? "manual";
       const reservationLimit = resolvedHouse?.reservationLimit ?? null;
-      const noCapacity = effectiveAvailableSeats <= 0;
-      if (noCapacity) {
-        throw new ReservationRouteError("room_capacity_insufficient", 409, {
-          houseKey: operational.houseKey,
-          roomId,
-          roomLabel,
-          requestedPartySize: input.partySize,
-          availableSeats: effectiveAvailableSeats,
-          availableTables: capacitySnapshot.availableTables.length,
-          reservationDate: input.reservationDate,
-          reservationTime: input.reservationTime.slice(0, 5),
-        });
-      }
-
-      const capacityShortage = input.partySize > effectiveAvailableSeats;
-      const limitExceeded = reservationLimit != null && input.partySize > reservationLimit;
       const houseName = operational.houseKey === "jundiai"
         ? "Jundiaí"
         : operational.houseKey === "scs"
@@ -149,12 +126,46 @@ export async function createReservationRecord(
               : "São Caetano do Sul"
             : null;
 
-      const source = input.source ?? options?.sourceFallback ?? "manual";
+      const capacitySnapshot = await getRoomCapacityAvailability(
+        input.reservationDate,
+        input.reservationTime,
+        roomId,
+        operational.unit.averageStayMinutes,
+      );
+      const effectiveAvailableSeats = Math.max(0, Math.floor(capacitySnapshot.availableSeats * (operational.unit.capacityCapPercent / 100)));
+      const insufficientCapacity = input.partySize > effectiveAvailableSeats;
+      if (insufficientCapacity) {
+        const missingSeats = Math.max(0, input.partySize - effectiveAvailableSeats);
+        await notifyReservationBlockedCapacityWarning({
+          source,
+          houseKey: operational.houseKey,
+          roomId,
+          partySize: input.partySize,
+          reservationDate: input.reservationDate,
+          reservationTime: input.reservationTime.slice(0, 5),
+          availableSeats: effectiveAvailableSeats,
+          missingSeats,
+          houseName,
+        });
+        throw new ReservationRouteError("room_capacity_insufficient", 409, {
+          houseKey: operational.houseKey,
+          roomId,
+          roomLabel,
+          requestedPartySize: input.partySize,
+          availableSeats: effectiveAvailableSeats,
+          missingSeats,
+          availableTables: capacitySnapshot.availableTables.length,
+          reservationDate: input.reservationDate,
+          reservationTime: input.reservationTime.slice(0, 5),
+        });
+      }
+
+      const customer = await upsertReservationCustomer(input.customerName, input.customerPhone ?? null, input.notes ?? null);
+      const limitExceeded = reservationLimit != null && input.partySize > reservationLimit;
       const reservationStatus = "pending";
       const notes = joinNotes([
         input.notes,
         input.partySize > 10 ? "Reserva grande - gerente acionado" : null,
-        capacityShortage ? `Capacidade insuficiente - ${effectiveAvailableSeats} lugares livres` : null,
         limitExceeded && reservationLimit != null ? `Acima do limite da unidade (${reservationLimit} pessoas)` : null,
       ]);
 
@@ -180,20 +191,6 @@ export async function createReservationRecord(
 
       const reservation = await getReservationById(inserted.id);
       if (!reservation) throw new Error("insert_failed");
-
-      if (capacityShortage) {
-        await notifyReservationCreatedCapacityWarning({
-          reservationId: reservation.id,
-          source,
-          houseKey: operational.houseKey,
-          roomId,
-          partySize: input.partySize,
-          reservationDate: input.reservationDate,
-          reservationTime: input.reservationTime.slice(0, 5),
-          availableSeats: effectiveAvailableSeats,
-          houseName,
-        });
-      }
 
       if (input.partySize > 10 || limitExceeded) {
         await notifyReservationCreatedLargeReservation({

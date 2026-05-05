@@ -241,7 +241,15 @@ export function publicRouter() {
           payload.suggestedAction = "choose_another_time";
         }
         if (error.code === "room_capacity_insufficient") {
-          payload.reply = "Nao ha lugares livres suficientes nesse horario. Se quiser, podemos te colocar na fila de espera.";
+          const availableSeats = typeof error.details?.availableSeats === "number" ? error.details.availableSeats : null;
+          const missingSeats = typeof error.details?.missingSeats === "number" ? error.details.missingSeats : null;
+          if (availableSeats !== null && availableSeats > 0) {
+            payload.reply = `Sinto muito, mas neste horario restam apenas ${availableSeats} lugares livres. Nao conseguimos confirmar sua reserva inteira. Se quiser, podemos colocar toda a reserva na fila de espera.`;
+          } else if (missingSeats !== null && missingSeats > 0) {
+            payload.reply = `Sinto muito, mas nao ha lugares livres suficientes para a quantidade solicitada. Faltam ${missingSeats} lugares para confirmar a reserva inteira. Se quiser, podemos colocar toda a reserva na fila de espera.`;
+          } else {
+            payload.reply = "Sinto muito, mas nao ha lugares livres suficientes para confirmar a reserva inteira nesse horario. Se quiser, podemos colocar toda a reserva na fila de espera.";
+          }
           payload.waitlistEligible = true;
           payload.suggestedAction = "waitlist";
         }

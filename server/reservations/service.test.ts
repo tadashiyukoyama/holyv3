@@ -180,7 +180,7 @@ describe("createReservationRecord", () => {
     expect(remindersMock).toHaveBeenCalledTimes(1);
   });
 
-  it("creates reservations with a warning when the room has fewer free seats than requested", async () => {
+  it("rejects reservations when the room has fewer free seats than requested", async () => {
     rulesMock.getRoomCapacityAvailability.mockResolvedValueOnce({
       avgMinutes: 90,
       selectedMinutes: 1140,
@@ -204,24 +204,41 @@ describe("createReservationRecord", () => {
       availableSeats: 2,
     });
 
-    const result = await createReservationRecord({
-      customerName: "Ana",
-      customerPhone: "11999999999",
-      roomId: "room-jundiai-1",
-      reservationDate: "2026-04-16",
-      reservationTime: "19:00",
-      partySize: 4,
-      notes: "Mesa perto da janela",
-      source: "web",
+    await expect(
+      createReservationRecord({
+        customerName: "Ana",
+        customerPhone: "11999999999",
+        roomId: "room-jundiai-1",
+        reservationDate: "2026-04-16",
+        reservationTime: "19:00",
+        partySize: 4,
+        notes: "Mesa perto da janela",
+        source: "web",
+      })
+    ).rejects.toMatchObject({
+      name: "ReservationRouteError",
+      code: "room_capacity_insufficient",
+      status: 409,
+      details: expect.objectContaining({
+        availableSeats: 2,
+        missingSeats: 2,
+      }),
     });
 
-    expect(result.status).toBe("pending");
     expect(alertMock).toHaveBeenCalledWith(expect.objectContaining({
       alertType: "capacity_warning",
       severity: "warn",
+      reservationId: null,
+      message: expect.stringContaining("Faltam 2 lugares"),
+      payload: expect.objectContaining({
+        availableSeats: 2,
+        missingSeats: 2,
+        blocked: true,
+      }),
     }));
-    expect(dbMock.insert).toHaveBeenCalled();
-    expect(remindersMock).toHaveBeenCalledTimes(1);
+    expect(dbMock.insert).not.toHaveBeenCalled();
+    expect(rulesMock.upsertReservationCustomer).not.toHaveBeenCalled();
+    expect(remindersMock).not.toHaveBeenCalled();
   });
 
   it("rejects reservations when the room has no available capacity", async () => {

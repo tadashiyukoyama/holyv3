@@ -125,7 +125,7 @@ export const publicSiteCopy = {
       submit: "Reservar Mesa",
       success: "Reserva solicitada com sucesso! Entraremos em contato para confirmar.",
       error: "Erro ao fazer reserva. Por favor, tente novamente ou entre em contato pelo WhatsApp.",
-      capacityFull: "Esse horário está sem lugares livres suficientes. Tente outro horário ou peça para entrar na fila de espera.",
+      capacityFull: "Sinto muito, esse horario nao tem lugares suficientes para a quantidade solicitada. Se quiser, podemos colocar sua reserva inteira na fila de espera.",
       required: "Por favor, preencha todos os campos obrigatórios.",
       confirmedTitle: "Reserva Solicitada!",
       confirmedDescription:
@@ -361,7 +361,7 @@ export const publicSiteCopy = {
       submit: "Book Table",
       success: "Reservation requested successfully! We will contact you to confirm.",
       error: "Could not make the reservation. Please try again or contact us on WhatsApp.",
-      capacityFull: "This time slot has no free seats left. Try another time or ask to join the waitlist.",
+      capacityFull: "Sorry, this time slot does not have enough seats for the requested party size. If you want, we can put your full reservation on the waitlist.",
       required: "Please fill in all required fields.",
       confirmedTitle: "Reservation Requested!",
       confirmedDescription:

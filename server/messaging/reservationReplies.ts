@@ -191,11 +191,18 @@ export function buildReservationRecoveryReply(
   const prefixName = draft.name?.trim() || contactName.trim();
   const namePrefix = prefixName ? `${prefixName}. ` : "";
   const availableSeats = typeof details?.availableSeats === "number" ? details.availableSeats : null;
+  const missingSeats = typeof details?.missingSeats === "number" ? details.missingSeats : null;
   const capacityDetail =
     availableSeats !== null && availableSeats > 0
       ? language === "en"
         ? ` (only ${availableSeats} seat${availableSeats === 1 ? "" : "s"} left)`
         : ` (restam apenas ${availableSeats} lugar${availableSeats === 1 ? "" : "es"} livre${availableSeats === 1 ? "" : "s"})`
+      : "";
+  const shortageDetail =
+    missingSeats !== null && missingSeats > 0
+      ? language === "en"
+        ? ` You still need ${missingSeats} more seat${missingSeats === 1 ? "" : "s"} for the full party.`
+        : ` Faltam ${missingSeats} lugar${missingSeats === 1 ? "" : "es"} para a reserva inteira.`
       : "";
 
   switch (errorCode) {
@@ -226,8 +233,8 @@ export function buildReservationRecoveryReply(
     }
     case "room_capacity_insufficient":
       return language === "en"
-        ? `${namePrefix}There are not enough seats available${houseSuffix} for that time${capacityDetail}. If you want, reply yes and I’ll put you in the waiting list or send me another time.`
-        : `${namePrefix}Nao ha lugares livres suficientes${houseSuffix} para esse horario${capacityDetail}. Se quiser, responda sim para eu te colocar na fila de espera ou me mande outro horario.`;
+        ? `${namePrefix}Sorry, but there are not enough seats available${houseSuffix} for the full reservation${capacityDetail}.${shortageDetail} If you want, reply yes and I’ll put the full party on the waiting list or send me another time.`
+        : `${namePrefix}Sinto muito, mas nao ha lugares livres suficientes${houseSuffix} para a reserva inteira${capacityDetail}.${shortageDetail} Se quiser, responda sim para eu te colocar na fila de espera com a reserva inteira ou me mande outro horario.`;
     case "house_closed_day": {
       const allowedDaysLabel =
         typeof details?.allowedDaysLabel === "string" && details.allowedDaysLabel.trim()
@@ -336,8 +343,8 @@ export function buildWaitlistConfirmationReply(params: {
   const slotLabel = requestedSlot ? (language === "en" ? ` Desired time: ${requestedSlot}.` : ` Horario desejado: ${requestedSlot}.`) : "";
 
   return language === "en"
-    ? `${intro}You are now on the waiting list${houseSuffix}.${slotLabel} The team will fit you in as soon as a spot opens for ${partySize} people.`
-    : `${intro}Voce ja entrou na fila de espera${houseSuffix}.${slotLabel} A equipe faz o encaixe assim que houver disponibilidade para ${partySize} pessoas.`;
+    ? `${intro}You are now on the waiting list${houseSuffix}.${slotLabel} The team will fit your full party of ${partySize} people as soon as a spot opens.`
+    : `${intro}Voce ja entrou na fila de espera${houseSuffix}.${slotLabel} A equipe faz o encaixe assim que houver disponibilidade para a reserva inteira de ${partySize} pessoas.`;
 }
 
 export function buildReservationConfirmationReply(

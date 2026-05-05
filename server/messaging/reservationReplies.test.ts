@@ -4,7 +4,7 @@ vi.mock("./conversationHelpers", () => ({
   normalizeFlowText: (value: string) => value.toLowerCase().trim(),
 }));
 
-import { buildReservationRecoveryReply } from "./reservationReplies";
+import { buildReservationRecoveryReply, buildWaitlistConfirmationReply } from "./reservationReplies";
 
 describe("buildReservationRecoveryReply", () => {
   it("apologizes when SCS reservations are temporarily blocked", () => {
@@ -61,5 +61,41 @@ describe("buildReservationRecoveryReply", () => {
     expect(reply).toContain("quinta a domingo");
     expect(reply).toContain("12h00 às 17h00");
     expect(reply).toContain("sigo com uma reserva dentro desses dias e horarios");
+  });
+
+  it("asks the customer to join the waitlist for the full reservation when capacity is insufficient", () => {
+    const reply = buildReservationRecoveryReply(
+      {
+        name: "Cesar",
+        houseKey: "jundiai",
+        partySize: 4,
+      },
+      "room_capacity_insufficient",
+      "Cesar",
+      {
+        availableSeats: 2,
+        missingSeats: 2,
+      }
+    );
+
+    expect(reply).toContain("Sinto muito");
+    expect(reply).toContain("reserva inteira");
+    expect(reply).toContain("Faltam 2 lugares");
+    expect(reply).toContain("fila de espera com a reserva inteira");
+  });
+});
+
+describe("buildWaitlistConfirmationReply", () => {
+  it("confirms the full party when the waitlist is accepted", () => {
+    const reply = buildWaitlistConfirmationReply({
+      draft: {
+        name: "Cesar",
+        partySize: 4,
+      },
+      houseLabel: "Holy Water Jundiai",
+    });
+
+    expect(reply).toContain("fila de espera");
+    expect(reply).toContain("reserva inteira de 4 pessoas");
   });
 });
