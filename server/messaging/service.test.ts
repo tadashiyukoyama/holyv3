@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 import { analyzePublicMessage } from "./assistantBrain";
 import { isTruthlike } from "./conversationHelpers";
+import * as conversationHelpers from "./conversationHelpers";
 import * as houseDirectory from "./houseDirectory";
 import { detectHouseFromMessage } from "./houseDirectory";
+import * as managerAlerts from "./managerAlerts";
+import * as serviceCases from "./serviceCases";
+import * as serviceContext from "./serviceContext";
 import { detectServiceSectorFromMessage, isExplicitHumanHandoffRequest, isServiceSectorUrgent } from "./serviceTaxonomy";
+import { maybeHandleServiceSectorConversation } from "./serviceSectorConversation";
 
 const { dbMock, realtimeMock, outboundMock, instrumentationMock } = vi.hoisted(() => {
   const dbMock = {
@@ -484,6 +489,82 @@ describe("observational runtime wiring", () => {
   });
 });
 
+describe("service sector handoff", () => {
+  it("hands off an explicit human request with a complete service profile", async () => {
+    const alertSpy = vi.spyOn(managerAlerts, "createTelegramAlertSafe").mockResolvedValue({ id: "alert-1" } as never);
+    const snapshotSpy = vi.spyOn(serviceContext, "updateCustomerServiceSnapshot").mockResolvedValue(undefined as never);
+    const caseSpy = vi.spyOn(serviceCases, "ensureServiceCaseRecord").mockResolvedValue(undefined as never);
+    const savePrefsSpy = vi.spyOn(conversationHelpers, "savePreferences").mockResolvedValue(undefined as never);
+
+    dbMock.update.mockImplementation(() => ({
+      set: vi.fn(() => ({
+        where: vi.fn(async () => []),
+      })),
+    }));
+
+    try {
+      const result = await maybeHandleServiceSectorConversation({
+        input: {
+          channelCode: "site_chat",
+          externalId: "public-1",
+          message: "quero falar com uma pessoa",
+          displayName: "Cesar Yukoyama",
+          phone: "11999999999",
+          email: null,
+          intent: "other",
+          partySize: null,
+          attachments: [],
+          metadata: null,
+          preferences: null,
+        },
+        contact: {
+          id: "contact-1",
+          displayName: "Cesar Yukoyama",
+          phone: "11999999999",
+          customerId: "customer-1",
+        },
+        customer: {
+          id: "customer-1",
+          company: null,
+          phone: "11999999999",
+        },
+        conversationId: "conv-1",
+        conversationMetadata: null,
+        preferenceRows: [],
+        analysis: {
+          intent: "human_handoff",
+          action: "handoff",
+          serviceSector: "human",
+          customerCapture: {
+            needsName: false,
+            needsPhone: false,
+            needsCompany: false,
+            shouldConfirmPhone: false,
+          },
+          draftReply: null,
+          serviceUrgent: false,
+        } as never,
+      });
+
+      expect(result).toMatchObject({
+        handled: true,
+        handoffRequested: true,
+        conversationStatus: "needs_human",
+      });
+      expect(result.reply).toContain("Cesar Yukoyama");
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(snapshotSpy).toHaveBeenCalledTimes(1);
+      expect(caseSpy).toHaveBeenCalledTimes(1);
+      expect(savePrefsSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      alertSpy.mockRestore();
+      snapshotSpy.mockRestore();
+      caseSpy.mockRestore();
+      savePrefsSpy.mockRestore();
+    }
+  });
+});
+
 describe("human handoff auto release", () => {
   it("releases needs_human conversations after ten minutes", () => {
     const now = new Date("2026-04-21T20:00:00Z");
@@ -580,6 +661,12 @@ describe("reservation draft pausing", () => {
     expect(shouldPauseReservationDraftForMessage("quero o cardapio", null)).toBe(true);
     expect(shouldPauseReservationDraftForMessage("Ver horarios", null)).toBe(true);
     expect(shouldPauseReservationDraftForMessage("onde fica a unidade?", null)).toBe(true);
+  });
+
+  it("pauses an open reservation draft for side topics that should leave the booking flow", () => {
+    expect(shouldPauseReservationDraftForMessage("perdi minha bolsa", null)).toBe(true);
+    expect(shouldPauseReservationDraftForMessage("fui cobrado duas vezes", null)).toBe(true);
+    expect(shouldPauseReservationDraftForMessage("tem vaga de cozinheiro?", null)).toBe(true);
   });
 
   it("keeps the reservation draft active for real reservation continuity signals", () => {
@@ -1107,11 +1194,13 @@ describe("assistant analysis", () => {
 
       expect(location.intent).toBe("location");
       expect(location.shouldClarify).toBe(false);
-      expect(location.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(location.draftReply).toContain("Qual unidade voce prefere");
+      expect(location.draftReply).toContain("endereco exato");
 
       expect(hours.intent).toBe("hours");
       expect(hours.shouldClarify).toBe(false);
-      expect(hours.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(hours.draftReply).toContain("Qual unidade voce prefere");
+      expect(hours.draftReply).toContain("horario exato");
     } finally {
       process.env.OPENAI_API_KEY = previousKey;
     }
@@ -1149,7 +1238,8 @@ describe("assistant analysis", () => {
       expect(analysis.intent).toBe("hours");
       expect(analysis.action).toBe("reply");
       expect(analysis.shouldClarify).toBe(false);
-      expect(analysis.draftReply).toContain("https://holywaterbeer.com/unidades");
+      expect(analysis.draftReply).toContain("Qual unidade voce prefere");
+      expect(analysis.draftReply).toContain("horario exato");
       expect(analysis.draftReply).not.toContain("Para quantas pessoas");
     } finally {
       process.env.OPENAI_API_KEY = previousKey;

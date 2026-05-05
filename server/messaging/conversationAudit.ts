@@ -4,6 +4,7 @@ import type { PublicAssistantAction, PublicAssistantAnalysis, PublicAssistantInt
 import type { PublicServiceSector } from "./serviceTaxonomy";
 import { buildPublicConversationSummary } from "./publicResponseTools";
 import type { ConversationAction, ConversationRoute, ConversationRouteDecision, ConversationRouteGuardStatus, ConversationRouteHandler } from "./conversationRouter";
+import type { ConciergePlannerSource, ConciergeProgressAckKind } from "./conciergeAgent";
 
 type PublicChannelCode = "whatsapp" | "instagram" | "site_chat";
 
@@ -43,6 +44,15 @@ export type ConversationDecisionAudit = {
   routeV2MatchedSignals: string[];
   routeV2BlockedRoutes: string[];
   routeV2Notes: string[];
+  conciergeTurnId: string | null;
+  conciergePipelineEnabled: boolean;
+  conciergePlannerSource: ConciergePlannerSource | null;
+  conciergePlannerTimedOut: boolean;
+  conciergePlannerStaleDiscarded: boolean;
+  conciergeProgressAckEmitted: boolean;
+  conciergeProgressAckKind: ConciergeProgressAckKind | null;
+  conciergeProgressAckText: string | null;
+  conciergeShadowAudited: boolean;
 };
 
 export function buildConversationDecisionAudit(input: {
@@ -62,6 +72,15 @@ export function buildConversationDecisionAudit(input: {
   reply: string | null;
   state: ConversationDialogState | null;
   routeDecision?: ConversationRouteDecision | null;
+  conciergeTurnId?: string | null;
+  conciergePipelineEnabled?: boolean;
+  conciergePlannerSource?: ConciergePlannerSource | null;
+  conciergePlannerTimedOut?: boolean;
+  conciergePlannerStaleDiscarded?: boolean;
+  conciergeProgressAckEmitted?: boolean;
+  conciergeProgressAckKind?: ConciergeProgressAckKind | null;
+  conciergeProgressAckText?: string | null;
+  conciergeShadowAudited?: boolean;
 }) {
   const responseSummary =
     input.analysis.responseSummary?.trim() ||
@@ -128,6 +147,15 @@ export function buildConversationDecisionAudit(input: {
     routeV2MatchedSignals: input.routeDecision?.trace.matchedSignals ?? [],
     routeV2BlockedRoutes: input.routeDecision?.trace.blockedRoutes ?? [],
     routeV2Notes: input.routeDecision?.trace.notes ?? [],
+    conciergeTurnId: input.conciergeTurnId ?? null,
+    conciergePipelineEnabled: input.conciergePipelineEnabled ?? false,
+    conciergePlannerSource: input.conciergePlannerSource ?? null,
+    conciergePlannerTimedOut: input.conciergePlannerTimedOut ?? false,
+    conciergePlannerStaleDiscarded: input.conciergePlannerStaleDiscarded ?? false,
+    conciergeProgressAckEmitted: input.conciergeProgressAckEmitted ?? false,
+    conciergeProgressAckKind: input.conciergeProgressAckKind ?? null,
+    conciergeProgressAckText: input.conciergeProgressAckText ?? null,
+    conciergeShadowAudited: input.conciergeShadowAudited ?? false,
   } satisfies ConversationDecisionAudit;
 }
 
@@ -146,6 +174,12 @@ export function logConversationDecision(audit: ConversationDecisionAudit) {
       routeV2: audit.routeV2,
       routeV2Action: audit.routeV2Action,
       routeV2Handler: audit.routeV2Handler,
+      conciergeTurnId: audit.conciergeTurnId,
+      conciergePlannerSource: audit.conciergePlannerSource,
+      conciergePlannerTimedOut: audit.conciergePlannerTimedOut,
+      conciergeProgressAckEmitted: audit.conciergeProgressAckEmitted,
+      conciergeProgressAckKind: audit.conciergeProgressAckKind,
+      conciergeShadowAudited: audit.conciergeShadowAudited,
     }));
   }
 }

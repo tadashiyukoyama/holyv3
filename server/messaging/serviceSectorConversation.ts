@@ -69,9 +69,11 @@ export async function maybeHandleServiceSectorConversation(params: {
   const currentMessageSector = detectServiceSectorFromMessage(params.input.message, params.input.intent ?? null);
   const serviceSector =
     savedDraft?.sector ??
-    (currentMessageSector !== "general"
-      ? params.analysis.serviceSector ?? conversationSector ?? currentMessageSector
-      : "general");
+    (params.analysis.serviceSector !== "general"
+      ? params.analysis.serviceSector
+      : currentMessageSector !== "general"
+        ? conversationSector ?? currentMessageSector
+        : conversationSector ?? "general");
   if (serviceSector === "general" || serviceSector === "reservation") return null;
 
   const nowIso = new Date().toISOString();
@@ -105,6 +107,13 @@ export async function maybeHandleServiceSectorConversation(params: {
   if (!draft.company) {
     const parsedCompany = parseServiceCaptureCompany(params.input.message);
     if (parsedCompany) draft.company = parsedCompany;
+  }
+
+  if (serviceSector === "human") {
+    draft.name = draft.name ?? (params.contact.displayName.trim() ? params.contact.displayName : null);
+    if (!draft.phone && knownPhone) {
+      draft.phone = knownPhone;
+    }
   }
 
   await updateCustomerServiceSnapshot({

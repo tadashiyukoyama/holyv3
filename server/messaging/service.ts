@@ -2,13 +2,14 @@
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import { db, schema } from "../db";
 import { buildCentralHouseIntro, buildHouseListReply, buildHouseReply, detectHouseFromMessage, getHouseByKey, HOUSE_DIRECTORY, type HouseKey } from "./houseDirectory";
-import { analyzePublicMessage, isLikelyUnconfirmedOperationalQuestion, type PublicAssistantAnalysis, type ReservationDraftSnapshot } from "./assistantBrain";
+import { analyzePublicMessage, isLikelyUnconfirmedOperationalQuestion, type PublicAssistantAnalysis, type PublicAssistantAnalysisInput, type ReservationDraftSnapshot } from "./assistantBrain";
 import { buildClosedConversationMetadata, buildConversationDialogState, extractConversationDialogState, mapPublicIntentToConversationIntentKey, mergeConversationDialogState, upsertConversationIntentState, type ConversationDialogState, type ConversationIntentKey } from "./conversationState";
 import { buildConversationDecisionAudit, logConversationDecision } from "./conversationAudit";
 import { getBirthdayCoupon, summarizeCouponPolicy, type PublicCoupon } from "./replyGeneration";
 import { buildPublicAssistantKnowledgeBlock } from "./assistantKnowledge";
 import { buildPublicConversationPlan } from "./publicConversationOrchestrator";
 import { buildConversationTurnFrame, decideConversationRoute, type ConversationRouteDecision, type ConversationTurnFrame } from "./conversationRouter";
+import { buildConciergeActionResult, buildConciergeTurnId, getConciergeRuntimeConfig, runConciergePlanner, type ConciergeActionResult, type ConciergePlannerOutcome, type ConciergeProgressAck } from "./conciergeAgent";
 import { extractReservationBridgeContext, parseReservationBridgeContext } from "./reservationBridgeContext";
 import {
   appendHistoryEntry,
@@ -1128,6 +1129,14 @@ export function shouldPauseReservationDraftForMessage(message: string, intent?: 
   ) {
     return true;
   }
+  if (
+    /\b(perdi|minha bolsa|bolsa|carteira|cartao|cartão|documento|chave|celular|objeto perdido|achados|fui cobrado|cobrado duas vezes|cobranca|cobrança|estorno|vaga|vagas|emprego|trabalhar|curriculo|currículo|carreira)\b/.test(
+      normalized
+    ) ||
+    isExplicitHumanHandoffRequest(message)
+  ) {
+    return true;
+  }
   if (isCancellationIntent(message)) return false;
   if (isReservationResumeIntent(message)) return false;
   if (isTruthlike(message)) return false;
@@ -1907,14 +1916,23 @@ async function buildReplyForPublicMessage(
     };
   }
 
-  const analysis = await analyzePublicMessage({
+  const conciergeRuntimeConfig = getConciergeRuntimeConfig();
+  const conciergeTurnId = buildConciergeTurnId({
+    conversationId: conversation.id,
+    externalId: input.externalId,
+    messageId: input.messageId ?? null,
+  });
+  let conciergeProgressAck: ConciergeProgressAck | null = null;
+  let conciergeActionResult: ConciergeActionResult | null = null;
+  const plannerEvents = await getUpcomingEvents(8, conversationHouseKey);
+  const plannerInput: PublicAssistantAnalysisInput = {
     channelCode: input.channelCode,
     contactName: effectiveContactName,
     message: input.message,
     preferredLanguage: resolvedPreferredLanguage,
     intentHint: input.intent ?? null,
     history: recentMessages.map(msg => ({ role: msg.role, content: msg.content })),
-    events: await getUpcomingEvents(8, conversationHouseKey),
+    events: plannerEvents,
     preferences,
     currentHouseKey: conversationHouseKey,
     reservationDraft: toReservationDraftSnapshot(activeReservationDraft),
@@ -1932,7 +1950,59 @@ async function buildReplyForPublicMessage(
           historySummary: context.customer.historySummary ?? null,
         }
       : null,
-  });
+  };
+
+  let conciergePlannerOutcome: ConciergePlannerOutcome;
+  if (conciergeRuntimeConfig.pipelineEnabled) {
+    conciergePlannerOutcome = await runConciergePlanner(plannerInput, {
+      turnId: conciergeTurnId,
+      config: conciergeRuntimeConfig,
+      onProgressAck: async ack => {
+        conciergeProgressAck = ack;
+        try {
+          await recordPublicOutboundMessage({
+            conversationId: conversation.id,
+            content: ack.text,
+            payload: {
+              channelCode: input.channelCode,
+              autoReply: true,
+              progressAck: true,
+              progressAckKind: ack.kind,
+              progressAckTurnId: conciergeTurnId,
+              publicSessionId,
+              source: "concierge_progress_ack",
+            },
+            externalMessageId: `${input.externalId}:progress-ack:${ack.kind}`,
+          });
+        } catch (error) {
+          console.warn(
+            "concierge_progress_ack_delivery_failed",
+            JSON.stringify({
+              conversationId: conversation.id,
+              contactId: context.contact.id,
+              channelCode: input.channelCode,
+              turnId: conciergeTurnId,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          );
+        }
+      },
+    });
+  } else {
+    const analysis = await analyzePublicMessage(plannerInput);
+    conciergePlannerOutcome = {
+      turnId: conciergeTurnId,
+      analysis,
+      plannerSource: analysis.analysisSource,
+      timedOut: false,
+      staleDiscarded: false,
+      progressAckEmitted: false,
+      progressAck: null,
+      elapsedMs: 0,
+    };
+  }
+
+  const analysis = conciergePlannerOutcome.analysis;
 
   const analysisHouseKey = analysis.house.key && analysis.house.confidence >= 0.8 && (analysis.house.key === "jundiai" || analysis.house.key === "scs") ? analysis.house.key : null;
   const resolvedHouseKey = ((detectedHouse?.key === "jundiai" || detectedHouse?.key === "scs") ? detectedHouse.key : null) ??
@@ -1977,6 +2047,73 @@ async function buildReplyForPublicMessage(
     language: resolvedPreferredLanguage,
     routeDecision,
   });
+  const mapRouteDecisionActionToConciergeAction = (
+    action: ConversationRouteDecision["action"]
+  ): ConciergeActionResult["action"] => {
+    switch (action) {
+      case "handoff":
+        return "handoff";
+      case "manager_check":
+        return "manager_check";
+      case "pause_flow":
+        return "pause_flow";
+      case "pause_and_open_service_case":
+        return "create_service_case";
+      case "continue_flow":
+      case "start_flow":
+      case "ask_clarification":
+      case "reply":
+      case "fallback":
+      default:
+        return "reply_only";
+    }
+  };
+  const recordConciergeActionResult = (
+    patch: Omit<Parameters<typeof buildConciergeActionResult>[0], "turnId" | "route" | "handler">
+  ) => {
+    conciergeActionResult = buildConciergeActionResult({
+      turnId: conciergeTurnId,
+      route: routeDecision.route,
+      handler: routeDecision.handler,
+      ...patch,
+    });
+    return conciergeActionResult;
+  };
+  recordConciergeActionResult({
+    action: mapRouteDecisionActionToConciergeAction(routeDecision.action),
+    success: routeDecision.action === "handoff" ? false : true,
+    conversationStatus:
+      routeDecision.action === "manager_check"
+        ? "needs_human"
+        : conversation.status === "resolved"
+          ? "resolved"
+          : "open",
+    handoffRequested: false,
+    activeFlow: activeReservationDraft?.active ? "reservation" : null,
+    activeFlowPaused: Boolean(activeReservationDraft?.active && routeDecision.action === "handoff"),
+    safeFallbackAction: routeDecision.action === "handoff" ? "handoff" : undefined,
+    verifiedFacts: [],
+  });
+  if (conciergeRuntimeConfig.shadowAuditEnabled) {
+    console.info(
+      "concierge_shadow_audit",
+      JSON.stringify({
+        turnId: conciergeTurnId,
+        conversationId: conversation.id,
+        routeDecision: {
+          route: routeDecision.route,
+          action: routeDecision.action,
+          handler: routeDecision.handler,
+          confidence: routeDecision.confidence,
+          reason: routeDecision.reason,
+        },
+        routeTag: conversationPlan.replyResolution.routeTag,
+        plannerSource: conciergePlannerOutcome.plannerSource,
+        plannerTimedOut: conciergePlannerOutcome.timedOut,
+        plannerStaleDiscarded: conciergePlannerOutcome.staleDiscarded,
+      })
+    );
+  }
 
   const managerCheckRequested =
     routeDecision.action === "manager_check" ||
@@ -2021,6 +2158,16 @@ async function buildReplyForPublicMessage(
         question: input.message,
       },
     });
+    recordConciergeActionResult({
+      action: "manager_check",
+      success: true,
+      conversationStatus: "needs_human",
+      handoffRequested: true,
+      activeFlow: activeReservationDraft?.active ? "reservation" : null,
+      activeFlowPaused: Boolean(activeReservationDraft?.active),
+      safeFallbackAction: "manager_check",
+      verifiedFacts: [],
+    });
 
     return {
       reply: await finalizeReply(managerSeedReply, mapAnalysisIntentToComposerIntent(analysis.intent) ?? undefined),
@@ -2043,6 +2190,8 @@ async function buildReplyForPublicMessage(
     conversationStatus?: string;
     conversationSummary?: string;
     activeFlowOutcome?: string | null;
+    reservationCreated?: boolean;
+    reservationId?: string | null;
     alertId?: string | null;
   };
 
@@ -2081,6 +2230,7 @@ async function buildReplyForPublicMessage(
       executionSummary: analysis.executionSummary,
       routeTag: conversationPlan.replyResolution.routeTag,
       responseLanguage: resolvedPreferredLanguage,
+      actionResult: conciergeActionResult ?? undefined,
     });
 
     const baseReply = polished.reply?.trim() || cleanSeed;
@@ -2138,6 +2288,15 @@ async function buildReplyForPublicMessage(
       reply,
       state: nextDialogStateWithIntent,
       routeDecision,
+      conciergeTurnId,
+      conciergePipelineEnabled: conciergeRuntimeConfig.pipelineEnabled,
+      conciergePlannerSource: conciergePlannerOutcome.plannerSource,
+      conciergePlannerTimedOut: conciergePlannerOutcome.timedOut,
+      conciergePlannerStaleDiscarded: conciergePlannerOutcome.staleDiscarded,
+      conciergeProgressAckEmitted: Boolean(conciergePlannerOutcome.progressAckEmitted || conciergeProgressAck),
+      conciergeProgressAckKind: conciergeProgressAck?.kind ?? conciergePlannerOutcome.progressAck?.kind ?? null,
+      conciergeProgressAckText: conciergeProgressAck?.text ?? conciergePlannerOutcome.progressAck?.text ?? null,
+      conciergeShadowAudited: conciergeRuntimeConfig.shadowAuditEnabled,
     });
     logConversationDecision(decisionAudit);
 
@@ -2162,6 +2321,15 @@ async function buildReplyForPublicMessage(
     preferenceRows: context.preferences,
   });
   if (cancellationFlow?.reply !== undefined) {
+    recordConciergeActionResult({
+      action: "reply_only",
+      success: true,
+      conversationStatus: cancellationFlow.reservationCancelled ? "open" : conversation.status === "resolved" ? "resolved" : "open",
+      handoffRequested: false,
+      activeFlow: null,
+      activeFlowPaused: false,
+      verifiedFacts: [],
+    });
     return {
       reply: await finalizeReply(cancellationFlow.reply, "reservation"),
       conversationStatus: cancellationFlow.reservationCancelled ? "open" : conversationStatus ?? "open",
@@ -2216,6 +2384,40 @@ async function buildReplyForPublicMessage(
       activeFlowDecision: activeReservationFlowDecision,
     })) as ReservationFlowResult | null;
     if (reservationFlow?.reply) {
+      recordConciergeActionResult(
+        reservationFlow.handoffRequested
+          ? {
+              action: "handoff",
+              success: true,
+              conversationStatus: "needs_human",
+              handoffRequested: true,
+              activeFlow: "reservation",
+              activeFlowPaused: true,
+              safeFallbackAction: "handoff",
+              verifiedFacts: [],
+            }
+          : reservationFlow.reservationCreated
+            ? {
+                action: "create_reservation",
+                success: true,
+                conversationStatus: "resolved",
+                handoffRequested: false,
+                reservationCreated: true,
+                reservationCode: reservationFlow.reservationId ?? null,
+                activeFlow: "reservation",
+                activeFlowPaused: false,
+                verifiedFacts: [],
+              }
+            : {
+                action: "reply_only",
+                success: true,
+                conversationStatus: reservationFlow.conversationStatus === "resolved" ? "resolved" : "open",
+                handoffRequested: Boolean(reservationFlow.handoffRequested),
+                activeFlow: "reservation",
+                activeFlowPaused: false,
+                verifiedFacts: [],
+              }
+      );
       const reservationFlowOutcome = reservationFlow.activeFlowOutcome ?? activeReservationFlowDecision?.outcome ?? null;
       const shouldPrependCompoundLead = !reservationFlowOutcome;
       const compoundLead = shouldPrependCompoundLead
@@ -2254,6 +2456,29 @@ async function buildReplyForPublicMessage(
     analysis,
   });
   if (serviceSectorFlow?.reply) {
+    recordConciergeActionResult(
+      serviceSectorFlow.handoffRequested
+        ? {
+            action: "handoff",
+            success: true,
+            conversationStatus: "needs_human",
+            handoffRequested: true,
+            activeFlow: null,
+            activeFlowPaused: true,
+            safeFallbackAction: "handoff",
+            verifiedFacts: [],
+          }
+        : {
+            action: "create_service_case",
+            success: true,
+            conversationStatus: "open",
+            handoffRequested: false,
+            serviceCaseCreated: true,
+            activeFlow: null,
+            activeFlowPaused: false,
+            verifiedFacts: [],
+          }
+    );
     return {
       reply: await finalizeReply(serviceSectorFlow.reply, "other", undefined, "service"),
       handoffRequested: serviceSectorFlow.handoffRequested ?? false,
@@ -2279,6 +2504,15 @@ async function buildReplyForPublicMessage(
     preferenceRows: context.preferences,
   });
   if (careerFlow?.reply) {
+    recordConciergeActionResult({
+      action: "reply_only",
+      success: true,
+      conversationStatus: careerFlow.conversationStatus ?? (conversation.status === "resolved" ? "resolved" : "open"),
+      handoffRequested: false,
+      activeFlow: "career",
+      activeFlowPaused: false,
+      verifiedFacts: [],
+    });
     return {
       reply: await finalizeReply(careerFlow.reply, "other", undefined, "jobs"),
       conversationStatus: careerFlow.conversationStatus ?? conversation.status,
@@ -2289,6 +2523,15 @@ async function buildReplyForPublicMessage(
 
   if (conversationPlan.replyResolution.routeTag === "information") {
     const infoHouseKey = resolvedHouseKey ?? conversationHouseKey ?? null;
+    recordConciergeActionResult({
+      action: "reply_only",
+      success: true,
+      conversationStatus: conversation.status === "resolved" ? "resolved" : "open",
+      handoffRequested: false,
+      activeFlow: null,
+      activeFlowPaused: false,
+      verifiedFacts: [],
+    });
     return {
       reply: await finalizeReply(conversationPlan.replyResolution.seedReply, mapAnalysisIntentToComposerIntent(analysis.intent), {
         houseKey: infoHouseKey,
@@ -2305,6 +2548,15 @@ async function buildReplyForPublicMessage(
     };
   }
 
+  recordConciergeActionResult({
+    action: "reply_only",
+    success: true,
+    conversationStatus: conversation.status === "resolved" ? "resolved" : "open",
+    handoffRequested: false,
+    activeFlow: null,
+    activeFlowPaused: false,
+    verifiedFacts: [],
+  });
   return {
     reply: await finalizeReply(conversationPlan.replyResolution.seedReply, mapAnalysisIntentToComposerIntent(analysis.intent)),
     quickReplies: buildPublicQuickReplies({

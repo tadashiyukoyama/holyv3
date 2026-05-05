@@ -632,7 +632,7 @@ function createDeterministicReply(input: PublicAssistantAnalysisInput, analysis:
   return null;
 }
 
-function buildDeterministicAnalysis(input: PublicAssistantAnalysisInput): PublicAssistantAnalysis {
+export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistantAnalysisInput): PublicAssistantAnalysis {
   const explicitHouseRaw = input.explicitHouseKey ?? detectHouseFromMessage(input.message, null, undefined)?.key ?? null;
   const explicitHouse = explicitHouseRaw === "jundiai" || explicitHouseRaw === "scs" || explicitHouseRaw === "brewery" ? explicitHouseRaw : null;
   const conversationHouse = input.currentHouseKey === "jundiai" || input.currentHouseKey === "scs" || input.currentHouseKey === "brewery" ? input.currentHouseKey : null;
@@ -842,7 +842,7 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
         channelCode: input.channelCode,
       })
     );
-    return buildDeterministicAnalysis(input);
+    return buildDeterministicPublicAssistantAnalysis(input);
   }
 
   const restaurantLabel = input.restaurantLabel?.trim() || "Holy Water";
@@ -1094,7 +1094,7 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
       }
 
       const analysis = validated.data;
-      const fallback = buildDeterministicAnalysis(input);
+      const fallback = buildDeterministicPublicAssistantAnalysis(input);
 
       const resolvedServiceSector = input.serviceSectorHint && input.serviceSectorHint !== "general"
         ? input.serviceSectorHint
@@ -1151,6 +1151,6 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
     return repairAnalysis;
   }
 
-  return buildDeterministicAnalysis(input);
+  return buildDeterministicPublicAssistantAnalysis(input);
 }
 
