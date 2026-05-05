@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
 import { analyzePublicMessage } from "./assistantBrain";
 import { isTruthlike } from "./conversationHelpers";
+import * as conversationHelpers from "./conversationHelpers";
 import * as houseDirectory from "./houseDirectory";
 import { detectHouseFromMessage } from "./houseDirectory";
+import * as managerAlerts from "./managerAlerts";
+import * as serviceCases from "./serviceCases";
+import * as serviceContext from "./serviceContext";
 import { detectServiceSectorFromMessage, isExplicitHumanHandoffRequest, isServiceSectorUrgent } from "./serviceTaxonomy";
+import { maybeHandleServiceSectorConversation } from "./serviceSectorConversation";
 
 const { dbMock, realtimeMock, outboundMock, instrumentationMock } = vi.hoisted(() => {
   const dbMock = {
@@ -480,6 +485,82 @@ describe("observational runtime wiring", () => {
       expect(outboundMock.dispatchOutboundDelivery).not.toHaveBeenCalled();
     } finally {
       houseSpy.mockRestore();
+    }
+  });
+});
+
+describe("service sector handoff", () => {
+  it("hands off an explicit human request with a complete service profile", async () => {
+    const alertSpy = vi.spyOn(managerAlerts, "createTelegramAlertSafe").mockResolvedValue({ id: "alert-1" } as never);
+    const snapshotSpy = vi.spyOn(serviceContext, "updateCustomerServiceSnapshot").mockResolvedValue(undefined as never);
+    const caseSpy = vi.spyOn(serviceCases, "ensureServiceCaseRecord").mockResolvedValue(undefined as never);
+    const savePrefsSpy = vi.spyOn(conversationHelpers, "savePreferences").mockResolvedValue(undefined as never);
+
+    dbMock.update.mockImplementation(() => ({
+      set: vi.fn(() => ({
+        where: vi.fn(async () => []),
+      })),
+    }));
+
+    try {
+      const result = await maybeHandleServiceSectorConversation({
+        input: {
+          channelCode: "site_chat",
+          externalId: "public-1",
+          message: "quero falar com uma pessoa",
+          displayName: "Cesar Yukoyama",
+          phone: "11999999999",
+          email: null,
+          intent: "other",
+          partySize: null,
+          attachments: [],
+          metadata: null,
+          preferences: null,
+        },
+        contact: {
+          id: "contact-1",
+          displayName: "Cesar Yukoyama",
+          phone: "11999999999",
+          customerId: "customer-1",
+        },
+        customer: {
+          id: "customer-1",
+          company: null,
+          phone: "11999999999",
+        },
+        conversationId: "conv-1",
+        conversationMetadata: null,
+        preferenceRows: [],
+        analysis: {
+          intent: "human_handoff",
+          action: "handoff",
+          serviceSector: "human",
+          customerCapture: {
+            needsName: false,
+            needsPhone: false,
+            needsCompany: false,
+            shouldConfirmPhone: false,
+          },
+          draftReply: null,
+          serviceUrgent: false,
+        } as never,
+      });
+
+      expect(result).toMatchObject({
+        handled: true,
+        handoffRequested: true,
+        conversationStatus: "needs_human",
+      });
+      expect(result.reply).toContain("Cesar Yukoyama");
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(snapshotSpy).toHaveBeenCalledTimes(1);
+      expect(caseSpy).toHaveBeenCalledTimes(1);
+      expect(savePrefsSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      alertSpy.mockRestore();
+      snapshotSpy.mockRestore();
+      caseSpy.mockRestore();
+      savePrefsSpy.mockRestore();
     }
   });
 });
