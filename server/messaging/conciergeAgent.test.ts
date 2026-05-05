@@ -103,6 +103,7 @@ describe("conciergeAgent", () => {
       route: "human_handoff",
       handler: "serviceSectorConversation",
       action: "handoff",
+      status: "failure",
       success: false,
       conversationStatus: "open",
       handoffRequested: false,
@@ -110,6 +111,7 @@ describe("conciergeAgent", () => {
       verifiedFacts: [],
     });
 
+    expect(failedHandoff.status).toBe("failure");
     expect(failedHandoff.success).toBe(false);
     expect(failedHandoff.handoffRequested).toBe(false);
     expect(failedHandoff.conversationStatus).toBe("open");
@@ -119,15 +121,40 @@ describe("conciergeAgent", () => {
       route: "human_handoff",
       handler: "serviceSectorConversation",
       action: "handoff",
+      status: "success",
       success: true,
       conversationStatus: "needs_human",
       handoffRequested: true,
       verifiedFacts: [],
     });
 
+    expect(confirmedHandoff.status).toBe("success");
     expect(confirmedHandoff.success).toBe(true);
     expect(confirmedHandoff.handoffRequested).toBe(true);
     expect(confirmedHandoff.conversationStatus).toBe("needs_human");
+  });
+
+  it("marks clarification-driven action results as missing without inventing success", () => {
+    const missingClarification = buildConciergeActionResult({
+      turnId: "turn:conv-1:msg-2",
+      route: "reservation",
+      handler: "reservationConversation",
+      action: "reply_only",
+      status: "missing",
+      success: false,
+      conversationStatus: "open",
+      handoffRequested: false,
+      safeFallbackAction: "ask_clarification",
+      reason: "missing_required_fields",
+      missing: ["time"],
+      verifiedFacts: [],
+    });
+
+    expect(missingClarification.status).toBe("missing");
+    expect(missingClarification.ok).toBe(true);
+    expect(missingClarification.success).toBe(false);
+    expect(missingClarification.missing).toEqual(["time"]);
+    expect(missingClarification.safeFallbackAction).toBe("ask_clarification");
   });
 
   it("falls back to the deterministic planner after timeout and emits a progress ack", async () => {

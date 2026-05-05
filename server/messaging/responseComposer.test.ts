@@ -167,11 +167,16 @@ describe("composePublicReply", () => {
         message: "quero falar com uma pessoa",
         seedReply: "Perfeito. Vou encaminhar seu atendimento para a equipe agora.",
         actionResult: {
+          status: "success",
           success: true,
           action: "handoff",
           conversationStatus: "needs_human",
           handoffRequested: true,
+          reason: "handoff_requested",
+          missing: [],
           safeFallbackAction: null,
+          ok: true,
+          verifiedFacts: [],
         } as any,
       }),
     });
@@ -188,18 +193,49 @@ describe("composePublicReply", () => {
         message: "quero falar com uma pessoa",
         seedReply: "Recebi sua solicitacao, estou checando com a equipe agora.",
         actionResult: {
+          status: "failure",
           success: false,
           action: "handoff",
           conversationStatus: "open",
           handoffRequested: false,
+          reason: "handoff_executor_failed",
+          missing: [],
           safeFallbackAction: "handoff",
           errorCode: "handoff_executor_failed",
+          ok: false,
+          verifiedFacts: [],
         } as any,
       }),
     });
 
     expect(maybeGenerateAiReplyMock).not.toHaveBeenCalled();
     expect(result.reply).toBe("Recebi sua solicitacao, estou checando com a equipe agora.");
+    expect(result.replySource).toBe("seed");
+  });
+
+  it("keeps the safe seed reply when the executor says the turn is missing required data", async () => {
+    const result = await composePublicReply({
+      ...buildComposerInput({
+        channelCode: "whatsapp",
+        message: "quero mudar o horario",
+        seedReply: "Claro. Me diga o novo horario para eu seguir com a reserva.",
+        actionResult: {
+          status: "missing",
+          success: false,
+          action: "reply_only",
+          conversationStatus: "open",
+          handoffRequested: false,
+          reason: "missing_required_fields",
+          missing: ["time"],
+          safeFallbackAction: "ask_clarification",
+          ok: true,
+          verifiedFacts: [],
+        } as any,
+      }),
+    });
+
+    expect(maybeGenerateAiReplyMock).not.toHaveBeenCalled();
+    expect(result.reply).toBe("Claro. Me diga o novo horario para eu seguir com a reserva.");
     expect(result.replySource).toBe("seed");
   });
 

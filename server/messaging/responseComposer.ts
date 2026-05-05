@@ -3,6 +3,7 @@ import { isLikelyUnconfirmedOperationalQuestion } from "./assistantBrain";
 import { isGreetingReply, stripGreetingPrefix } from "./conversationState";
 import type { PublicReplyRouteTag } from "./publicReplyRouting";
 import type { ReplyLanguage } from "./conversationHelpers";
+import type { ActionResult } from "../modules/messaging/core";
 
 export type PublicReplyComposerContext = {
   channelCode: "whatsapp" | "instagram" | "site_chat";
@@ -31,13 +32,7 @@ export type PublicReplyComposerContext = {
   missingFields?: string[] | null;
   responseSummary?: string | null;
   executionSummary?: string | null;
-  actionResult?: {
-    success: boolean;
-    action?: string | null;
-    conversationStatus?: "open" | "needs_human" | "resolved" | string | null;
-    handoffRequested?: boolean | null;
-    safeFallbackAction?: string | null;
-  } | null;
+  actionResult?: ActionResult | null;
   hasPriorAssistantReply: boolean;
   routeTag?: PublicReplyRouteTag | null;
   responseLanguage?: ReplyLanguage | null;
@@ -160,7 +155,7 @@ function shouldPreserveReservationSeed(context: PublicReplyComposerContext, poli
 function shouldBypassAiCompositionForActionResult(context: PublicReplyComposerContext) {
   const actionResult = context.actionResult;
   if (!actionResult) return false;
-  if (!actionResult.success) return true;
+  if (actionResult.status !== "success") return true;
   if (actionResult.safeFallbackAction === "deterministic_reply") return true;
   if (actionResult.handoffRequested || actionResult.conversationStatus === "needs_human") return true;
   return false;

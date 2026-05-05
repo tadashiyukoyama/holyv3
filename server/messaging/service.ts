@@ -2085,6 +2085,25 @@ async function buildReplyForPublicMessage(
         return "reply_only";
     }
   };
+  const mapRouteDecisionActionToConciergeStatus = (
+    action: ConversationRouteDecision["action"]
+  ): ConciergeActionResult["status"] => {
+    switch (action) {
+      case "ask_clarification":
+      case "manager_check":
+        return "missing";
+      case "handoff":
+        return "failure";
+      default:
+        return "success";
+    }
+  };
+  const mapRouteDecisionMissing = (action: ConversationRouteDecision["action"], requiredSlots: string[]) => {
+    if (action === "ask_clarification" || action === "manager_check") {
+      return requiredSlots.length ? requiredSlots : ["manager_confirmation"];
+    }
+    return [];
+  };
   const recordConciergeActionResult = (
     patch: Omit<Parameters<typeof buildConciergeActionResult>[0], "turnId" | "route" | "handler">
   ) => {
@@ -2096,9 +2115,11 @@ async function buildReplyForPublicMessage(
     });
     return conciergeActionResult;
   };
+  const initialConciergeStatus = mapRouteDecisionActionToConciergeStatus(routeDecision.action);
   recordConciergeActionResult({
     action: mapRouteDecisionActionToConciergeAction(routeDecision.action),
-    success: routeDecision.action === "handoff" ? false : true,
+    status: initialConciergeStatus,
+    success: initialConciergeStatus === "success",
     conversationStatus:
       routeDecision.action === "manager_check"
         ? "needs_human"
@@ -2108,7 +2129,16 @@ async function buildReplyForPublicMessage(
     handoffRequested: false,
     activeFlow: activeReservationDraft?.active ? "reservation" : null,
     activeFlowPaused: Boolean(activeReservationDraft?.active && routeDecision.action === "handoff"),
-    safeFallbackAction: routeDecision.action === "handoff" ? "handoff" : undefined,
+    safeFallbackAction:
+      routeDecision.action === "ask_clarification"
+        ? "ask_clarification"
+        : routeDecision.action === "manager_check"
+          ? "manager_check"
+          : routeDecision.action === "handoff"
+            ? "handoff"
+            : undefined,
+    reason: routeDecision.reason,
+    missing: mapRouteDecisionMissing(routeDecision.action, routeDecision.requiredSlots),
     verifiedFacts: [],
   });
   if (conciergeRuntimeConfig.shadowAuditEnabled) {
@@ -2177,12 +2207,15 @@ async function buildReplyForPublicMessage(
     });
     recordConciergeActionResult({
       action: "manager_check",
-      success: true,
+      status: "missing",
+      success: false,
       conversationStatus: "needs_human",
       handoffRequested: true,
       activeFlow: activeReservationDraft?.active ? "reservation" : null,
       activeFlowPaused: Boolean(activeReservationDraft?.active),
       safeFallbackAction: "manager_check",
+      reason: routeDecision.reason,
+      missing: routeDecision.requiredSlots.length ? routeDecision.requiredSlots : ["manager_confirmation"],
       verifiedFacts: [],
     });
 

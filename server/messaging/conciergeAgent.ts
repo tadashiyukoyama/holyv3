@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { analyzePublicMessage, buildDeterministicPublicAssistantAnalysis, type PublicAssistantAnalysis, type PublicAssistantAnalysisInput } from "./assistantBrain";
 import type { ConversationAction, ConversationRoute, ConversationRouteDecision, ConversationRouteGuardStatus, ConversationRouteHandler } from "./conversationRouter";
-import type { PublicChannelCode } from "../modules/messaging/core";
+import type { ActionResult, PublicChannelCode } from "../modules/messaging/core";
 
 export type ConciergePlannerSource = "openai" | "deterministic";
 
@@ -51,41 +51,8 @@ export type ConciergePolicyResult = {
   blockedBecause?: string;
 };
 
-export type ConciergeActionResult = {
+export type ConciergeActionResult = ActionResult & {
   turnId: string;
-  ok: boolean;
-  action:
-    | "none"
-    | "reply_only"
-    | "handoff"
-    | "pause_flow"
-    | "resume_flow"
-    | "create_reservation"
-    | "update_reservation_draft"
-    | "create_service_case"
-    | "manager_check";
-  success: boolean;
-  partial?: boolean;
-  conversationStatus?: "open" | "needs_human" | "resolved";
-  handoffRequested?: boolean;
-  reservationCreated?: boolean;
-  reservationCode?: string | null;
-  serviceCaseCreated?: boolean;
-  serviceCaseCode?: string | null;
-  activeFlow?: string | null;
-  activeFlowPaused?: boolean;
-  errorCode?: string;
-  safeFallbackAction?:
-    | "ask_clarification"
-    | "handoff"
-    | "manager_check"
-    | "retry_later"
-    | "deterministic_reply";
-  verifiedFacts: Array<{
-    key: string;
-    value: unknown;
-    source: "database" | "policy" | "tool" | "static_knowledge" | "user";
-  }>;
 };
 
 export type ConciergeComposerInput = {
@@ -317,6 +284,9 @@ export function buildConciergeActionResult(input: {
   route: ConversationRoute | null;
   handler: ConversationRouteHandler | null;
   action?: ConciergeActionResult["action"] | null;
+  status?: ConciergeActionResult["status"];
+  reason?: string | null;
+  missing?: string[];
   success?: boolean;
   partial?: boolean;
   conversationStatus?: ConciergeActionResult["conversationStatus"];
@@ -331,8 +301,12 @@ export function buildConciergeActionResult(input: {
   safeFallbackAction?: ConciergeActionResult["safeFallbackAction"];
   verifiedFacts?: ConciergeActionResult["verifiedFacts"];
 }): ConciergeActionResult {
-  const success = input.errorCode ? false : input.success ?? true;
-  const handoffRequested = success && Boolean(input.handoffRequested);
+  const status =
+    input.status ??
+    (input.errorCode || input.success === false ? "failure" : "success");
+  const success = status === "success";
+  const ok = status !== "failure";
+  const handoffRequested = Boolean(input.handoffRequested);
   const reservationCreated = Boolean(input.reservationCreated);
   const serviceCaseCreated = Boolean(input.serviceCaseCreated);
   const inferredAction: ConciergeActionResult["action"] =
@@ -349,7 +323,8 @@ export function buildConciergeActionResult(input: {
 
   return {
     turnId: input.turnId,
-    ok: !input.errorCode,
+    ok,
+    status,
     action: inferredAction,
     success,
     partial: input.partial,
@@ -363,6 +338,8 @@ export function buildConciergeActionResult(input: {
     activeFlowPaused: input.activeFlowPaused ?? false,
     errorCode: input.errorCode ?? undefined,
     safeFallbackAction: input.safeFallbackAction,
+    reason: input.reason ?? input.errorCode ?? null,
+    missing: input.missing ?? [],
     verifiedFacts: input.verifiedFacts ?? [],
   };
 }
