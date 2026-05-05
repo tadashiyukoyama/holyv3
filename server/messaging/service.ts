@@ -8,6 +8,7 @@ import { buildConversationDecisionAudit, logConversationDecision } from "./conve
 import { getBirthdayCoupon, summarizeCouponPolicy, type PublicCoupon } from "./replyGeneration";
 import { buildPublicAssistantKnowledgeBlock } from "./assistantKnowledge";
 import { buildPublicConversationPlan } from "./publicConversationOrchestrator";
+import { buildConversationTurnFrame, decideConversationRoute, type ConversationRouteDecision, type ConversationTurnFrame } from "./conversationRouter";
 import { extractReservationBridgeContext, parseReservationBridgeContext } from "./reservationBridgeContext";
 import {
   appendHistoryEntry,
@@ -328,6 +329,8 @@ function toReservationDraftSnapshot(draft: ReservationDraftState | null): Reserv
   if (!draft) return null;
   return {
     active: draft.active,
+    pausedAt: draft.pausedAt ?? null,
+    confirmationPending: draft.confirmationPending ?? false,
     step: draft.step,
     houseKey: draft.houseKey ?? null,
     name: draft.name ?? null,
@@ -337,6 +340,18 @@ function toReservationDraftSnapshot(draft: ReservationDraftState | null): Reserv
     time: draft.time ?? null,
     partySize: draft.partySize ?? null,
     rescheduleOfferPending: draft.rescheduleOfferPending ?? false,
+  };
+}
+
+function toReservationRouterSnapshot(draft: ReservationDraftState | null): NonNullable<ConversationTurnFrame["reservationDraft"]> | null {
+  if (!draft) return null;
+  return {
+    active: draft.active,
+    pausedAt: draft.pausedAt ?? null,
+    confirmationPending: draft.confirmationPending ?? false,
+    step: draft.step,
+    houseKey: draft.houseKey ?? null,
+    reservationId: draft.reservationId ?? null,
   };
 }
 
@@ -1929,6 +1944,25 @@ async function buildReplyForPublicMessage(
   }
   const events = await getUpcomingEvents(6, resolvedHouseKey);
   const houseKnowledge = buildPublicAssistantKnowledgeBlock({ houseKey: resolvedHouseKey ?? null, events });
+  const turnFrame = buildConversationTurnFrame({
+    conversationId: conversation.id,
+    contactId: context.contact.id,
+    channelCode: input.channelCode,
+    message: input.message,
+    analysis,
+    conversationMetadata: conversation.metadata ?? null,
+    recentMessages,
+    conversationHouseKey,
+    detectedHouseKey: detectedHouse?.key ?? null,
+    resolvedHouseKey: resolvedHouseKey ?? null,
+    houseKnowledge,
+    events,
+    contactName: effectiveContactName,
+    language: resolvedPreferredLanguage,
+    reservationDraft: toReservationRouterSnapshot(activeReservationDraft),
+    careerDraft: null,
+  });
+  const routeDecision = decideConversationRoute(turnFrame);
   const conversationPlan = buildPublicConversationPlan({
     analysis,
     message: input.message,
@@ -1941,9 +1975,12 @@ async function buildReplyForPublicMessage(
     events,
     contactName: effectiveContactName,
     language: resolvedPreferredLanguage,
+    routeDecision,
   });
 
   const managerCheckRequested =
+    routeDecision.action === "manager_check" ||
+    routeDecision.knowledgeGuard.status === "manager_check" ||
     conversationPlan.replyResolution.routeTag === "manager-check" ||
     isLikelyUnconfirmedOperationalQuestion(input.message, houseKnowledge);
   if (managerCheckRequested) {
@@ -2100,6 +2137,7 @@ async function buildReplyForPublicMessage(
       hasPriorAssistantReply: conversationPlan.policy.hasPriorAssistantReply,
       reply,
       state: nextDialogStateWithIntent,
+      routeDecision,
     });
     logConversationDecision(decisionAudit);
 
@@ -2174,6 +2212,7 @@ async function buildReplyForPublicMessage(
       analysis,
       preferredLanguage: resolvedPreferredLanguage ?? "pt",
       events,
+      routeDecision,
       activeFlowDecision: activeReservationFlowDecision,
     })) as ReservationFlowResult | null;
     if (reservationFlow?.reply) {

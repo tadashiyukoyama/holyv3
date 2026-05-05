@@ -29,6 +29,25 @@ describe("conversation audit", () => {
       hasPriorAssistantReply: false,
       reply: "Perfeito, vamos seguir.",
       state: null,
+      routeDecision: {
+        route: "reservation",
+        handler: "reservationConversation",
+        action: "continue_flow",
+        confidence: 0.97,
+        reason: "Reservation flow already active",
+        priority: "high",
+        activeFlowPolicy: "stay_in_flow",
+        requiredSlots: ["date"],
+        knowledgeGuard: {
+          status: "trusted",
+          reason: "Supported route",
+        },
+        trace: {
+          matchedSignals: ["reservation_signal"],
+          blockedRoutes: [],
+          notes: ["active reservation preserved"],
+        },
+      } as any,
     });
 
     expect(audit.responseSummary).toBe("Reserva em andamento no balcao premium");
@@ -40,6 +59,9 @@ describe("conversation audit", () => {
     expect(audit.fallbackReason).toBeNull();
     expect(audit.missingFields).toContain("date");
     expect(audit.routeTag).toBe("analysis");
+    expect(audit.routeV2).toBe("reservation");
+    expect(audit.routeV2Handler).toBe("reservationConversation");
+    expect(audit.routeV2GuardStatus).toBe("trusted");
   });
 
   it("marks deterministic or seed decisions as technical fallback", () => {

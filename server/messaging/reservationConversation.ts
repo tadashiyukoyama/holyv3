@@ -31,6 +31,7 @@ import {
 import { createTelegramAlertSafe } from "./managerAlerts";
 import { buildPublicGeneralHelpReply, buildPublicInformationReply, isInformationIntent } from "./publicResponseTools";
 import type { AssistantEventSummary } from "./assistantKnowledge";
+import type { ConversationRouteDecision } from "./conversationRouter";
 import {
   applyReservationAnalysisToDraft,
   buildActiveReservationDraft,
@@ -356,6 +357,7 @@ export async function maybeHandleReservationConversation(params: {
   preferredLanguage?: ReplyLanguage | null;
   events?: AssistantEventSummary[];
   activeFlowDecision?: ActiveReservationFlowDecision | null;
+  routeDecision?: ConversationRouteDecision | null;
 }) {
   const { input, contact, conversationId, conversationHouseKey, settings, preferenceRows, analysis } = params;
   const preferredLanguage = params.preferredLanguage ?? "pt";
@@ -363,6 +365,7 @@ export async function maybeHandleReservationConversation(params: {
   const normalizedRows = preferenceRows.map(row => ({ prefKey: row.prefKey, prefValue: row.prefValue ?? "" }));
   const preferenceMap = buildLatestPreferenceMap(normalizedRows);
   const savedDraft = extractReservationDraft(preferenceMap[RESERVATION_DRAFT_KEY]);
+  const routeDecision = params.routeDecision ?? null;
   const wantsResume = isReservationResumeIntent(input.message);
   const savedDraftStep = savedDraft?.step && savedDraft.step !== "completed" ? (savedDraft.step as Exclude<ReservationDraftStep, "completed">) : null;
   const reservationRelatedMessage = input.intent === "reservation" || analysis?.intent === "reservation" || isReservationSignal(input.message) || wantsResume;
@@ -373,7 +376,14 @@ export async function maybeHandleReservationConversation(params: {
       isReservationResumeIntent(input.message) ||
       isTruthlike(input.message) ||
       wantsResume);
-  const reservationSignal = reservationRelatedMessage || reservationContinuationSignal || Boolean(savedDraft?.active);
+  const routeAllowsReservationHandling =
+    !routeDecision ||
+    routeDecision.route === "reservation" ||
+    routeDecision.route === "reservation_cancel" ||
+    routeDecision.route === "human_handoff" ||
+    routeDecision.activeFlowPolicy === "pause_for_service" ||
+    routeDecision.activeFlowPolicy === "soft_pause";
+  const reservationSignal = routeAllowsReservationHandling && (reservationRelatedMessage || reservationContinuationSignal || Boolean(savedDraft?.active));
   if (!reservationSignal) return null;
 
   const nowIso = new Date().toISOString();
@@ -435,6 +445,26 @@ export async function maybeHandleReservationConversation(params: {
               language: preferredLanguage,
             })
           : null);
+
+  const shouldPauseForRoute =
+    Boolean(savedDraft?.active) &&
+    Boolean(routeDecision) &&
+    (() => {
+      if (!routeDecision) return false;
+      return (
+        routeDecision.route !== "reservation" &&
+        routeDecision.route !== "reservation_cancel" &&
+        routeDecision.route !== "human_handoff" &&
+        (routeDecision.activeFlowPolicy === "pause_for_service" || routeDecision.activeFlowPolicy === "soft_pause")
+      );
+    })();
+
+  if (shouldPauseForRoute) {
+    const pausedDraft = buildPausedReservationDraft(draft, nowIso);
+    await savePreferences(contact.id, { [RESERVATION_DRAFT_KEY]: serializeReservationDraft(pausedDraft) }, input.channelCode);
+    await syncContactDetails();
+    return null;
+  }
 
   if (activeFlowDecision) {
     console.info(

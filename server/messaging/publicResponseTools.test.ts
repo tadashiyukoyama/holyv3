@@ -35,9 +35,16 @@ describe("public response tools", () => {
     expect(reply).toContain("maps.app.goo.gl");
   });
 
-  it("returns a consultive public units fallback for hours without a selected house", () => {
+  it("asks for the house when location has no selected unit", () => {
+    const reply = buildPublicLocationReply(null);
+    expect(reply).toContain("Qual unidade voce prefere");
+    expect(reply).toContain("endereco exato");
+  });
+
+  it("asks for the house when hours has no selected unit", () => {
     const reply = buildPublicHoursReply(null);
-    expect(reply).toContain("https://holywaterbeer.com/unidades");
+    expect(reply).toContain("Qual unidade voce prefere");
+    expect(reply).toContain("horario exato");
   });
 
   it("returns a consultive public agenda fallback for events without a selected house", () => {

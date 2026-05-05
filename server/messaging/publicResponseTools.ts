@@ -1,7 +1,7 @@
 import { PUBLIC_SITE_PATHS } from "../../site/shared/publicRoutes";
 import { buildHolywaterPublicSiteUrl } from "../../shared/runtimeUrls";
 import { getHouseByKey, type HouseKey } from "./houseDirectory";
-import { getHouseProfile, summarizePublicEvents, type AssistantEventSummary } from "./assistantKnowledge";
+import { buildHouseSelectionPrompt, getHouseProfile, summarizePublicEvents, type AssistantEventSummary } from "./assistantKnowledge";
 import { buildPremiumHelpFallbackReply } from "./fallbackReplies";
 import type { ReplyLanguage } from "./conversationHelpers";
 
@@ -82,8 +82,8 @@ export function buildPublicLocationReply(houseKey: HouseKey | null, language: Re
   }
 
   return language === "en"
-    ? `We have two houses. Check addresses, hours and directions at ${unitsUrl}.`
-    : `Temos duas unidades. Veja enderecos, horarios e rotas em ${unitsUrl}.`;
+    ? `Which house do you mean: Jundiai or Sao Caetano do Sul? If you tell me the unit, I can send the exact address.`
+    : `${buildHouseSelectionPrompt()} Se me disser a unidade, eu te passo o endereco exato.`;
 }
 
 export function buildPublicHoursReply(houseKey: HouseKey | null, language: ReplyLanguage = "pt") {
@@ -112,8 +112,8 @@ export function buildPublicHoursReply(houseKey: HouseKey | null, language: Reply
   }
 
   return language === "en"
-    ? `Perfect. I have the house hours at ${unitsUrl}. If you want, I can also guide you to the best house to visit.`
-    : `Perfeito. Eu tenho os horarios das unidades em ${unitsUrl}. Se quiser, eu tambem posso te orientar sobre a melhor casa para ir.`;
+    ? `Which house do you mean: Jundiai or Sao Caetano do Sul? If you tell me the unit, I can send the exact hours.`
+    : `${buildHouseSelectionPrompt()} Se me disser a unidade, eu te passo o horario exato.`;
 }
 
 export function buildPublicEventsReply(events: AssistantEventSummary[], houseKey: HouseKey | null, language: ReplyLanguage = "pt") {

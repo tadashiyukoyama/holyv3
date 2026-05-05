@@ -281,6 +281,151 @@ describe("reservation conversation alerts", () => {
     expect(result?.reservationId).toBe("res-1");
   });
 
+  it("defers side topics to the public router when the route decision says answer and resume", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "site_chat",
+        externalId: "site-side-topic",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "cardapio",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-1",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-side-topic",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("time"),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        intent: "other",
+        action: "reply",
+        reservation: {
+          step: null,
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: null,
+          missing: [],
+        },
+      }) as any,
+      preferredLanguage: "pt",
+      events: [],
+      routeDecision: {
+        route: "menu",
+        handler: "publicReplyRouting",
+        action: "reply",
+        confidence: 0.95,
+        reason: "Menu question should resume the active reservation",
+        priority: "normal",
+        activeFlowPolicy: "answer_and_resume",
+        requiredSlots: ["house"],
+        knowledgeGuard: {
+          status: "trusted",
+          reason: "Supported route",
+        },
+        trace: {
+          matchedSignals: ["menu"],
+          blockedRoutes: [],
+          notes: ["public reply should handle the side topic"],
+        },
+      } as any,
+    });
+
+    expect(result).toBeNull();
+    expect(savePreferencesMock).not.toHaveBeenCalled();
+  });
+
+  it("pauses an active reservation when the route decision requires service handling", async () => {
+    const result = await maybeHandleReservationConversation({
+      input: {
+        channelCode: "site_chat",
+        externalId: "site-career-topic",
+        displayName: "Cesar",
+        phone: "11999999999",
+        email: null,
+        message: "Tem vaga de cozinheiro?",
+        intent: "other",
+        partySize: null,
+        metadata: null,
+        preferences: null,
+      },
+      contact: {
+        id: "contact-1",
+        displayName: "Cesar",
+        phone: "11999999999",
+        customerId: null,
+      },
+      conversationId: "conv-career-topic",
+      conversationHouseKey: "jundiai",
+      settings: {},
+      preferenceRows: [
+        {
+          prefKey: "reservation_draft",
+          prefValue: buildActiveReservationDraft("time"),
+        },
+      ],
+      analysis: buildActiveReservationAnalysis({
+        intent: "other",
+        action: "reply",
+        reservation: {
+          step: null,
+          houseKey: "jundiai",
+          name: "Cesar",
+          phone: "11999999999",
+          email: null,
+          date: "2026-05-02",
+          time: null,
+          partySize: null,
+          missing: [],
+        },
+      }) as any,
+      preferredLanguage: "pt",
+      events: [],
+      routeDecision: {
+        route: "career",
+        handler: "careerConversation",
+        action: "start_flow",
+        confidence: 0.94,
+        reason: "Career question should pause the active reservation",
+        priority: "normal",
+        activeFlowPolicy: "pause_for_service",
+        requiredSlots: ["name", "phone"],
+        knowledgeGuard: {
+          status: "trusted",
+          reason: "Supported route",
+        },
+        trace: {
+          matchedSignals: ["career"],
+          blockedRoutes: ["reservation"],
+          notes: ["reservation should be paused for career"],
+        },
+      } as any,
+    });
+
+    expect(result).toBeNull();
+    expect(savePreferencesMock).toHaveBeenCalled();
+    const savedDraft = readSavedReservationDraft();
+    expect(savedDraft?.active).toBe(false);
+    expect(savedDraft?.pausedAt).toBeTruthy();
+  });
+
   it("prefers the explicit payload phone over digits parsed from the message", async () => {
     const setMock = vi.fn(() => ({
       where: vi.fn().mockResolvedValue(undefined),
