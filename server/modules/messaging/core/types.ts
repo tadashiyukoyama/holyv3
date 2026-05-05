@@ -119,6 +119,38 @@ export interface ManagerAlertInput {
   payload?: Record<string, unknown> | null;
 }
 
+export type ActionResultStatus = "success" | "failure" | "missing";
+
+export type ActionResult = {
+  status: ActionResultStatus;
+  reason: string | null;
+  missing: string[];
+  ok: boolean;
+  action: "none" | "reply_only" | "handoff" | "pause_flow" | "resume_flow" | "create_reservation" | "update_reservation_draft" | "create_service_case" | "manager_check";
+  success: boolean;
+  partial?: boolean;
+  conversationStatus?: "open" | "needs_human" | "resolved";
+  handoffRequested?: boolean;
+  reservationCreated?: boolean;
+  reservationCode?: string | null;
+  serviceCaseCreated?: boolean;
+  serviceCaseCode?: string | null;
+  activeFlow?: string | null;
+  activeFlowPaused?: boolean;
+  errorCode?: string;
+  safeFallbackAction?:
+    | "ask_clarification"
+    | "handoff"
+    | "manager_check"
+    | "retry_later"
+    | "deterministic_reply";
+  verifiedFacts: Array<{
+    key: string;
+    value: unknown;
+    source: "database" | "policy" | "tool" | "static_knowledge" | "user";
+  }>;
+};
+
 export type PublicReplyResult = {
   reply: string | null;
   handoffRequested?: boolean;
