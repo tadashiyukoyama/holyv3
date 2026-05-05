@@ -54,13 +54,37 @@ vi.mock("./repository", () => ({
   upsertContactIdentity: upsertContactIdentityMock,
 }));
 
-const { ensureCustomerAndContact, listMessagingContacts, loadContactContext } = await import("./service");
+const { buildContactCaptureInput, ensureCustomerAndContact, listMessagingContacts, loadContactContext } = await import("./service");
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe("contacts service", () => {
+  it("canonicalizes a public message into the CRM capture contract", () => {
+    expect(
+      buildContactCaptureInput({
+        channelCode: "instagram",
+        externalId: " ig-1 ",
+        displayName: " Maria ",
+        phone: " 11 99999-8888 ",
+        email: " maria@example.com ",
+        message: "oi",
+        intent: "faq",
+        metadata: { senderUsername: " maria.insta " },
+        preferences: { canal_preferido: "Instagram" },
+      })
+    ).toEqual({
+      channelCode: "instagram",
+      externalId: "ig-1",
+      displayName: "Maria",
+      phone: "5511999998888",
+      email: "maria@example.com",
+      metadata: { senderUsername: " maria.insta " },
+      preferences: { canal_preferido: "Instagram" },
+    });
+  });
+
   it("updates an existing contact and customer when the channel identity already exists", async () => {
     const contact = {
       id: "contact-1",
@@ -84,7 +108,6 @@ describe("contacts service", () => {
       displayName: "Visitante do site",
       phone: "(11) 98888-7777",
       email: "new@example.com",
-      message: "oi",
       metadata: { source: "web" },
     });
 
@@ -97,7 +120,7 @@ describe("contacts service", () => {
       lastSeenAt: expect.any(Date),
       updatedAt: expect.any(Date),
       notes: "existing notes",
-      profile: { source: "web" },
+      profile: { legacy: true, source: "web", sourceChannel: "whatsapp" },
     });
     expect(updateCustomerMock).toHaveBeenCalledWith("customer-1", {
       name: "Ana",
@@ -106,9 +129,17 @@ describe("contacts service", () => {
       lastChannel: "whatsapp",
       updatedAt: expect.any(Date),
     });
+    expect(upsertContactIdentityMock).toHaveBeenCalledWith({
+      contactId: "contact-1",
+      channelCode: "whatsapp",
+      externalId: "external-1",
+      externalHandle: "Ana",
+      externalPhone: "5511988887777",
+      metadata: { source: "web" },
+      lastSeenAt: expect.any(Date),
+    });
     expect(createCustomerMock).not.toHaveBeenCalled();
     expect(createContactMock).not.toHaveBeenCalled();
-    expect(upsertContactIdentityMock).not.toHaveBeenCalled();
   });
 
   it("reuses an existing customer when the inbound phone matches a legacy format", async () => {
@@ -148,14 +179,13 @@ describe("contacts service", () => {
       displayName: "Visitante do site",
       phone: "11 99999-9999",
       email: null,
-      message: "oi",
       metadata: null,
     });
 
     expect(result).toBe(contact);
     expect(createCustomerMock).not.toHaveBeenCalled();
     expect(updateCustomerMock).toHaveBeenCalledWith("customer-existing", {
-      name: "Visitante do site",
+      name: "Ana",
       phone: "5511999999999",
       lastContactAt: expect.any(Date),
       lastChannel: "site_chat",
@@ -203,7 +233,6 @@ describe("contacts service", () => {
       displayName: "Visitante do site",
       phone: "11 98765-4321",
       email: null,
-      message: "oi",
       metadata: null,
     });
 
@@ -213,7 +242,6 @@ describe("contacts service", () => {
       displayName: "Visitante do site",
       phone: "+55 (11) 98765-4321",
       email: null,
-      message: "oi de novo",
       metadata: null,
     });
 
@@ -271,7 +299,6 @@ describe("contacts service", () => {
       displayName: "Visitante do site",
       phone: null,
       email: null,
-      message: "oi",
       metadata: null,
     });
 
@@ -303,6 +330,80 @@ describe("contacts service", () => {
       externalHandle: "Visitante do site",
       externalPhone: null,
       metadata: null,
+      lastSeenAt: expect.any(Date),
+    });
+  });
+
+  it("prefers canonical channel metadata when the public display name is generic", async () => {
+    const contact = {
+      id: "contact-meta",
+      customerId: "customer-meta",
+      displayName: "Cesar Yukoyama",
+      phone: null,
+      email: null,
+      notes: null,
+      profile: null,
+      sourceChannel: "instagram",
+    };
+
+    findContactIdentityMock.mockResolvedValueOnce(null);
+    findContactByPhoneMock.mockResolvedValueOnce(null);
+    findCustomerByPhoneMock.mockResolvedValueOnce(null);
+    findContactByCustomerIdMock.mockResolvedValueOnce(null);
+    createCustomerMock.mockResolvedValueOnce("customer-meta");
+    createContactMock.mockResolvedValueOnce("contact-meta");
+    findContactByIdMock.mockResolvedValueOnce(contact);
+
+    const result = await ensureCustomerAndContact({
+      channelCode: "instagram",
+      externalId: "ig-2",
+      displayName: "Visitante do site",
+      phone: null,
+      email: null,
+      metadata: {
+        contactName: "Cesar Yukoyama",
+        senderUsername: "cesar.yukoyama",
+      },
+    });
+
+    expect(result).toBe(contact);
+    expect(createCustomerMock).toHaveBeenCalledWith({
+      name: "Cesar Yukoyama",
+      company: null,
+      phone: null,
+      notes: "Contato criado via instagram",
+      historySummary: "Contato criado via instagram",
+      lastContactAt: expect.any(Date),
+      lastChannel: "instagram",
+    });
+    expect(createContactMock).toHaveBeenCalledWith({
+      customerId: "customer-meta",
+      contactType: "customer",
+      displayName: "Cesar Yukoyama",
+      phone: null,
+      email: null,
+      notes: JSON.stringify({
+        contactName: "Cesar Yukoyama",
+        senderUsername: "cesar.yukoyama",
+      }),
+      profile: {
+        contactName: "Cesar Yukoyama",
+        senderUsername: "cesar.yukoyama",
+        sourceChannel: "instagram",
+      },
+      lastSeenAt: expect.any(Date),
+      sourceChannel: "instagram",
+    });
+    expect(upsertContactIdentityMock).toHaveBeenCalledWith({
+      contactId: "contact-meta",
+      channelCode: "instagram",
+      externalId: "ig-2",
+      externalHandle: "cesar.yukoyama",
+      externalPhone: null,
+      metadata: {
+        contactName: "Cesar Yukoyama",
+        senderUsername: "cesar.yukoyama",
+      },
       lastSeenAt: expect.any(Date),
     });
   });
