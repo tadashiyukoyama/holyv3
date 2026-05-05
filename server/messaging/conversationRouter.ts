@@ -62,7 +62,7 @@ export type ConversationRouteDecision = {
 
 type ReservationFlowSnapshot = Pick<
   ReservationDraftSnapshot,
-  "active" | "pausedAt" | "confirmationPending" | "step" | "houseKey"
+  "active" | "pausedAt" | "confirmationPending" | "pendingChange" | "step" | "houseKey"
 > & {
   reservationId?: string | null;
 };
@@ -221,6 +221,8 @@ function detectReservationSignals(frame: ConversationTurnFrame, normalized: stri
     frame.analysis.action === "reservation_create" ||
     frame.analysis.action === "reservation_continue" ||
     frame.analysis.action === "reservation_cancel" ||
+    frame.analysis.reservationChange.action === "update_reservation_draft" ||
+    Boolean(frame.analysis.reservationChange.pendingChange) ||
     (Boolean(frame.reservationDraft?.active) && reservationTextSignal)
   );
 }

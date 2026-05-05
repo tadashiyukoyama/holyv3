@@ -138,6 +138,7 @@ import type {
   PublicChannelCode,
   PublicMessageInput,
   PublicReplyResult,
+  ReservationDraftPendingChange,
   ReservationDraftState,
   ReservationDraftStep,
   ServiceCaptureDraftState,
@@ -262,6 +263,19 @@ export function extractReservationDraft(raw?: string | null): ReservationDraftSt
   try {
     const parsed = JSON.parse(raw) as Partial<ReservationDraftState>;
     if (!parsed || typeof parsed !== "object" || typeof parsed.flowId !== "string") return null;
+    const pendingChangeRaw = parsed.pendingChange;
+    const pendingChange =
+      pendingChangeRaw &&
+      typeof pendingChangeRaw === "object" &&
+      (pendingChangeRaw.field === "date" ||
+        pendingChangeRaw.field === "time" ||
+        pendingChangeRaw.field === "partySize" ||
+        pendingChangeRaw.field === "name" ||
+        pendingChangeRaw.field === "phone") &&
+      typeof pendingChangeRaw.requestedAt === "string" &&
+      pendingChangeRaw.reason === "user_requested_change"
+        ? (pendingChangeRaw as ReservationDraftPendingChange)
+        : null;
     return {
       flowId: parsed.flowId,
       active: Boolean(parsed.active),
@@ -299,6 +313,7 @@ export function extractReservationDraft(raw?: string | null): ReservationDraftSt
       date: typeof parsed.date === "string" ? parsed.date : null,
       time: typeof parsed.time === "string" ? parsed.time : null,
       partySize: typeof parsed.partySize === "number" ? parsed.partySize : null,
+      pendingChange,
       waitlistOfferPending: Boolean(parsed.waitlistOfferPending),
       waitlistEntryId: typeof parsed.waitlistEntryId === "string" ? parsed.waitlistEntryId : null,
       waitlistRequestedAt: typeof parsed.waitlistRequestedAt === "string" ? parsed.waitlistRequestedAt : null,
@@ -332,6 +347,7 @@ function toReservationDraftSnapshot(draft: ReservationDraftState | null): Reserv
     active: draft.active,
     pausedAt: draft.pausedAt ?? null,
     confirmationPending: draft.confirmationPending ?? false,
+    pendingChange: draft.pendingChange ?? null,
     step: draft.step,
     houseKey: draft.houseKey ?? null,
     name: draft.name ?? null,
@@ -350,6 +366,7 @@ function toReservationRouterSnapshot(draft: ReservationDraftState | null): NonNu
     active: draft.active,
     pausedAt: draft.pausedAt ?? null,
     confirmationPending: draft.confirmationPending ?? false,
+    pendingChange: draft.pendingChange ?? null,
     step: draft.step,
     houseKey: draft.houseKey ?? null,
     reservationId: draft.reservationId ?? null,

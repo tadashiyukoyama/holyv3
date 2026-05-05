@@ -48,12 +48,35 @@ export type CustomerCaptureNeeds = {
   shouldConfirmPhone: boolean;
 };
 
+export type ReservationChangeField = "date" | "time" | "partySize" | "name" | "phone";
+
+export type ReservationDraftPendingChange = {
+  field: ReservationChangeField;
+  requestedAt: string;
+  reason: "user_requested_change";
+};
+
+export type ReservationChangeDecision = {
+  action: "none" | "update_reservation_draft";
+  targetFields: ReservationChangeField[];
+  values: {
+    date: string | null;
+    time: string | null;
+    partySize: number | null;
+    name: string | null;
+    phone: string | null;
+  };
+  pendingChange: ReservationDraftPendingChange | null;
+  reason: string;
+};
+
 export type ReservationDraftSnapshot = {
   active?: boolean;
   pausedAt?: string | null;
   confirmationPending?: boolean;
   waitlistOfferPending?: boolean;
   rescheduleOfferPending?: boolean;
+  pendingChange?: ReservationDraftPendingChange | null;
   step?: string | null;
   houseKey?: HouseKey | null;
   name?: string | null;
@@ -119,6 +142,7 @@ export type PublicAssistantAnalysis = {
   responseSummary: string;
   executionSummary: string;
   customerCapture: CustomerCaptureNeeds;
+  reservationChange: ReservationChangeDecision;
   shouldHandoff: boolean;
   confirmationRequired: boolean;
   handoffReason: string | null;
@@ -157,6 +181,25 @@ const PublicAssistantAnalysisSchema = z.object({
   responseSummary: z.string().min(1),
   executionSummary: z.string().min(1),
   customerCapture: CUSTOMER_CAPTURE_SCHEMA,
+  reservationChange: z.object({
+    action: z.enum(["none", "update_reservation_draft"]),
+    targetFields: z.array(z.enum(["date", "time", "partySize", "name", "phone"])).max(5),
+    values: z.object({
+      date: z.string().nullable(),
+      time: z.string().nullable(),
+      partySize: z.number().int().positive().nullable(),
+      name: z.string().nullable(),
+      phone: z.string().nullable(),
+    }),
+    pendingChange: z
+      .object({
+        field: z.enum(["date", "time", "partySize", "name", "phone"]),
+        requestedAt: z.string().min(1),
+        reason: z.literal("user_requested_change"),
+      })
+      .nullable(),
+    reason: z.string().min(1),
+  }),
   reservation: z.object({
     step: z.enum(["house", "name", "phone", "date", "time", "partySize", "completed"]).nullable(),
     houseKey: HOUSE_KEYS.nullable(),
@@ -303,10 +346,19 @@ function buildPlannerResponseSummary(input: {
   houseKey: HouseKey | null;
   shouldClarify: boolean;
   shouldHandoff: boolean;
+  reservationChange: ReservationChangeDecision;
 }) {
   const houseLabel = input.houseKey ? getHouseByKey(input.houseKey)?.label ?? null : null;
   if (input.shouldHandoff) return "Encaminhamento premium para atendimento humano";
   if (input.shouldClarify) return "Resposta premium pedindo o dado que falta";
+  if (input.reservationChange.action === "update_reservation_draft") {
+    const targetFields = input.reservationChange.targetFields.join(", ");
+    return input.reservationChange.pendingChange
+      ? "Solicitacao de ajuste de reserva aguardando dado faltante"
+      : targetFields
+        ? `Atualizacao estruturada de reserva (${targetFields})`
+        : "Atualizacao estruturada de reserva";
+  }
   switch (input.intent) {
     case "reservation":
       return houseLabel ? `Resposta de reserva para ${houseLabel}` : "Resposta de reserva premium";
@@ -334,9 +386,15 @@ function buildPlannerExecutionSummary(input: {
   shouldClarify: boolean;
   shouldHandoff: boolean;
   serviceSector: PublicServiceSector;
+  reservationChange: ReservationChangeDecision;
 }) {
   if (input.shouldHandoff) return "Handoff pendente para humano";
   if (input.shouldClarify) return "Clarificacao solicitada";
+  if (input.reservationChange.action === "update_reservation_draft") {
+    return input.reservationChange.pendingChange
+      ? "Ajuste de reserva aguardando dado faltante"
+      : "Atualizacao estruturada de reserva";
+  }
   switch (input.action) {
     case "reservation_create":
       return "Fluxo de reserva iniciado";
@@ -394,6 +452,144 @@ function isReservationContinuationSignal(message: string) {
     /\b(onde\s+paramos|onde\s+ficamos)\b/,
     /^(sim|s|ok|okay|claro|pode|confirmo|confirmado|nao|não|cancelar|cancela|depois|deixa|agora nao|agora não|yes|y|yeah|yep|sure|of course|cancel|later|not now)$/,
   ].some(pattern => pattern.test(normalized));
+}
+
+function detectReservationChangeFields(message: string): ReservationChangeField[] {
+  const normalized = normalizeText(message);
+  const fields = new Set<ReservationChangeField>();
+
+  if (!normalized) return [];
+
+  if (parseReservationDate(message) || (isReservationChangeVerb(message) && /\b(data|dia|nova data|mudar a data|trocar a data|alterar a data)\b/.test(normalized))) {
+    fields.add("date");
+  }
+  if ((/\d/.test(normalized) || /\b(meio\s*dia|meio-dia)\b/.test(normalized)) && parseReservationTime(message, true)) {
+    fields.add("time");
+  }
+  if (isReservationChangeVerb(message) && /\b(horario|horário|hora|horas|novo horario|novo horário|mudar o horario|mudar o horário|trocar o horario|trocar o horário|alterar o horario|alterar o horário)\b/.test(normalized)) {
+    fields.add("time");
+  }
+  if (parseReservationPartySize(message, true) || (isReservationChangeVerb(message) && /\b(pessoas?|pax|quantidade|quantas pessoas|mudar a quantidade|trocar a quantidade|alterar a quantidade|mais pessoas|menos pessoas|crian[cç]as?)\b/.test(normalized))) {
+    fields.add("partySize");
+  }
+  if (parseReservationName(message) || (isReservationChangeVerb(message) && /\b(nome|nome da reserva|mudar o nome|trocar o nome|alterar o nome)\b/.test(normalized))) {
+    fields.add("name");
+  }
+  if (parseReservationPhone(message) || (isReservationChangeVerb(message) && /\b(telefone|celular|whatsapp|whats|fone|numero de whatsapp|número de whatsapp|mudar o telefone|trocar o telefone|alterar o telefone)\b/.test(normalized))) {
+    fields.add("phone");
+  }
+
+  return Array.from(fields);
+}
+
+function isReservationChangeVerb(message: string) {
+  const normalized = normalizeText(message);
+  return /\b(mudar|trocar|alterar|ajustar|atualizar|modificar|corrigir|editar|troca|mudanca|mudança|change|update)\b/.test(normalized);
+}
+
+function buildReservationChangeDecision(input: PublicAssistantAnalysisInput, reservationDraft: ReservationDraftSnapshot | null): ReservationChangeDecision {
+  const requestedAt = input.currentDateTime?.trim() || new Date().toISOString();
+  const currentPendingChange = reservationDraft?.pendingChange ?? null;
+  const reservationContext = Boolean(currentPendingChange) || Boolean(reservationDraft?.active) || Boolean(reservationDraft?.confirmationPending);
+  const detectedFields = reservationContext ? detectReservationChangeFields(input.message) : [];
+  const values = currentPendingChange
+    ? (() => {
+        const pendingValues = {
+          date: null as string | null,
+          time: null as string | null,
+          partySize: null as number | null,
+          name: null as string | null,
+          phone: null as string | null,
+        };
+        switch (currentPendingChange.field) {
+          case "date":
+            pendingValues.date = parseReservationDate(input.message);
+            break;
+          case "time":
+            pendingValues.time = parseReservationTime(input.message, true);
+            break;
+          case "partySize":
+            pendingValues.partySize = parseReservationPartySize(input.message, true);
+            break;
+          case "name":
+            pendingValues.name = parseReservationName(input.message);
+            break;
+          case "phone":
+            pendingValues.phone = parseReservationPhone(input.message);
+            break;
+        }
+        return pendingValues;
+      })()
+    : {
+        date: detectedFields.includes("date") ? parseReservationDate(input.message) : null,
+        time: detectedFields.includes("time") ? parseReservationTime(input.message, true) : null,
+        partySize: detectedFields.includes("partySize") ? parseReservationPartySize(input.message, true) : null,
+        name: detectedFields.includes("name") ? parseReservationName(input.message) : null,
+        phone: detectedFields.includes("phone") ? parseReservationPhone(input.message) : null,
+      };
+  const hasStructuredValue = Object.values(values).some(value => value !== null && value !== "");
+  const changeVerb = isReservationChangeVerb(input.message);
+
+  const targetFields = new Set<ReservationChangeField>(currentPendingChange ? [currentPendingChange.field] : detectedFields);
+
+  if (!reservationContext && !currentPendingChange) {
+    return {
+      action: "none",
+      targetFields: [],
+      values,
+      pendingChange: null,
+      reason: "no_reservation_change",
+    };
+  }
+
+  if (!changeVerb && !hasStructuredValue && !currentPendingChange) {
+    return {
+      action: "none",
+      targetFields: [],
+      values,
+      pendingChange: null,
+      reason: "no_reservation_change",
+    };
+  }
+
+  if (!hasStructuredValue && !currentPendingChange && targetFields.size === 0) {
+    return {
+      action: "none",
+      targetFields: [],
+      values,
+      pendingChange: null,
+      reason: "reservation_change_needs_target_field",
+    };
+  }
+
+  const pendingField =
+    currentPendingChange?.field ??
+    (!hasStructuredValue && targetFields.size > 0 ? Array.from(targetFields)[0] : null);
+
+  const pendingChange =
+    pendingField && !hasStructuredValue
+      ? {
+          field: pendingField,
+          requestedAt: currentPendingChange?.requestedAt ?? requestedAt,
+          reason: "user_requested_change" as const,
+        }
+      : null;
+
+  const reason = pendingChange
+    ? currentPendingChange
+      ? "pending_change_missing_value"
+      : "explicit_change_missing_value"
+    : currentPendingChange
+      ? "pending_change_resolved"
+      : "explicit_change_with_value";
+
+  return {
+    action: "update_reservation_draft",
+    targetFields: Array.from(targetFields),
+    values,
+    pendingChange,
+    reason,
+  };
 }
 
 function detectIntent(message: string): PublicAssistantIntent {
@@ -488,7 +684,7 @@ function parseReservationName(message: string) {
   if (/^\d{1,2}[:h]\d{2}$/.test(trimmed) || /^\d{1,2}h$/.test(trimmed)) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
   if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) return null;
-  if (/\b(reserva|reservar|mesa|mesas|pessoa|pessoas|amanha|hoje|horario|hora|funcionamento|cardapio|menu|evento|show)\b/.test(normalized)) {
+  if (/\b(reserva|reservar|mesa|mesas|pessoa|pessoas|amanha|hoje|horario|horarios|hora|horas|funcionamento|cardapio|menu|evento|show)\b/.test(normalized)) {
     return null;
   }
   if (/^(ok|okay|certo|sim|claro|perfeito|confirmar|confirmado|entendi|beleza|obrigado|obrigada|boa noite|boa tarde|bom dia)$/.test(normalized)) {
@@ -639,8 +835,12 @@ export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistant
   const houseKey = explicitHouse ?? conversationHouse;
   const detectedIntent = detectIntent(input.message);
   const hintedIntent = mapLegacyIntentHint(input.intentHint);
-  const intent = detectedIntent === "other" && hintedIntent !== "other" ? hintedIntent : detectedIntent;
   const reservationDraft = input.reservationDraft ?? null;
+  const reservationChange = buildReservationChangeDecision(input, reservationDraft);
+  let intent = detectedIntent === "other" && hintedIntent !== "other" ? hintedIntent : detectedIntent;
+  if (reservationChange.action === "update_reservation_draft") {
+    intent = "reservation";
+  }
   const serviceSector = detectServiceSector(input, intent);
   const serviceUrgent = isServiceSectorUrgent(input.message);
   const customerCapture = buildCustomerCaptureNeeds(input, serviceSector);
@@ -717,6 +917,25 @@ export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistant
     shouldClarify = false;
     clarificationType = "none";
     clarificationQuestion = null;
+  } else if (reservationChange.action === "update_reservation_draft") {
+    action = reservationChange.pendingChange ? "clarify" : "reservation_continue";
+    shouldClarify = Boolean(reservationChange.pendingChange);
+    if (reservationChange.pendingChange) {
+      clarificationType =
+        reservationChange.pendingChange.field === "partySize"
+          ? "party_size"
+          : reservationChange.pendingChange.field;
+      clarificationQuestion =
+        reservationChange.pendingChange.field === "date"
+          ? "Qual dia voce quer ajustar?"
+          : reservationChange.pendingChange.field === "time"
+            ? "Qual horario voce prefere?"
+            : reservationChange.pendingChange.field === "partySize"
+              ? "Para quantas pessoas sera a reserva?"
+              : reservationChange.pendingChange.field === "name"
+                ? "Qual nome devo usar na reserva?"
+                : "Qual telefone devo usar para confirmar a reserva?";
+    }
   } else if (intent === "reservation" || isReservationSignal(input.message) || (Boolean(reservationDraft?.active) && isReservationContinuationSignal(input.message))) {
     action = reservationDraft?.active ? "reservation_continue" : "reservation_create";
     if (customerCapture.needsName) {
@@ -764,12 +983,14 @@ export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistant
     houseKey,
     shouldClarify,
     shouldHandoff,
+    reservationChange,
   });
   const executionSummary = buildPlannerExecutionSummary({
     action,
     shouldClarify,
     shouldHandoff,
     serviceSector,
+    reservationChange,
   });
 
   const draftReply = createDeterministicReply(input, {
@@ -791,6 +1012,7 @@ export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistant
     responseSummary,
     executionSummary,
     customerCapture,
+    reservationChange,
     reservation,
     shouldHandoff,
     confirmationRequired: false,
@@ -820,6 +1042,7 @@ export function buildDeterministicPublicAssistantAnalysis(input: PublicAssistant
     responseSummary,
     executionSummary,
     customerCapture,
+    reservationChange,
     reservation,
     shouldHandoff,
     confirmationRequired,
@@ -889,6 +1112,38 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
           },
           required: ["needsName", "needsPhone", "needsCompany", "shouldConfirmPhone"],
         },
+        reservationChange: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            action: { type: "string", enum: ["none", "update_reservation_draft"] },
+            targetFields: { type: "array", items: { type: "string", enum: ["date", "time", "partySize", "name", "phone"] } },
+            values: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                date: { type: ["string", "null"] },
+                time: { type: ["string", "null"] },
+                partySize: { type: ["number", "null"] },
+                name: { type: ["string", "null"] },
+                phone: { type: ["string", "null"] },
+              },
+              required: ["date", "time", "partySize", "name", "phone"],
+            },
+            pendingChange: {
+              type: ["object", "null"],
+              additionalProperties: false,
+              properties: {
+                field: { type: "string", enum: ["date", "time", "partySize", "name", "phone"] },
+                requestedAt: { type: "string" },
+                reason: { type: "string", enum: ["user_requested_change"] },
+              },
+              required: ["field", "requestedAt", "reason"],
+            },
+            reason: { type: "string" },
+          },
+          required: ["action", "targetFields", "values", "pendingChange", "reason"],
+        },
         reservation: {
           type: "object",
           additionalProperties: false,
@@ -911,7 +1166,28 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
         draftReply: { type: "string" },
         notes: { type: ["string", "null"] },
       },
-      required: ["intent", "confidence", "house", "action", "shouldClarify", "clarificationType", "clarificationQuestion", "serviceSector", "serviceUrgent", "missingFields", "responseSummary", "executionSummary", "customerCapture", "reservation", "shouldHandoff", "confirmationRequired", "handoffReason", "draftReply", "notes"],
+      required: [
+        "intent",
+        "confidence",
+        "house",
+        "action",
+        "shouldClarify",
+        "clarificationType",
+        "clarificationQuestion",
+        "serviceSector",
+        "serviceUrgent",
+        "missingFields",
+        "responseSummary",
+        "executionSummary",
+        "customerCapture",
+        "reservationChange",
+        "reservation",
+        "shouldHandoff",
+        "confirmationRequired",
+        "handoffReason",
+        "draftReply",
+        "notes",
+      ],
     },
   } as const;
 
@@ -937,6 +1213,8 @@ export async function analyzePublicMessage(input: PublicAssistantAnalysisInput) 
     "Se uma informacao nao estiver explicitamente confirmada no bloco oficial de conhecimento ou no contexto recente, nao invente e nao chute. Marque shouldHandoff=true, diga que ainda nao ha confirmacao no sistema, ofereca checar com o gerente no Telegram e ofereca encaminhamento humano.",
     "Quando o usuario pedir reserva, primeiro confirme o nome se ele ainda nao estiver confirmado. Depois do nome, pergunte se prefere Jundiai ou Sao Caetano do Sul.",
     "Depois da unidade, siga um unico dado por vez, priorizando telefone, data, horario e quantidade de pessoas conforme o contexto.",
+    "Quando a mensagem for um ajuste de reserva, preencha reservationChange com action=update_reservation_draft, targetFields, values e pendingChange quando faltar o valor.",
+    "Se faltar o valor do ajuste de reserva, marque shouldClarify=true e pergunte apenas o dado faltante; nao invente o valor.",
     "Se a resposta-base ou o JSON ja contiver um link oficial, preserve esse link exatamente.",
     "missingFields deve listar somente os dados ainda faltantes, sem repetir campos ja respondidos no contexto.",
     "responseSummary deve descrever em uma linha o que o cliente vai perceber na resposta final.",
